@@ -585,17 +585,18 @@ const scene=()=>CONFIG.scenes[get('vy')]||CONFIG.scenes.dron;
 const PRIV={},PCACHE='stugan-priv-v1',PFILES=['stugan-dag.svg','stugan-natt.svg','stugan-foto.jpg','stugan-foto-natt.jpg'];let privDone=false;
 // Medan de låsta bilderna hämtas visas en tom yta i stället för den allmänna reservbilden (som annars blinkar förbi först).
 let privPending=!!authGet()&&get('sb_demo')!=='1';
+if(privPending)try{const c=JSON.parse(localStorage.getItem('stugkoll_plats')||'null');if(c&&c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon}}catch(e){}
 const BLANK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="#11130f"/></svg>');
 const ptype=n=>n.endsWith('.svg')?'image/svg+xml':'image/jpeg';
 // Bilderna sparas i webbläsarens cache efter första hämtningen, så de visas direkt nästa gång. Töms vid utloggning.
 async function privFromCache(){try{if(!window.caches)return;const c=await caches.open(PCACHE);await Promise.all(PFILES.map(async n=>{const r=await c.match('./priv/'+n);if(r&&!PRIV[n])PRIV[n]=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:ptype(n)}))}));if(PRIV['stugan-dag.svg']){privPending=false;setPic()}}catch(e){}}
 async function loadPrivate(u,k){if(privDone)return;const tok=await authToken(u,k);if(!tok){privPending=false;setPic();return}const H={apikey:k,Authorization:'Bearer '+tok};
   const g=async n=>{const r=await fetch(`${u}/storage/v1/object/authenticated/stugan/${n}`,{headers:H,cache:'no-store'});if(!r.ok)throw new Error(r.status);return r};
-  try{const c=await(await g('plats.json')).json();if(c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon}}catch(e){}
+  try{const c=await(await g('plats.json')).json();if(c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon;try{localStorage.setItem('stugkoll_plats',JSON.stringify({lat:CONFIG.lat,lon:CONFIG.lon}))}catch(e){}weather().then(()=>{if(view==='oversikt')render()})}}catch(e){}
   let cache=null;try{if(window.caches)cache=await caches.open(PCACHE)}catch(e){}
   await Promise.all(PFILES.map(async n=>{try{const b=await(await g(n)).arrayBuffer();const old=PRIV[n];PRIV[n]=URL.createObjectURL(new Blob([b],{type:ptype(n)}));if(old)URL.revokeObjectURL(old);if(cache)cache.put('./priv/'+n,new Response(b,{headers:{'Content-Type':ptype(n)}})).catch(()=>{})}catch(e){}}));
   privDone=true;privPending=false;setPic()}
-function privClear(){try{if(window.caches)caches.delete(PCACHE)}catch(e){}}
+function privClear(){try{if(window.caches)caches.delete(PCACHE);localStorage.removeItem('stugkoll_plats')}catch(e){}}
 function setPic(){const n=$('#picN'),sc=scene(),own=get('pic'),day=PRIV[sc.day],night=PRIV[sc.night];n.classList.remove('no');n.dataset.ok='';n.onerror=()=>n.classList.add('no');n.onload=()=>{n.dataset.ok='1';applyNight()};if(night&&!own)n.src=night;else n.classList.add('no');const img=$('#pic');img.onerror=()=>{img.onerror=null;img.src=SVGURL};img.src=own||day||(privPending?BLANK:SVGURL);if(view==='oversikt')render()}
 
 // ---- data ----
@@ -800,8 +801,8 @@ function common(){applyName();
 }
 const WX={0:'Klart',1:'Mest klart',2:'Halvklart',3:'Mulet',45:'Dimma',48:'Rimfrost',51:'Duggregn',53:'Duggregn',55:'Duggregn',56:'Underkylt duggregn',57:'Underkylt duggregn',61:'Lätt regn',63:'Regn',65:'Kraftigt regn',66:'Underkylt regn',67:'Underkylt regn',71:'Lätt snö',73:'Snö',75:'Kraftig snö',77:'Snökorn',80:'Regnskurar',81:'Regnskurar',82:'Kraftiga skurar',85:'Snöbyar',86:'Snöbyar',95:'Åska',96:'Åska med hagel',99:'Åska med hagel'};
 let wx=null,wxAt=0;
-async function weather(){if(Date.now()-wxAt<10*6e4)return;wxAt=Date.now();
-  if(CONFIG.lat==null)return;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=2`);
+async function weather(){if(CONFIG.lat==null||Date.now()-wxAt<10*6e4)return;wxAt=Date.now();   // utan plats: försök igen när platsen har laddats
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=2`);
     if(r.ok){wx=await r.json();if(view==='oversikt')renderOverview()}}catch(e){}}
 function fcast(){const h=wx&&wx.hourly;if(!h||!h.time)return'';const now=Date.now(),out=[];
   for(let i=0;i<h.time.length&&out.length<4;i++){const t=new Date(h.time[i]);if(+t<now)continue;if(out.length&&t.getHours()%3)continue;out.push(i)}
@@ -989,8 +990,8 @@ function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s
   s.onpointerleave=e=>{if(e.pointerType==='touch')return;s._reset()};
 }
 let fc=null,fcAt=0;
-async function forecastWx(){if(Date.now()-fcAt<30*6e4)return;fcAt=Date.now();
-  if(CONFIG.lat==null)return;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&daily=temperature_2m_mean,weather_code&timezone=Europe%2FStockholm&forecast_days=16&past_days=1`);if(r.ok){fc=await r.json();if(view==='manad'||view==='oversikt')render()}}catch(e){}}
+async function forecastWx(){if(CONFIG.lat==null||Date.now()-fcAt<30*6e4)return;fcAt=Date.now();
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&daily=temperature_2m_mean,weather_code&timezone=Europe%2FStockholm&forecast_days=16&past_days=1`);if(r.ok){fc=await r.json();if(view==='manad'||view==='oversikt')render()}}catch(e){}}
 function model(){ // elementens kWh/dygn mot utetemp + övrig förbrukning (från elmätaren)
   const V=st.days.filter(d=>d.temp_out!=null&&((+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0))>.5).map(d=>({t:+d.temp_out,k:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0)}));
   if(V.length<5)return null;const n=V.length,mx=V.reduce((a,d)=>a+d.t,0)/n,my=V.reduce((a,d)=>a+d.k,0)/n,sxy=V.reduce((a,d)=>a+(d.t-mx)*(d.k-my),0),sxx=V.reduce((a,d)=>a+(d.t-mx)**2,0),k=sxx?sxy/sxx:0,m0=my-k*mx;
@@ -1070,9 +1071,9 @@ function renderMonth(){
 // SE4 spotpris, månadsmedel öre/kWh utan moms (Nord Pool via boio.se). Nya månader tas från egna mätningar.
 const SPOT={2023:[104.4,102.9,91.9,74.0,73.7,103.4,41.8,49.5,51.3,35.9,84.8,80.3],2024:[83.9,55.5,63.4,62.4,50.7,62.8,43.3,45.9,30.7,30.2,84.6,69.4],2025:[76.1,103.9,60.5,58.3,60.0,40.7,46.4,73.2,70.6,71.3,80.7,64.9],2026:[113.0,113.3,84.6,66.5,94.6,103.7,86.5,80.5,120.1,156.7,264.1,null]};
 let arch=null,archBusy=0;
-async function archive(){if(arch||Date.now()-archBusy<6e4)return;archBusy=Date.now();
+async function archive(){if(arch||CONFIG.lat==null||Date.now()-archBusy<6e4)return;archBusy=Date.now();
   try{const c=JSON.parse(get('arch')||'null');if(c&&Date.now()-c.at<12*36e5){arch=c.m;return}}catch(e){}
-  if(CONFIG.lat==null)return;try{const y=new Date(Date.now()-864e5).toISOString().slice(0,10),r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&start_date=2023-01-01&end_date=${y}&daily=temperature_2m_mean&timezone=Europe%2FStockholm`);
+  try{const y=new Date(Date.now()-864e5).toISOString().slice(0,10),r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&start_date=2023-01-01&end_date=${y}&daily=temperature_2m_mean&timezone=Europe%2FStockholm`);
     if(!r.ok)return;const j=await r.json(),g={};j.daily.time.forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(v==null)return;const k=d.slice(0,7);(g[k]=g[k]||[]).push(v)});
     arch={};Object.keys(g).forEach(k=>arch[k]=g[k].reduce((a,b)=>a+b,0)/g[k].length);set('arch')(JSON.stringify({at:Date.now(),m:arch}));if(view==='jamfor')render()}catch(e){}}
 const MK=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
