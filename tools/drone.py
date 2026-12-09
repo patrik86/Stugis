@@ -101,19 +101,21 @@ for i, p in enumerate(gp):
 left = [(x - .8, y, 0) for x, y in path]; right = [(x + .8, y, 0) for x, y in reversed(path)]
 svg_bg.append(f'<polygon points="{pts(left + right)}" fill="{C["path"]}" opacity=".85" filter="url(#bl1)"/>')
 
-# altan vid entrégaveln
-deck = [H(LEN - 1.7, WID * .38), H(LEN + 2.6, WID * .38), H(LEN + 2.6, WID + 1.0), H(LEN - 1.7, WID + 1.0)]
+# altan längs hela entrégaveln (SO-kortsidan)
 dz = .45
+DA0, DA1, DB0, DB1 = LEN - 1.65, LEN + 3.0, -0.3, WID + 0.3
+deck = [H(DA0, DB0), H(DA1, DB0), H(DA1, DB1), H(DA0, DB1)]
 deckTop = [(p[0], p[1], dz) for p in deck]
-add(depth(H(LEN + 1, WID + .5)) + 3, f'<polygon points="{pts(deckTop)}" fill="{C["deck"]}"/>' +
-    ''.join(f'<line x1="{P(H(LEN - 1.7 + i * .3, WID * .38, dz))[0]:.1f}" y1="{P(H(LEN - 1.7 + i * .3, WID * .38, dz))[1]:.1f}" x2="{P(H(LEN - 1.7 + i * .3, WID + 1.0, dz))[0]:.1f}" y2="{P(H(LEN - 1.7 + i * .3, WID + 1.0, dz))[1]:.1f}" stroke="{C["deckD"]}" stroke-width=".8"/>' for i in range(15)) +
-    f'<polygon points="{pts([deck[3], deck[2], deckTop[2], deckTop[3]])}" fill="{C["deckD"]}"/><polygon points="{pts([deck[1], deck[2], deckTop[2], deckTop[1]])}" fill="{C["deckD"]}"/>')
-# räcke
+_dl = ''.join(f'<line x1="{P(H(DA0 + i * .28, DB0, dz))[0]:.1f}" y1="{P(H(DA0 + i * .28, DB0, dz))[1]:.1f}" x2="{P(H(DA0 + i * .28, DB1, dz))[0]:.1f}" y2="{P(H(DA0 + i * .28, DB1, dz))[1]:.1f}" stroke="{C["deckD"]}" stroke-width=".8"/>' for i in range(int((DA1 - DA0) / .28) + 1))
+_steps = ''.join(f'<polygon points="{pts([H(LEN + .15, DB1 + k * .3, dz - (k + 1) * .15), H(LEN + 1.25, DB1 + k * .3, dz - (k + 1) * .15), H(LEN + 1.25, DB1 + (k + 1) * .3, dz - (k + 1) * .15), H(LEN + .15, DB1 + (k + 1) * .3, dz - (k + 1) * .15)])}" fill="{C["deck"]}" stroke="{C["deckD"]}"/>' for k in range(2))
+add(depth(H(LEN + 1, WID + .5)) + 3, f'<polygon points="{pts(deckTop)}" fill="{C["deck"]}"/>' + _dl +
+    f'<polygon points="{pts([deck[3], deck[2], deckTop[2], deckTop[3]])}" fill="{C["deckD"]}"/><polygon points="{pts([deck[1], deck[2], deckTop[2], deckTop[1]])}" fill="{C["deckD"]}"/>' + _steps)
 rail = []
-for a, b in [((LEN + 2.6, WID * .38), (LEN + 2.6, WID + 1.0)), ((LEN + 2.6, WID + 1.0), (LEN + .2, WID + 1.0))]:
+for a, b in [((DA1, DB0), (DA1, DB1)), ((DA1, DB1), (LEN + 1.35, DB1)), ((DA1, DB0), (LEN + .1, DB0))]:
     p0, p1 = H(*a, dz + .95), H(*b, dz + .95)
     rail.append(f'<line x1="{P(p0)[0]:.1f}" y1="{P(p0)[1]:.1f}" x2="{P(p1)[0]:.1f}" y2="{P(p1)[1]:.1f}" stroke="{C["deckD"]}" stroke-width="3"/>')
-    for t in [i / 6 for i in range(7)]:
+    n_ = max(3, int(math.hypot(b[0] - a[0], b[1] - a[1]) / .8))
+    for t in [i / n_ for i in range(n_ + 1)]:
         q = (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
         b0, b1 = P((q[0], q[1], dz)), P((q[0], q[1], dz + .95))
         rail.append(f'<line x1="{b0[0]:.1f}" y1="{b0[1]:.1f}" x2="{b1[0]:.1f}" y2="{b1[1]:.1f}" stroke="{C["deckD"]}" stroke-width="2.2"/>')
@@ -259,56 +261,112 @@ roofS += f'<line x1="{a0[0]:.1f}" y1="{a0[1]:.1f}" x2="{a1[0]:.1f}" y2="{a1[1]:.
 add(depth(PL(620, 407, 0)) - 6, roofS)
 HOUSE_PIN = P(PL(620, 407, ridgeZ + .3))
 
-# ---- barnens stuga (L) ----
-Lp = [m(p) for p in [(150, 430), (260, 312), (322, 367), (272, 418), (328, 468), (268, 536)]]
-BH, BR = 2.15, .7
-bfaces = ''
-bitems = []
-n = len(Lp)
-ccwL = area(Lp) > 0
-for i in range(n):
-    a, b = Lp[i], Lp[(i + 1) % n]
-    poly = [(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], BH), (a[0], a[1], BH)]
-    ok, nn = outvis(poly[0], poly[1], ccwL)
-    if not ok:
-        continue
+# ---- barnens stuga (L) – efter fotona ----
+P1 = m((150, 430)); P2 = m((260, 312)); P6 = m((268, 536))
+ka = (P2[0] - P1[0], P2[1] - P1[1]); _l = math.hypot(*ka); ka = (ka[0] / _l, ka[1] / _l)
+kb = (P6[0] - P1[0], P6[1] - P1[1]); _l = math.hypot(*kb); kb = (kb[0] / _l, kb[1] / _l)
+def K(a, b, z=0.0): return (P1[0] + ka[0] * a + kb[0] * b, P1[1] + ka[1] * a + kb[1] * b, z)
+AW, AL, BW, BL, BH, PK = 3.2, 8.0, 3.8, 6.4, 2.1, 3.0
+KO = [(0, 0), (AL, 0), (AL, AW), (BW, AW), (BW, BL), (0, BL)]
+Lp = [K(a, b)[:2] for a, b in KO]
+ccwK = area(Lp) > 0
+LOG = '#a2402f' if not NIGHT else C['wall']
+def kq(a0, b0, a1, b1, z0, z1): return [K(a0, b0, z1), K(a1, b1, z1), K(a1, b1, z0), K(a0, b0, z0)]
+def kwin(a0, b0, a1, b1, z0, z1, curtain=True):
+    s = f'<polygon points="{pts(kq(a0, b0, a1, b1, z0, z1))}" fill="#cfcabb"/>'
+    da, db = (a1 - a0) * .1, (b1 - b0) * .1
+    gl = kq(a0 + da, b0 + db, a1 - da, b1 - db, z0 + .08, z1 - .08)
+    s += f'<polygon points="{pts(gl)}" fill="{C["glass"] if NIGHT else "#2c3236"}"{" filter=\"url(#glow)\"" if NIGHT else ""}/>'
+    if curtain and not NIGHT:
+        s += f'<polygon points="{pts(kq(a0 + da, b0 + db, a0 + da * 3, b0 + db * 3, z0 + .08, z1 - .08))}" fill="#ecebe4" opacity=".9"/><polygon points="{pts(kq(a1 - da * 3, b1 - db * 3, a1 - da, b1 - db, z0 + .08, z1 - .08))}" fill="#ecebe4" opacity=".9"/>'
+    return s
+kitems = []
+for i in range(len(KO)):
+    (a0, b0), (a1, b1) = KO[i], KO[(i + 1) % len(KO)]
+    w0, w1 = K(a0, b0, 0), K(a1, b1, 0)
+    ok, nn = outvis(w0, w1, ccwK)
+    if not ok: continue
+    top = PK if i == 4 else BH
+    poly = [K(a0, b0, 0), K(a1, b1, 0), K(a1, b1, BH), K(a0, b0, BH)]
+    if i == 4:  # gaveln mot SO med spets
+        poly = [K(a0, b0, 0), K(a1, b1, 0), K(a1, b1, BH), K((a0 + a1) / 2, b0, PK), K(a0, b0, BH)]
     s = f'<polygon points="{pts(poly)}" fill="{wallfill(nn)}"/>'
-    for k in range(1, 9):  # liggande timmer
-        z = BH * k / 9; q0, q1 = P((a[0], a[1], z)), P((b[0], b[1], z))
-        s += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#000" stroke-opacity=".16"/>'
-    ln = math.hypot(b[0] - a[0], b[1] - a[1])
-    if ln > 2.5:  # ett fönster mitt på
-        t0, t1 = .5 - .9 / ln, .5 + .9 / ln
-        fa = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0); fb = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
-        fr = [(fa[0], fa[1], .8), (fb[0], fb[1], .8), (fb[0], fb[1], 1.85), (fa[0], fa[1], 1.85)]
-        s += f'<polygon points="{pts(fr)}" fill="#c9c5b6"/>'
-        t0, t1 = .5 - .75 / ln, .5 + .75 / ln
-        fa = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0); fb = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
-        gl = [(fa[0], fa[1], .9), (fb[0], fb[1], .9), (fb[0], fb[1], 1.75), (fa[0], fa[1], 1.75)]
-        s += f'<polygon points="{pts(gl)}" fill="{glassOn if NIGHT else "#e8e4d8"}"{" filter=\"url(#glow)\"" if NIGHT else ""}/>'
-    for pnt in (a, b):
-        q0, q1 = P((pnt[0], pnt[1], 0)), P((pnt[0], pnt[1], BH))
-        s += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#c9c5b6" stroke-width="2.5"/>'
-    bitems.append((sum(depth(p) for p in poly) / 4, s))
-# tak: plant lutande tak + utsprång
-cen = (sum(p[0] for p in Lp) / n, sum(p[1] for p in Lp) / n)
-roof = [(p[0] + (p[0] - cen[0]) * .12, p[1] + (p[1] - cen[1]) * .12, BH + .25) for p in Lp]
-bs = ''.join(s for _, s in sorted(bitems, key=lambda x: -x[0]))
-bs += f'<polygon points="{pts(roof)}" fill="{C["roof"]}" stroke="{C["trim"]}" stroke-width="1.5" stroke-opacity=".5"/>'
-for k in range(1, 9):
-    t = k / 9
-    a0 = (roof[0][0] + (roof[1][0] - roof[0][0]) * t, roof[0][1] + (roof[1][1] - roof[0][1]) * t, BH + .25)
-    a1 = (roof[5][0] + (roof[4][0] - roof[5][0]) * t, roof[5][1] + (roof[4][1] - roof[5][1]) * t, BH + .25)
-    q0, q1 = P(a0), P(a1)
-    bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#000" stroke-opacity=".2"/>'
+    for k in range(1, 10):
+        z = BH * k / 10; q0, q1 = P(K(a0, b0, z)), P(K(a1, b1, z))
+        s += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#000" stroke-opacity=".18"/>'
+    if i == 4:   # stort gavelfönster med gardiner
+        s += kwin(2.75, BL, 1.05, BL, .75, 1.95)
+    if i == 2:   # långsidan: fönster, lykta, dörr
+        s += kwin(BW + .35, AW, BW + 1.4, AW, .9, 1.8)
+        s += f'<polygon points="{pts(kq(BW + 1.95, AW, BW + 2.6, AW, 0, 1.9))}" fill="#5a4436"/>'
+        lmp = P(K(BW + 1.7, AW, 1.95)); s += f'<rect x="{lmp[0]-3:.1f}" y="{lmp[1]-7:.1f}" width="6" height="8" fill="{"#ffd99a" if NIGHT else "#b08a3a"}"/>'
+    if i == 5:   # SV-sidan: liten dörr under skärmtak + litet fönster till vänster
+        s += f'<polygon points="{pts(kq(0, BL - .55, 0, BL - 1.25, 0, 1.75))}" fill="#5a4436"/>'
+        s += kwin(0, BL - 2.0, 0, BL - 2.55, 1.05, 1.65, False)
+    for (aa, bb_) in [(a0, b0), (a1, b1)]:
+        q0, q1 = P(K(aa, bb_, 0)), P(K(aa, bb_, BH))
+        s += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#d6d1c2" stroke-width="2.5"/>'
+    kitems.append((sum(depth(p) for p in poly) / len(poly), s))
+bs = ''.join(s for _, s in sorted(kitems, key=lambda x: -x[0]))
+o = .3
+RF = C['roof']; RFL = C['roofL']
+def rpoly(pp, fill): return f'<polygon points="{pts(pp)}" fill="{fill}"/>'
+def ribs(p0, p1, p2, p3, n, op=.25):
+    s = ''
+    for k in range(1, n):
+        t = k / n
+        a = tuple(p0[j] + (p1[j] - p0[j]) * t for j in range(3)); b = tuple(p3[j] + (p2[j] - p3[j]) * t for j in range(3))
+        q0, q1 = P(a), P(b); s += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#000" stroke-opacity="{op}"/>'
+    return s
+# arm A: pulpettak mot SO som går ut som skärmtak över dörren
+ra = [K(-o, -o, 2.7), K(AL + o, -o, 2.7), K(AL + o, AW + .9, BH - .05), K(-o, AW + .9, BH - .05)]
+bs += rpoly(ra, RF) + ribs(ra[0], ra[1], ra[2], ra[3], 22)
+q0, q1 = P(ra[3]), P(ra[2]); bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#1d1d1d" stroke-width="2"/>'
+for a in (BW + 1.9, BW + 2.7):  # stolpar under skärmtaket
+    q0, q1 = P(K(a, AW + .85, 0)), P(K(a, AW + .85, BH - .05)); bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#8a7a66" stroke-width="2.5"/>'
+# arm B: sadeltak, nock längs b, gavel mot SO
+lft = [K(-o, AW - .2, BH + .05), K(-o, BL + o, BH + .05), K(BW / 2, BL + o, PK + .05), K(BW / 2, AW - .2, PK + .05)]
+rgt = [K(BW / 2, AW - .2, PK + .05), K(BW / 2, BL + o, PK + .05), K(BW + o, BL + o, BH + .05), K(BW + o, AW - .2, BH + .05)]
+bs += rpoly(lft, RF) + ribs(lft[0], lft[3], lft[2], lft[1], 10) + rpoly(rgt, RFL) + ribs(rgt[0], rgt[3], rgt[2], rgt[1], 10)
+for a, b in [(lft[1], lft[2]), (rgt[1], rgt[2])]:
+    q0, q1 = P(a), P(b); bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#d6d1c2" stroke-width="3"/>'
+# skärmtak på SV-sidan över lilla dörren
+st = [K(0, BL - 1.45, 2.25), K(0, BL - .35, 2.25), K(-.95, BL - .35, 1.95), K(-.95, BL - 1.45, 1.95)]
+bs += rpoly(st, RF)
+for b in (BL - 1.4, BL - .4):
+    q0, q1 = P(K(-.9, b, 0)), P(K(-.9, b, 1.95)); bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#8a7a66" stroke-width="2.5"/>'
 if not NIGHT:
     shp = [(p[0] + 1.4, p[1] + 1.0, 0) for p in Lp]
     svg_bg.append(f'<polygon points="{pts(shp)}" fill="{C["shadow"]}" filter="url(#bl)"/>')
+cen = (sum(p[0] for p in Lp) / len(Lp), sum(p[1] for p in Lp) / len(Lp))
 add(depth((cen[0], cen[1], 0)) - 4, bs)
-KIDS_PIN = P((cen[0], cen[1], BH + .4))
+# pump och vagnshjul framför långsidan
+pq0, pq1 = P(K(BW + 2.1, AW + .35, 0)), P(K(BW + 2.1, AW + .35, 1.15))
+wh = P(K(BW + 1.0, AW + .25, .45))
+add(depth(K(BW + 2, AW + .4, 0)) - .2, f'<line x1="{pq0[0]:.1f}" y1="{pq0[1]:.1f}" x2="{pq1[0]:.1f}" y2="{pq1[1]:.1f}" stroke="#2f8a5a" stroke-width="4"/><ellipse cx="{wh[0]:.1f}" cy="{wh[1]:.1f}" rx="9" ry="12" fill="none" stroke="#6b4a30" stroke-width="2"/>')
+KBOX = [K(a, b, z) for a in (-1, AL + .3) for b in (-.3, BL + .3) for z in (0, PK)]
+
+# ---- vedskjul snett bakom stugan ----
+SA0, SA1, SB0, SB1, SHH = 0.5, 6.0, -10.2, -8.2, 1.9
+sw_ = [H(SA0, SB1, 0), H(SA1, SB1, 0), H(SA1, SB1, SHH), H(SA0, SB1, SHH)]
+se_ = [H(SA1, SB1, 0), H(SA1, SB0, 0), H(SA1, SB0, SHH + .45), H(SA1, SB1, SHH)]
+ss = f'<polygon points="{pts(sw_)}" fill="{C["wall"]}"/><polygon points="{pts(se_)}" fill="{C["wallD"]}"/>'
+for k in range(1, 18):
+    a = SA0 + (SA1 - SA0) * k / 18; q0, q1 = P(H(a, SB1, 0)), P(H(a, SB1, SHH))
+    ss += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#000" stroke-opacity=".15"/>'
+ss += f'<polygon points="{pts([H(SA0 + 3.6, SB1, .5), H(SA0 + 4.8, SB1, .5), H(SA0 + 4.8, SB1, 1.6), H(SA0 + 3.6, SB1, 1.6)])}" fill="#d8d4c8"/>'
+ss += f'<polygon points="{pts([H(SA0 + 3.7, SB1, .6), H(SA0 + 4.7, SB1, .6), H(SA0 + 4.7, SB1, 1.5), H(SA0 + 3.7, SB1, 1.5)])}" fill="{"#15181a" if NIGHT else "#3b4246"}"/>'
+ss += f'<polygon points="{pts([H(SA0 + .6, SB1, 0), H(SA0 + 2.6, SB1, 0), H(SA0 + 2.6, SB1, 1.7), H(SA0 + .6, SB1, 1.7)])}" fill="#3b2a20"/>'
+for k in range(6):  # ved
+    for j in range(4):
+        c = P(H(SA0 + .8 + k * .3, SB1 - .05, .2 + j * .3)); ss += f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="3" fill="#9a7a52"/>'
+sr = [H(SA0 - .3, SB0 - .3, SHH + .5), H(SA1 + .3, SB0 - .3, SHH + .5), H(SA1 + .3, SB1 + .4, SHH - .05), H(SA0 - .3, SB1 + .4, SHH - .05)]
+ss += rpoly(sr, RF) + ribs(sr[0], sr[1], sr[2], sr[3], 20)
+if not NIGHT: svg_bg.append(f'<polygon points="{pts([(p[0] + 1.2, p[1] + .9, 0) for p in [H(SA0, SB0), H(SA1, SB0), H(SA1, SB1), H(SA0, SB1)]])}" fill="{C["shadow"]}" filter="url(#bl)"/>')
+add(depth(H((SA0 + SA1) / 2, SB1, 0)), ss)
 
 # lyktstolpe mellan stugorna
-lp = m((360, 560))
+lp = m((262, 640))
 q0, q1 = P((lp[0], lp[1], 0)), P((lp[0], lp[1], 3.0))
 lamp = f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#222" stroke-width="3"/><rect x="{q1[0]-5:.1f}" y="{q1[1]-11:.1f}" width="10" height="12" fill="{"#ffd99a" if NIGHT else "#3a3a36"}"/>'
 if NIGHT: lamp = f'<circle cx="{q1[0]:.1f}" cy="{q1[1]-5:.1f}" r="70" fill="url(#lampg)"/>' + lamp
@@ -340,12 +398,12 @@ def inside(pt, poly):
         a, b = poly[i], poly[i - 1]
         if (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]: c = not c
     return c
-houses = [m((581, 486)), m((240, 430))]
+houses = [m((581, 486)), cen, H(3.2, -9.2)[:2]]
 def bb(ps):
     q = [P(p) for p in ps]; xs = [a for a, _ in q]; ys = [b for _, b in q]
     return (min(xs) - 15, min(ys) - 15, max(xs) + 15, max(ys) + 15)
-BBS = [bb([PL(x, y, z) for x in (0, 1300) for y in (80, 800) for z in (0, ridgeZ + 1)]), bb([(p[0], p[1], z) for p in Lp for z in (0, BH + .5)])]
-HDEP = max(depth(PL(1300, 800, 0)), max(depth((p[0], p[1], 0)) for p in Lp)) + 2
+BBS = [bb([PL(x, y, z) for x in (0, 1430) for y in (60, 820) for z in (0, ridgeZ + 1)]), bb(KBOX), bb([H(a, b, z) for a in (0, 6.5) for b in (-10.5, -8) for z in (0, 2.5)]), bb([(lp[0], lp[1], z) for z in (0, 3.2)])]
+HDEP = max(depth(PL(1430, 820, 0)), max(depth(p) for p in KBOX), depth((lp[0], lp[1], 0))) + 2
 for i in range(1600):
     px_, py_ = random.uniform(-700, 1800), random.uniform(-900, 1500)
     w = m((px_, py_))
@@ -381,4 +439,7 @@ if NIGHT:
 body = ''.join(s for _, s in sorted(el, key=lambda x: -x[0]))
 svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VW} {VH}" width="{VW}" height="{VH}">{defs}{"".join(svg_bg)}{glowGround}{body}<rect width="{VW}" height="{VH}" fill="url(#vig)"/></svg>'
 open(OUT, 'w').write(svg)
-print(json.dumps({'house': [round(HOUSE_PIN[0] / VW * 100, 1), round(HOUSE_PIN[1] / VH * 100, 1)], 'kids': [round(KIDS_PIN[0] / VW * 100, 1), round(KIDS_PIN[1] / VH * 100, 1)]}))
+def pb(ps):
+    q = [P(p) for p in ps]; xs = [a for a, _ in q]; ys = [b for _, b in q]
+    return [round(min(xs) / VW * 100, 1), round(min(ys) / VH * 100, 1), round((max(xs) - min(xs)) / VW * 100, 1), round((max(ys) - min(ys)) / VH * 100, 1)]
+print(json.dumps({'house': pb([PL(x, y, z) for x in (120, 1430) for y in (100, 760) for z in (0, ridgeZ)]), 'kids': pb(KBOX)}))

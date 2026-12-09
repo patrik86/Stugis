@@ -140,10 +140,8 @@ h2{font:700 22px Rajdhani;margin:0}
 .ovx .bg{font:700 26px Orbitron;display:block;margin:4px 0 2px}.ovx .bg small{font:600 14px Rajdhani;color:var(--mute);margin-left:5px}
 .ovx .kv{padding:4px 0;font-size:13px;border-color:#2d3129}
 #ovW{right:1.6%;top:2.5%;width:min(250px,27%)}
-.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2;text-decoration:none;color:var(--ink)}
-.pin span{font:700 10px 'Share Tech Mono',monospace;letter-spacing:.12em;text-transform:uppercase;background:rgba(18,20,17,.88);border:1px solid #59604f;padding:4px 8px;white-space:nowrap}
-.pin:hover span{border-color:var(--acc)}
-.pin i{width:1px;height:28px;background:var(--acc)}.pin b{width:9px;height:9px;border:2px solid var(--acc);border-radius:50%;background:#11130f}
+.hit{position:absolute;display:block;border-radius:6px}
+.hit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .tops{position:absolute;left:31%;right:31%;top:2.5%;display:grid;grid-template-columns:1fr 1fr;gap:6px;line-height:1.25}
 .tb{background:rgba(18,20,17,.9);border:1px solid #4a5143;padding:9px 12px;color:var(--ink);font:inherit;line-height:1.25;text-align:left;cursor:pointer;text-decoration:none;display:block;backdrop-filter:blur(2px)}
 .tb:hover,.tb:focus-visible{border-color:var(--acc);outline:none}
@@ -358,8 +356,8 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
 // ===== Grundinställningar =====
 const CONFIG={
   scenes:{
-    dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',pins:[{name:'Stugan',x:60.8,y:36.5,href:'#rum'},{name:'Barnens stuga',x:31,y:50.8,href:'#barnstuga'}]},
-    foto:{day:'stugan-foto.jpg',night:'stugan-foto-natt.jpg',pins:[{name:'Stugan',x:63,y:41,href:'#rum'},{name:'Barnens stuga',x:24,y:42,href:'#barnstuga'}]}},
+    dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',hits:[{name:'Stugan',r:[46.7,26.9,34.2,37.1],href:'#rum'},{name:'Barnens stuga',r:[20.1,37.5,21.3,32.2],href:'#barnstuga'}]},
+    foto:{day:'stugan-foto.jpg',night:'stugan-foto-natt.jpg',hits:[{name:'Stugan',r:[48,36,34,20],href:'#rum'},{name:'Barnens stuga',r:[15,38,18,16],href:'#barnstuga'}]}},
   // databasen: den publika nyckeln får bara läsa
   supabaseUrl:'https://kgroukygksouyuqculhv.supabase.co',
   supabaseKey:'sb_publishable_JzkQQ5hrkQTKl3lNvDprFQ_1m_5jxZE',
@@ -530,7 +528,7 @@ function renderOverview(){
     `<a class="tb${stS?' stale':''}" href="#rum"><span class="mono">Stugan <span>${esc(state)}</span></span><b class="num">${kw(hw)}<small>kW</small></b><em>${stS?'Inga nya värden':'3 element · '+fmt(p.temp_in,1)+' °C inne'}</em></a>`+
     `<a class="tb stale" href="#barnstuga"><span class="mono">Barnens stuga</span><b class="num">–<small>kW</small></b><em>Ingen mätare ännu</em></a>`+
     `<a class="tb wide" href="#manad"><span class="mono">Idag / Stugan</span><div>Totalt<strong class="num">${fmt(tot,2)} kWh</strong></div><div>Kök · Matplats<strong class="num">${fmt(eK.kwh+eM.kwh,2)} kWh</strong></div><div>Barnens rum<strong class="num">${fmt(eB.kwh,2)} kWh</strong></div><svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true">${seg}</svg></a>`;
-  $('#pins').innerHTML=(get('pic')?[]:scene().pins).map(q=>`<a class="pin" href="${q.href}" style="left:${q.x}%;top:${q.y}%"><span>${esc(q.name)}</span><i></i><b></b></a>`).join('');
+  $('#pins').innerHTML=(get('pic')?[]:scene().hits).map(q=>`<a class="hit" href="${q.href}" aria-label="${esc(q.name)}" title="${esc(q.name)}" style="left:${q.r[0]}%;top:${q.r[1]}%;width:${q.r[2]}%;height:${q.r[3]}%"></a>`).join('');
   // väder
   const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat,CONFIG.lon)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
@@ -745,7 +743,7 @@ document.addEventListener('click',e=>{
   const rb=e.target.closest('[data-room]');if(rb){selRoom=+rb.dataset.room;render();return}
   const cb=e.target.closest('[data-cmp]');if(cb){cmpKey=cb.dataset.cmp;set('cmp')(cmpKey);render();return}
   const pb=e.target.closest('[data-p]');if(pb){period=pb.dataset.p;set('period')(period);render();return}
-  if(e.target.closest('#stage')&&!e.target.closest('.ovx,.tb,.pin')){location.hash='#rum';return}
+  if(e.target.closest('#stage')&&!e.target.closest('.ovx,.tb,.hit')){location.hash='#rum';return}
 });
 document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selRoom=+rb.dataset.room;render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
 $('#grpBtn').addEventListener('click',()=>{const b=$('#grpBtn'),o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);$('#grpSub').hidden=o});
