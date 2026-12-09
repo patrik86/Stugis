@@ -146,7 +146,7 @@ WALLS = [  # polygon i plan-px, motsols
 faces = []
 for i in range(len(WALLS)):
     a, b = WALLS[i], WALLS[(i + 1) % len(WALLS)]
-    z0 = .45 if {a, b} in ({(1125, 300), (960, 300)}, {(960, 300), (960, 685)}) else 0   # väggar mot verandan står på altangolvet
+    z0 = .45 if {a, b} in ({(1125, 300), (960, 300)}, {(960, 300), (960, 685)}, {(1125, 130), (1125, 300)}) else 0   # väggar mot verandan och altanen står på golvet
     poly = [PL(*a, z0), PL(*b, z0), PL(*b, WH), PL(*a, WH)]
     faces.append(('wall', poly, (a, b)))
 # gavlar (trianglar) över x=120 och x=1125
@@ -201,7 +201,7 @@ for kind, poly, seg in faces:
         a, b = seg; nL = int(math.hypot(b[0] - a[0], b[1] - a[1]) * SC / .22)
         for k in range(1, nL):
             t = k / nL; x = a[0] + (b[0] - a[0]) * t; y = a[1] + (b[1] - a[1]) * t
-            p0, p1 = P(PL(x, y, .05)), P(PL(x, y, WH))
+            p0, p1 = P(PL(x, y, max(.05, poly[0][2]))), P(PL(x, y, WH))   # panelen slutar vid golvet
             s += f'<line x1="{p0[0]:.1f}" y1="{p0[1]:.1f}" x2="{p1[0]:.1f}" y2="{p1[1]:.1f}" stroke="#000" stroke-opacity=".13" stroke-width=".7"/>'
         for x0, y0, x1, y1, z0, z1, shut in windows:
             on = (x0 == x1 == a[0] == b[0] and min(a[1], b[1]) <= y0 <= max(a[1], b[1])) or (y0 == y1 == a[1] == b[1] and min(a[0], b[0]) <= x0 <= max(a[0], b[0]))
@@ -231,7 +231,7 @@ for kind, poly, seg in faces:
             s += f'<polygon points="{pts(quad(x0, y0, x1, y1, z0 + .02, z1 - .02))}" fill="{"#ffd99a" if NIGHT else "#e9e6da"}"{" filter=\"url(#glow)\"" if NIGHT else ""}/>'
         # vita hörnbrädor
         for pnt in (a, b):
-            p0, p1 = P(PL(*pnt, 0)), P(PL(*pnt, WH))
+            p0, p1 = P(PL(*pnt, poly[0][2])), P(PL(*pnt, WH))
             s += f'<line x1="{p0[0]:.1f}" y1="{p0[1]:.1f}" x2="{p1[0]:.1f}" y2="{p1[1]:.1f}" stroke="{C["trim"]}" stroke-width="3.5"/>'
     else:
         # gavelspets: liten ventil
@@ -303,6 +303,7 @@ def kwin(a0, b0, a1, b1, z0, z1, curtain=True):
         s += f'<polygon points="{pts(kq(a0 + da, b0 + db, a0 + da * 3, b0 + db * 3, z0 + .08, z1 - .08))}" fill="#ecebe4" opacity=".9"/><polygon points="{pts(kq(a1 - da * 3, b1 - db * 3, a1 - da, b1 - db, z0 + .08, z1 - .08))}" fill="#ecebe4" opacity=".9"/>'
     return s
 kitems = []
+KSIL = []   # Barnens stugas siluett (för att dölja elslingan bakom huset)
 for i in range(len(KO)):
     (a0, b0), (a1, b1) = KO[i], KO[(i + 1) % len(KO)]
     w0, w1 = K(a0, b0, 0), K(a1, b1, 0)
@@ -312,6 +313,7 @@ for i in range(len(KO)):
     poly = [K(a0, b0, 0), K(a1, b1, 0), K(a1, b1, BH), K(a0, b0, BH)]
     if i == 4:  # gaveln mot SO med spets
         poly = [K(a0, b0, 0), K(a1, b1, 0), K(a1, b1, BH), K((a0 + a1) / 2, b0, PK), K(a0, b0, BH)]
+    KSIL.append(poly)
     s = f'<polygon points="{pts(poly)}" fill="{wallfill(nn)}"/>'
     for k in range(1, 10):
         z = BH * k / 10; q0, q1 = P(K(a0, b0, z)), P(K(a1, b1, z))
@@ -346,7 +348,7 @@ for a in (BW + 1.9, BW + 2.7):  # stolpar under skärmtaket vid dörren
 _cid = [0]
 def rplane(poly, fill, rib_from, rib_to, n, edge=None):
     """Takyta med plåtveck nedåt lutningen: rib_from/rib_to(t) ger 3D-ändpunkter för veck t∈[0,1]."""
-    _cid[0] += 1; cid = f'kr{_cid[0]}{"n" if NIGHT else "d"}'
+    KSIL.append(poly); _cid[0] += 1; cid = f'kr{_cid[0]}{"n" if NIGHT else "d"}'
     s = f'<clipPath id="{cid}"><polygon points="{pts(poly)}"/></clipPath><polygon points="{pts(poly)}" fill="{fill}"/><g clip-path="url(#{cid})">'
     for k in range(n + 1):
         t = k / n; q0, q1 = P(rib_from(t)), P(rib_to(t))
@@ -377,7 +379,7 @@ for a3, b3 in [(J, K(AL + o, AW / 2, PK)), (J, K(BW / 2, BL + o, PK))]:   # nock
     q0, q1 = P(a3), P(b3); bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#2b2b29" stroke-width="3"/>'
 # skärmtak på SV-sidan över lilla dörren
 st = [K(0, BL - 1.45, 2.25), K(0, BL - .35, 2.25), K(-.95, BL - .35, 1.95), K(-.95, BL - 1.45, 1.95)]
-bs += rpoly(st, RF)
+bs += rpoly(st, RF); KSIL.append(st)
 for b in (BL - 1.4, BL - .4):
     q0, q1 = P(K(-.9, b, 0)), P(K(-.9, b, 1.95)); bs += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#8a7a66" stroke-width="2.5"/>'
 if not NIGHT:
@@ -522,21 +524,34 @@ def pb(ps):
     q = [P(p) for p in ps]; xs = [a for a, _ in q]; ys = [b for _, b in q]
     return [round(min(xs) / VW * 100, 1), round(min(ys) / VH * 100, 1), round((max(xs) - min(xs)) / VW * 100, 1), round((max(ys) - min(ys)) / VH * 100, 1)]
 # ---- elslingan (ritas som animerat lager ovanpå bilden på webbsidan) ----
-# elcentralen sitter på Barnens stugas gavel mot huvudstugan; kabeln går i marken till huvudstugan
-# och delar sig där: en gren in i huset, en längs fasaden upp på altanen under taket.
-def _curve(p0, c, p1, n=24):   # kvadratisk kurva på marken
+# Matningen kommer i marken från nedre kanten, förbi lyktstolpen, upp till elcentralen i vecket på
+# Barnens stuga (innerhörnet i L:et). Därifrån i marken till huvudstugans västra hörn, där den delar sig:
+# en gren in i huset och en längs fasaden upp på altanen under taket.
+def _bez(p0, c, p1, n=28):   # kvadratisk kurva på marken
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1], 0) for t in [i / n for i in range(n + 1)]]
+def _inside2(pt, poly):
+    x, y = pt; c = False
+    for i in range(len(poly)):
+        a, b = poly[i], poly[i - 1]
+        if (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]: c = not c
+    return c
 def _d(ps): return 'M' + ' L'.join(f'{P(q)[0]:.1f} {P(q)[1]:.1f}' for q in ps)
-_box = K(BW - .45, BL + .02, 1.35)
-_bg = K(BW - .45, BL + .45, 0)
+_veck = K(BW + .35, AW + .75, 0)                     # i vecket, precis utanför takfoten
+_s0 = ground_at(VW * .372, VH * 1.06)                # under bildkanten, rakt nedanför lyktstolpen
+_s1 = (lp[0] - (lp[0] - _s0[0]) * .15 - u[0] * .9, lp[1] - (lp[1] - _s0[1]) * .15 - u[1] * .9)   # strax till vänster om stolpen
+_g4 = K(BW + 1.0, BL + 1.6, 0)                       # förbi Barnens stugas gavelhörn
 _j = H(.9, WID + .9, 0)
-_mid = ((_bg[0] + _j[0]) / 2, (_bg[1] + _j[1]) / 2)
-_cc = (_mid[0] + v[0] * 2.2, _mid[1] + v[1] * 2.2)   # svag båge ut mot gräsmattan
+_cc = ((_veck[0] + _j[0]) / 2 - v[0] * 1.6, (_veck[1] + _j[1]) / 2 - v[1] * 1.6)   # svag båge bort från betraktaren
+def _cub(p0, c1, c2, p1, n=40):
+    return [tuple((1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * c1[k] + 3 * (1 - t) * t * t * c2[k] + t ** 3 * p1[k] for k in (0, 1)) + (0,) for t in [i / n for i in range(n + 1)]]
+_supply = _cub(_s0, _s1, _g4[:2], _veck[:2])   # mjuk böj: rakt upp från kanten, förbi stolpen, in i vecket
+_main = _bez(_veck[:2], _cc, _j[:2])[1:]
+_deck = [H(RA0 + .45, WID + .9, 0), H(RA0 + .45, WID + .02, 0), H(RA0 + .45, WID + .02, dz), H(RA0 + .45, WID - .5, dz)]
 FLOW = {
-    'main': _d([_box, K(BW - .45, BL + .02, 0), _bg] + _curve(_bg[:2], _cc, _j[:2])[1:]),
+    'trunk': _d(_supply + _main + _deck),            # en sammanhängande kabel: matning → elcentral → altanen
     'house': _d([_j, H(.9, WID + .02, 0), H(.9, WID + .02, .6)]),
-    'deck': _d([_j, H(RA0 + .45, WID + .9, 0), H(RA0 + .45, WID + .02, 0), H(RA0 + .45, WID + .02, dz), H(RA0 + .45, WID - .5, dz)]),
-    'box': [round(P(_box)[0], 1), round(P(_box)[1], 1)],
-    'ends': [[round(c, 1) for c in P(H(.9, WID + .02, .6))], [round(c, 1) for c in P(H(RA0 + .45, WID - .5, dz))]],
+    'box': next([round(P(q)[0], 1), round(P(q)[1], 1)] for q in _main if not any(_inside2(P(q), [P(c) for c in pl]) for pl in KSIL)),   # där kabeln kommer fram ur vecket
+    'mask': [' '.join(f'{x:.0f},{y:.0f}' for x, y in map(P, pl)) for pl in KSIL],
+    'split': [round(P(_j)[0], 1), round(P(_j)[1], 1)],
 }
 print(json.dumps({'house': pb([PL(x, y, z) for x in (120, 1430) for y in (100, 760) for z in (0, ridgeZ)]), 'kids': pb(KBOX), 'flow': FLOW}))
