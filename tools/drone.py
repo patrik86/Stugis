@@ -384,24 +384,49 @@ def ground_at(sx, sy):
     import numpy as _np
     a_ = _np.array([[R[0] * S, R[1] * S], [-U[0] * S, -U[1] * S]]); b_ = _np.array([sx - OFF[0], sy - OFF[1]])
     q_ = _np.linalg.solve(a_, b_); return (q_[0] + ORG[0], q_[1] + ORG[1])
-_g = ground_at(VW * .54, VH * .265)
+_g = ground_at(VW * .545, VH * .235)
 _la = (_g[0] - ctr[0]) * u[0] + (_g[1] - ctr[1]) * u[1] + LEN / 2
 _lb = (_g[0] - ctr[0]) * v[0] + (_g[1] - ctr[1]) * v[1] + WID / 2
 # vriden 90° åt vänster: långsidan går tvärs huset, framsidan mot sydost
 SA0, SA1, SB0, SB1, SHH = _la - 1.25, _la + 1.25, _lb - 2.75, _lb + 2.75, 1.9
-def Q(sv, tv, z=0.0): return H(SA0 + tv, SB0 + sv, z)   # sv längs boden 0..5.5, tv djup 0..2.5 (2.5 = framsidan)
+SROT = math.radians(-15)   # vriden lite så att portarna syns
+FLIP = False
+_cw = H(_la, _lb)
+def _rot(x, y): return (x * math.cos(SROT) - y * math.sin(SROT), x * math.sin(SROT) + y * math.cos(SROT))
+_ua, _va = _rot(*u), _rot(*v)
+def Q(sv, tv, z=0.0):   # sv längs boden 0..5.5, tv djup 0..2.5 (2.5 = framsidan)
+    if FLIP: tv, sv = 2.5 - tv, 5.5 - sv
+    da, db = tv - 1.25, sv - 2.75
+    return (_cw[0] + _ua[0] * da + _va[0] * db, _cw[1] + _ua[1] * da + _va[1] * db, z)
+_n = (_ua[0], _ua[1], 0)
+FLIP = dot(_n, D) > 0      # framsidan (dörrarna) alltid mot betraktaren
 fr_ = [Q(0, 2.5, 0), Q(5.5, 2.5, 0), Q(5.5, 2.5, SHH), Q(0, 2.5, SHH)]
 en_ = [Q(5.5, 0, 0), Q(5.5, 2.5, 0), Q(5.5, 2.5, SHH), Q(5.5, 0, SHH + .45)]
 ss = f'<polygon points="{pts(en_)}" fill="{C["wallD"]}"/><polygon points="{pts(fr_)}" fill="{C["wall"]}"/>'
 for k in range(1, 18):
     q0, q1 = P(Q(5.5 * k / 18, 2.5, 0)), P(Q(5.5 * k / 18, 2.5, SHH))
     ss += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#000" stroke-opacity=".15"/>'
-ss += f'<polygon points="{pts([Q(3.6, 2.5, .5), Q(4.8, 2.5, .5), Q(4.8, 2.5, 1.6), Q(3.6, 2.5, 1.6)])}" fill="#d8d4c8"/>'
-ss += f'<polygon points="{pts([Q(3.7, 2.5, .6), Q(4.7, 2.5, .6), Q(4.7, 2.5, 1.5), Q(3.7, 2.5, 1.5)])}" fill="{"#15181a" if NIGHT else "#3b4246"}"/>'
-ss += f'<polygon points="{pts([Q(.6, 2.5, 0), Q(2.6, 2.5, 0), Q(2.6, 2.5, 1.7), Q(.6, 2.5, 1.7)])}" fill="#3b2a20"/>'
-for k in range(6):
-    for j in range(4):
-        c = P(Q(.8 + k * .3, 2.55, .2 + j * .3)); ss += f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="3" fill="#9a7a52"/>'
+# två gamla, lite risiga träportar i stället för fönster och ved
+def _door(s0, s1, tilt=0.0, seed=0):
+    rnd = random.Random(seed); d = ''
+    d += f'<polygon points="{pts([Q(s0 - .06, 2.51, 0), Q(s1 + .06, 2.51, 0), Q(s1 + .06, 2.51, 1.82), Q(s0 - .06, 2.51, 1.82)])}" fill="#2a1f18"/>'
+    d += f'<polygon points="{pts([Q(s0, 2.53, .03), Q(s1, 2.53, .03 + tilt), Q(s1, 2.53, 1.74 + tilt), Q(s0, 2.53, 1.74)])}" fill="{"#3a2c22" if NIGHT else "#7a5a40"}"/>'
+    n = 6
+    for k in range(1, n):
+        sv = s0 + (s1 - s0) * k / n; q0, q1 = P(Q(sv, 2.54, .05 + tilt * k / n)), P(Q(sv, 2.54, 1.72 + tilt * k / n))
+        d += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#3b2a1e" stroke-width="1.2"/>'
+    for k in range(n):   # slitna, blekta plankor
+        if rnd.random() < .45:
+            a0 = s0 + (s1 - s0) * k / n; a1 = s0 + (s1 - s0) * (k + 1) / n; zt = rnd.uniform(.9, 1.6)
+            d += f'<polygon points="{pts([Q(a0 + .02, 2.545, .05), Q(a1 - .02, 2.545, .05), Q(a1 - .02, 2.545, zt), Q(a0 + .02, 2.545, zt - .1)])}" fill="#a28a70" opacity=".35"/>'
+    for z in (.35, 1.0, 1.5):   # tvärslåar
+        q0, q1 = P(Q(s0 + .04, 2.55, z)), P(Q(s1 - .04, 2.55, z + tilt))
+        d += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#5b4330" stroke-width="2.4"/>'
+    for z in (.4, 1.4):  # rostiga gångjärn
+        q0, q1 = P(Q(s0, 2.56, z)), P(Q(s0 + .35, 2.56, z))
+        d += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="#7a3e1e" stroke-width="2"/>'
+    return d
+ss += _door(.7, 1.95, .04, 1) + _door(3.3, 4.6, -.06, 2)
 sr = [Q(-.3, -.3, SHH + .5), Q(5.8, -.3, SHH + .5), Q(5.8, 2.9, SHH - .05), Q(-.3, 2.9, SHH - .05)]
 ss += rpoly(sr, RF) + ribs(sr[0], sr[1], sr[2], sr[3], 20)
 if not NIGHT: svg_bg.append(f'<polygon points="{pts([(p[0] + 1.2, p[1] + .9, 0) for p in [Q(0, 0), Q(5.5, 0), Q(5.5, 2.5), Q(0, 2.5)]])}" fill="{C["shadow"]}" filter="url(#bl)"/>')
