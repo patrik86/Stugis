@@ -108,6 +108,15 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
 h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase}
 .lede{color:var(--mute);margin:10px 0 0;font-size:18px}
 .hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px;margin-bottom:20px}
+/* klockan på samma rad som rubriken (svensk tid, följer sommar- och vintertid) */
+.clk{display:flex;flex-direction:column;align-items:flex-end;gap:6px;line-height:1}
+.clk b{font:700 clamp(26px,3.6vw,44px) Orbitron;letter-spacing:.03em;color:var(--ink)}
+.clk b i{font-style:normal;animation:clkblink 2s steps(1) infinite}
+.clk .mono{font-size:12px;color:var(--mute)}
+@keyframes clkblink{50%{opacity:.25}}
+@media(max-width:700px){.hrow{gap:8px;margin-bottom:14px}.clk{flex-direction:row;align-items:baseline;gap:10px;width:100%}.clk b{font-size:22px}}
+/* översiktsbilden lite mindre på datorn */
+@media(min-width:701px){.hero .stage{width:94%;margin:0 auto}}
 .tag{font-size:12px;color:#e9d892;background:#3a3824;border:1px solid #6b6441;padding:5px 10px}
 .periods{display:inline-flex;border:1px solid var(--line);background:var(--panel)}
 .periods button{font:700 16px Rajdhani;background:none;color:var(--mute);border:0;min-height:42px;padding:0 18px;cursor:pointer}
@@ -269,7 +278,7 @@ h2{font:700 22px Rajdhani;margin:0}
 </style>
 <section data-view="oversikt">
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan.</p></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan.</p></div><div class="clk" aria-label="Klockan i Sverige"><b class="num" id="clkT">--:--</b><span class="mono" id="clkD"></span></div></div>
   <p class="warn" data-warn></p>
   <div class="hero">
     <div class="stage" id="stage"><div class="media"><div class="mz"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
@@ -1196,6 +1205,11 @@ function authFromLink(){const h=location.hash.slice(1);if(!/access_token=|error_
   authSave({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_at:+q.get('expires_at')||Math.floor(Date.now()/1000)+(+q.get('expires_in')||3600),email:'',rem:true},true);
   if(/recovery|invite|signup/.test(q.get('type')||''))setTimeout(()=>newPw(true),0);return true}
 authFromLink();
+// klockan: alltid svensk tid (Europe/Stockholm), så sommar- och vintertid sköts automatiskt
+function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}).split(':'),
+  d=n.toLocaleDateString('sv-SE',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const T=$('#clkT'),D=$('#clkD');if(T)T.innerHTML=hm[0]+'<i>:</i>'+hm[1];if(D)D.textContent=d}
+clock();setInterval(clock,1e4);
 setPic();route();load();setInterval(load,3e5);
 }
 </script>
