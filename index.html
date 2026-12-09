@@ -112,6 +112,8 @@ h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;lette
 .periods button.on{background:var(--olive);color:var(--ink);box-shadow:inset 0 -2px var(--acc)}
 .periods button:focus-visible{outline:2px solid var(--gold)}
 .linkbtn{background:none;border:0;color:var(--acc);font:600 14px Rajdhani;padding:4px 0;cursor:pointer;text-decoration:underline}
+.why{border:1px solid var(--line);background:#161814;padding:14px 16px;margin-top:14px}
+.why h3{font:700 18px Rajdhani;margin:0 0 6px}.why ul{margin:6px 0 0;padding-left:20px;line-height:1.6}.why p{margin:4px 0;color:var(--mute);font-size:14px}
 .pnote{flex-basis:100%;text-align:right;margin:0;font-size:11px;color:var(--gold)}
 .pnote:empty{display:none}
 .warn{display:none;margin:0 0 16px;padding:11px 14px;border:1px solid #8d6a43;background:#3a2f1e;color:#f0cf9b}
@@ -277,11 +279,14 @@ h2{font:700 22px Rajdhani;margin:0}
 <section data-view="manad" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Månad &amp; kyla</span></div>
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Historik</p><h1>Historik / Månad.</h1><p class="lede">Hela stugan från elmätaren, elementen från Homey. Oktober: elhandel 563 kr (Borås) + elnät 819 kr (Kraftringen).</p></div></div>
-  <div class="panel"><div class="ph"><div><h2>Kostnad per månad</h2><p>Orange = rörligt (el, överföring, skatt), olivgrönt = fast nätavgift. Ljusare stapel = pågående månad eller uppskattning.</p></div></div><div class="fig" style="min-height:240px"><svg id="mChart"></svg><div class="tip"></div></div>
-    <div style="overflow-x:auto"><table id="mTab"></table></div><p class="foot" id="mFoot"></p></div>
-  <div class="panel"><div class="ph"><div><h2>Kyla och el</h2><p>Varje prick är en dag: utetemperatur i Höör mot elementens förbrukning.</p></div></div>
-    <p class="big num" id="slope" style="font-size:clamp(18px,2.4vw,26px)"></p>
-    <div class="fig" style="min-height:280px"><svg id="kChart"></svg><div class="tip"></div></div></div>
+  <div class="panel"><div class="ph"><div><h2>Kostnad per månad</h2><p>Håll muspekaren över eller tryck på en färg för att se vad den är.</p></div></div><div class="leg"><span style="--c:#f26b2e">Elhandel (Borås): elen, påslag, moms</span><span style="--c:#d9b96a">Elnät rörligt (Kraftringen): överföring, energiskatt, moms</span><span style="--c:#6f7a5e">Fast nätavgift 620 kr/mån</span></div>
+    <div class="fig" style="min-height:260px"><svg id="mChart"></svg><div class="tip"></div></div>
+    <div style="overflow-x:auto"><table id="mTab"></table></div><p class="foot" id="mFoot"></p><div id="mWhy"></div></div>
+  <div class="panel"><div class="ph"><div><h2>Kyla och el</h2><p>Ju kallare det är ute, desto mer drar elementen. Så här mycket, räknat på era egna dagar:</p></div></div>
+    <div class="stats" id="kTab"></div>
+    <div class="leg"><span style="--c:#f26b2e">Elementen, kWh per dygn</span><span style="--c:#8fb2b4">Ute i Höör, °C (dygnsmedel)</span></div>
+    <div class="fig" style="min-height:280px"><svg id="kChart"></svg><div class="tip"></div></div>
+    <p class="foot" id="kFoot"></p></div>
 </section>
 <!-- ============ BARNENS STUGA ============ -->
 <section data-view="barnstuga" hidden>
@@ -778,27 +783,69 @@ function renderPrice(){
   const sp=p.spot_ore||0;
   $('#epBreak').innerHTML=[['Spotpris × 1,25 (moms)',fmt(sp*1.25,1)+' öre'],['Borås påslag (inkl moms)',fmt(c.paslag,1)+' öre'],['Kraftringen överföring × 1,25',fmt(c.overf*1.25,1)+' öre'],['Energiskatt × 1,25',fmt(c.skatt*1.25,1)+' öre'],['Totalt per kWh',fmt(sp*1.25+c.paslag+(c.overf+c.skatt)*1.25,1)+' öre'],['Fast nätavgift',CONFIG.fixedPerMonth+' kr/mån']].map((r,i)=>`<div class="kv"${i===4?' style="font-weight:700"':''}><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+'<p class="foot">Avtalet Smart Start debiterar månadens snittspot – när på dygnet ni använder el påverkar inte elhandelsfakturan.</p>';
 }
-function monthBars(sel){const M=months().slice(-24);bars(sel,M.map(m=>({label:MONTHS[m.m],parts:[{v:m.fixed,col:'#4f5843'},{v:Math.max(0,m.var),col:m.est?'#a8582c':'#f26b2e'}],tip:MONTHL[m.m]+' '+m.y+': '+fmt(m.kwh,0)+' kWh · '+(m.est?'≈ ':'')+fmt(m.total,0)+' kr'+(m.src?' ('+m.src+')':'')})),{unit:'kr',nice:500})}
+function monthParts(m){const T=v=>(m.est?'≈ ':'')+fmt(v,0)+' kr';
+  if(m.inv){const nat=Math.max(0,m.elnat-m.fixed);return[
+    {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr. Samma varje månad, oavsett hur mycket el ni använder.'},
+    {v:nat,col:'#d9b96a',name:'Elnät rörligt (Kraftringen)',txt:fmt(nat,0)+' kr: överföring + energiskatt + moms för '+fmt(m.kwh,0)+' kWh.'},
+    {v:Math.max(0,m.elhandel),col:'#f26b2e',name:'Elhandel (Borås)',txt:T(m.elhandel)+': själva elen (spotpris) + påslag + moms för '+fmt(m.kwh,0)+' kWh.'+(m.est?' Uppskattat tills Borås räkning kommer.':'')}]}
+  return[{v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift',txt:fmt(m.fixed,0)+' kr'+(m.cur?' hittills i månaden.':'.')},
+    {v:Math.max(0,m.var),col:'#f26b2e',name:'Rörligt, bara elementen',txt:T(m.var)+' för elementens '+fmt(m.el,0)+' kWh (el + nät + skatt + moms).'}]}
+function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  if(!M.length){s.innerHTML='<text x="12" y="26" fill="#a4a898" font-size="15">Ingen historik ännu</text>';return}
+  const L=W<520?44:56,R=8,Tp=16,B=28,max=Math.max(...M.map(m=>m.total),1),ym=Math.ceil(max/500)*500,bw=(W-L-R)/M.length,y=v=>Tp+(1-v/ym)*(H-Tp-B);
+  let g='';for(let i=0;i<=4;i++){const v=ym*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#41463b"/><text x="${L-8}" y="${y(v)+4}" fill="#a4a898" font-size="12" text-anchor="end" font-family="Share Tech Mono">${Math.round(v)}</text>`}
+  M.forEach((m,i)=>{const x0=L+i*bw+bw*.18,w=Math.max(bw*.64,4);let acc=0;
+    monthParts(m).forEach((p,j)=>{if(p.v<=0)return;g+=`<rect data-i="${i}" data-j="${j}" x="${x0}" y="${y(acc+p.v)}" width="${w}" height="${Math.max(y(acc)-y(acc+p.v),1)}" fill="${p.col}" opacity="${m.est?.78:1}" style="cursor:pointer;transition:opacity .15s"/>`;acc+=p.v});
+    g+=`<text x="${x0+w/2}" y="${y(m.total)-6}" fill="#ecebe2" font-size="13" text-anchor="middle" font-family="Share Tech Mono">${m.est?'≈':''}${fmt(m.total,0)}</text><text x="${x0+w/2}" y="${H-8}" fill="#a4a898" font-size="12" text-anchor="middle" font-family="Share Tech Mono">${MONTHS[m.m]}</text>`});
+  g+=`<text x="${L+6}" y="${Tp+2}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">kr</text>`;
+  s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
+  const show=e=>{const r=e.target.closest&&e.target.closest('rect[data-j]');
+    if(!r){tip.style.display='none';s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity='');return}
+    const m=M[+r.dataset.i],p=monthParts(m)[+r.dataset.j];
+    s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity=x===r?'1':'.3');
+    const b=s.getBoundingClientRect(),mx=e.clientX-b.left;
+    tip.style.display='block';tip.style.whiteSpace='normal';tip.style.maxWidth='300px';
+    tip.textContent=MONTHL[m.m]+' '+m.y+' · '+p.name+': '+p.txt+' Totalt '+(m.est?'≈ ':'')+fmt(m.total,0)+' kr.';
+    tip.style.left=Math.max(0,Math.min(mx+12,W-310))+'px';tip.style.top='6px'};
+  s.onpointermove=show;s.onpointerdown=show;
+  s.onpointerleave=()=>{tip.style.display='none';s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity='')};
+}
+function whyText(M){const C=M.filter(m=>m.inv);if(C.length<2)return'';const a=C[C.length-2],b=C[C.length-1];
+  const pa=a.var/a.kwh,pb=b.var/b.kwh,dK=(b.kwh-a.kwh)*pa,dP=b.kwh*(pb-pa),d=b.total-a.total,sa=(SPOT[a.y]||[])[a.m],sb=(SPOT[b.y]||[])[b.m];
+  const ta=(arch&&arch[MK(a.y,a.m)])??a.tout,tb=(arch&&arch[MK(b.y,b.m)])??b.tout,A=MONTHL[a.m],Bn=MONTHL[b.m],up=d>=0;
+  return`<div class="why"><h3>Varför kostade ${Bn} ${up?'mer':'mindre'} än ${A}?</h3><p>${Bn[0].toUpperCase()+Bn.slice(1)} ${b.est?'≈ ':''}${fmt(b.total,0)} kr mot ${A} ${fmt(a.total,0)} kr, alltså ${b.est?'≈ ':''}${fmt(Math.abs(d),0)} kr ${up?'mer':'mindre'}. Det beror på två saker:</p><ul>
+    <li><b>${b.kwh>=a.kwh?'Mer':'Mindre'} el:</b> ${fmt(b.kwh,0)} kWh mot ${fmt(a.kwh,0)} kWh (${b.kwh>=a.kwh?'+':''}${fmt(b.kwh-a.kwh,0)} kWh) ≈ ${dK>=0?'+':''}${fmt(dK,0)} kr.${ta!=null&&tb!=null?` Det var ${tb<ta?'kallare':'varmare'} ute: ${fmt(tb,1)} °C i snitt mot ${fmt(ta,1)} °C.`:''}</li>
+    <li><b>${pb>=pa?'Dyrare':'Billigare'} el:</b> ${sa!=null&&sb!=null?`elens snittpris (spot) var ${fmt(sb/100,2)} kr/kWh mot ${fmt(sa/100,2)} kr/kWh utan moms. `:''}Allt rörligt inräknat blev varje kWh ${fmt(pb,2)} kr mot ${fmt(pa,2)} kr ≈ ${dP>=0?'+':''}${fmt(dP,0)} kr.</li>
+    <li>Fasta nätavgiften är densamma, 620 kr.</li></ul></div>`}
 function renderMonth(){
   const M=months().slice(-24);
   monthBars('#mChart');
   $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
   const E=M.filter(m=>m.inv&&m.est).map(m=>MONTHL[m.m]+': elnät '+fmt(m.elnat,0)+' kr (Kraftringen) + elhandel ≈ '+fmt(m.elhandel,0)+' kr ('+fmt(m.kwh,0)+' kWh × snittspot '+fmt(((SPOT[m.y]||[])[m.m]||0)*1.25/100,2)+' kr inkl moms + Borås påslag). Byts mot rätt belopp när Borås novemberräkning kommer.');
+  archive();$('#mWhy').innerHTML=whyText(M);
   $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+(M.some(m=>m.cur)?' Pågående månad räknas på elementen tills månaden är slut.':'');
-  // kyla
+  // kyla: elementens kWh per dygn mot utetemperaturen
   const s=$('#kChart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
-  const D=st.days.filter(d=>d.temp_out!=null).map(d=>({x:+d.temp_out,y:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0),kr:+d.kr_el||0,day:d.day}));
-  if(D.length<5){s.innerHTML='<text x="12" y="26" fill="#a4a898" font-size="15">Behöver minst fem dagars historik</text>';$('#slope').textContent='';return}
-  const n=D.length,mx=D.reduce((a,d)=>a+d.x,0)/n,my=D.reduce((a,d)=>a+d.y,0)/n,sxy=D.reduce((a,d)=>a+(d.x-mx)*(d.y-my),0),sxx=D.reduce((a,d)=>a+(d.x-mx)**2,0),k=sxx?sxy/sxx:0,m0=my-k*mx,krk=D.reduce((a,d)=>a+d.kr,0)/Math.max(D.reduce((a,d)=>a+d.y,0),1);
-  $('#slope').textContent=k<0?'Varje grad kallare ≈ '+fmt(-k,1)+' kWh/dag ≈ '+fmt(-k*krk,1)+' kr':'Inget tydligt samband ännu';
-  const L=W<520?36:50,R=12,Tp=16,B=30,x0=Math.floor(Math.min(...D.map(d=>d.x))-1),x1=Math.ceil(Math.max(...D.map(d=>d.x))+1),y1=Math.ceil(Math.max(...D.map(d=>d.y))*1.1)||1,x=v=>L+(v-x0)/(x1-x0)*(W-L-R),y=v=>Tp+(1-v/y1)*(H-Tp-B);
-  let g='';for(let i=0;i<=4;i++){const v=y1*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#41463b"/><text x="${L-8}" y="${y(v)+4}" fill="#a4a898" font-size="12" text-anchor="end" font-family="Share Tech Mono">${Math.round(v)}</text>`}
-  const sp=W<520?4:2;for(let v=Math.ceil(x0/sp)*sp;v<=x1;v+=sp)g+=`<text x="${x(v)}" y="${H-8}" fill="#a4a898" font-size="12" text-anchor="middle" font-family="Share Tech Mono">${v}°</text>`;
-  g+=D.map(d=>`<circle cx="${x(d.x).toFixed(1)}" cy="${y(d.y).toFixed(1)}" r="4.5" fill="#f26b2e" opacity=".75"/>`).join('')+`<line x1="${x(x0)}" y1="${y(Math.max(0,m0+k*x0))}" x2="${x(x1)}" y2="${y(Math.max(0,m0+k*x1))}" stroke="#d9b96a" stroke-width="2" stroke-dasharray="6 5"/><text x="${L+6}" y="${Tp+2}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">kWh/dag</text>`;
+  const D=st.days.filter(d=>d.temp_out!=null).map(d=>({t:+d.temp_out,k:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0),kr:+d.kr_el||0,day:d.day}));
+  const V=D.filter(d=>d.k>.5);   // dygn där elementen faktiskt rapporterat
+  if(V.length>=5){const n=V.length,mx=V.reduce((a,d)=>a+d.t,0)/n,my=V.reduce((a,d)=>a+d.k,0)/n,sxy=V.reduce((a,d)=>a+(d.t-mx)*(d.k-my),0),sxx=V.reduce((a,d)=>a+(d.t-mx)**2,0),k=sxx?sxy/sxx:0,m0=my-k*mx,krk=V.reduce((a,d)=>a+d.kr,0)/Math.max(V.reduce((a,d)=>a+d.k,0),1);
+    const est=t=>Math.max(0,m0+k*t);
+    $('#kTab').innerHTML=[-5,0,5].map(t=>stat('Om det är '+(t>0?'+':'')+t+' °C ute',fmt(est(t),0),'kWh/dygn','≈ '+fmt(est(t)*krk,0)+' kr per dygn · ≈ '+fmt(est(t)*krk*30,0)+' kr/mån',t<0,'Uppskattat från '+n+' dygn då elementen rapporterat. Gäller med automatiken på 10–11 °C inne och dagens elpris.')).join('')+
+      stat('Varje grad kallare',k<0?'+'+fmt(-k,1):'–','kWh/dygn',k<0?'≈ +'+fmt(-k*krk,1)+' kr per dygn':'Inget tydligt samband ännu',false,'Hur mycket mer elementen drar för varje grad kallare ute, räknat på era dagar.');
+    $('#kFoot').textContent='Räknat på '+n+' dygn ('+V[0].day.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+' – '+V[n-1].day.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+'). Dagar när Shelly-pluggarna inte rapporterat är grå och räknas inte.'}
+  else{$('#kTab').innerHTML='';$('#kFoot').textContent='Behöver minst fem dygn då elementen rapporterat.'}
+  const P=D.slice(-45);if(!P.length){s.innerHTML='';return}
+  const L=W<520?36:46,R=W<520?36:46,Tp=16,B=28,km=Math.max(...P.map(d=>d.k),5)*1.15,tlo=Math.floor(Math.min(...P.map(d=>d.t),0))-1,thi=Math.ceil(Math.max(...P.map(d=>d.t),5))+1,bw=(W-L-R)/P.length;
+  const yk=v=>Tp+(1-v/km)*(H-Tp-B),yt=v=>Tp+(1-(v-tlo)/(thi-tlo))*(H-Tp-B);
+  let g='';for(let i=0;i<=4;i++){const v=km*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${yk(v)}" y2="${yk(v)}" stroke="#41463b"/><text x="${L-6}" y="${yk(v)+4}" fill="#f26b2e" font-size="12" text-anchor="end" font-family="Share Tech Mono">${Math.round(v)}</text><text x="${W-R+6}" y="${yk(v)+4}" fill="#8fb2b4" font-size="12" font-family="Share Tech Mono">${fmt(tlo+(thi-tlo)*i/4,0)}°</text>`}
+  const ev=Math.max(1,Math.ceil(P.length/(W<520?6:12)));let path='';
+  P.forEach((d,i)=>{const x=L+i*bw,ok=d.k>.5;g+=`<rect x="${x+bw*.15}" y="${ok?yk(d.k):yk(km*.04)}" width="${Math.max(bw*.7,2)}" height="${ok?yk(0)-yk(d.k):yk(0)-yk(km*.04)}" fill="${ok?'#f26b2e':'#3c4136'}"/>`;
+    path+=(i?'L':'M')+(x+bw/2).toFixed(1)+' '+yt(d.t).toFixed(1);if(i%ev===0)g+=`<text x="${x+bw/2}" y="${H-8}" fill="#a4a898" font-size="12" text-anchor="middle" font-family="Share Tech Mono">${d.day.getDate()}/${d.day.getMonth()+1}</text>`});
+  g+=`<path d="${path}" fill="none" stroke="#8fb2b4" stroke-width="2.5"/><text x="${L+4}" y="${Tp}" fill="#f26b2e" font-size="12" font-family="Share Tech Mono">kWh</text><text x="${W-R-4}" y="${Tp}" fill="#8fb2b4" font-size="12" text-anchor="end" font-family="Share Tech Mono">°C</text>`;
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
-  s.onpointermove=e=>{const r=s.getBoundingClientRect(),a=e.clientX-r.left,b=e.clientY-r.top;let best=null,bd=500;D.forEach(d=>{const dd=(x(d.x)-a)**2+(y(d.y)-b)**2;if(dd<bd){bd=dd;best=d}});
-    if(!best){tip.style.display='none';return}tip.style.display='block';tip.textContent=best.day.toLocaleDateString('sv-SE')+': '+fmt(best.x,1)+' °C · '+fmt(best.y,1)+' kWh';tip.style.left=Math.min(a+12,W-240)+'px';tip.style.top=Math.max(0,b-36)+'px'};
-  s.onpointerleave=()=>{tip.style.display='none'};
+  const sh=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left,i=Math.floor((mx-L)/bw),d=P[i];if(!d){tip.style.display='none';return}
+    tip.style.display='block';tip.textContent=d.day.toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short'})+': '+fmt(d.t,1)+' °C ute · '+(d.k>.5?fmt(d.k,1)+' kWh · '+fmt(d.kr,0)+' kr':'elementen rapporterade inte');tip.style.left=Math.max(0,Math.min(mx+12,W-280))+'px';tip.style.top='6px'};
+  s.onpointermove=sh;s.onpointerdown=sh;s.onpointerleave=()=>{tip.style.display='none'};
 }
 // ---- jämför år & månad ----
 // SE4 spotpris, månadsmedel öre/kWh utan moms (Nord Pool via boio.se). Nya månader tas från egna mätningar.
