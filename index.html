@@ -108,13 +108,15 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
 h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase}
 .lede{color:var(--mute);margin:10px 0 0;font-size:18px}
 .hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px;margin-bottom:20px}
-/* klockan på samma rad som rubriken (svensk tid, följer sommar- och vintertid) */
-.clk{display:flex;flex-direction:column;align-items:flex-end;gap:6px;line-height:1}
-.clk b{font:700 clamp(26px,3.6vw,44px) Orbitron;letter-spacing:.03em;color:var(--ink)}
+/* klockan på samma rad som rubriken (svensk tid, följer sommar- och vintertid): samma storlek och baslinje som rubriken, datumet i linje med ingressen */
+.hclk{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:baseline}
+.hclk>div:first-child,.hclk>.clk{display:contents}
+.hclk .eyebrow{grid-area:1/1}.hclk h1{grid-area:2/1}.hclk .lede{grid-area:3/1}
+.hclk #clkT{grid-area:2/2;justify-self:end;font-family:Orbitron,Rajdhani,sans-serif;font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;letter-spacing:.01em;color:var(--ink);white-space:nowrap}
+.hclk #clkD{grid-area:3/2;justify-self:end;align-self:center;font-size:12px;color:var(--mute);white-space:nowrap}
 .clk b i{font-style:normal;animation:clkblink 2s steps(1) infinite}
-.clk .mono{font-size:12px;color:var(--mute)}
 @keyframes clkblink{50%{opacity:.25}}
-@media(max-width:700px){.hrow{gap:8px;margin-bottom:14px}.clk{flex-direction:row;align-items:baseline;gap:10px;width:100%}.clk b{font-size:22px}}
+@media(max-width:700px){.hclk{display:block;margin-bottom:14px}.hclk>.clk{display:flex;align-items:baseline;gap:10px;margin-top:8px}.hclk #clkT{font-size:22px}}
 /* översiktsbilden lite mindre på datorn */
 @media(min-width:701px){.hero .stage{width:94%;margin:0 auto}}
 .tag{font-size:12px;color:#e9d892;background:#3a3824;border:1px solid #6b6441;padding:5px 10px}
@@ -278,7 +280,7 @@ h2{font:700 22px Rajdhani;margin:0}
 </style>
 <section data-view="oversikt">
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan.</p></div><div class="clk" aria-label="Klockan i Sverige"><b class="num" id="clkT">--:--</b><span class="mono" id="clkD"></span></div></div>
+  <div class="hrow hclk"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan.</p></div><div class="clk" aria-label="Klockan i Sverige"><b class="num" id="clkT">--:--</b><span class="mono" id="clkD"></span></div></div>
   <p class="warn" data-warn></p>
   <div class="hero">
     <div class="stage" id="stage"><div class="media"><div class="mz"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
@@ -580,13 +582,21 @@ const SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560"><defs>
 const SVGURL='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SVG);
 const scene=()=>CONFIG.scenes[get('vy')]||CONFIG.scenes.dron;
 // Bilderna på stugan och platsen ligger i Supabase Storage (bucket "stugan", ej publik) och hämtas bara efter inloggning.
-const PRIV={};let privDone=false;
-async function loadPrivate(u,k){if(privDone)return;const tok=await authToken(u,k);if(!tok)return;const H={apikey:k,Authorization:'Bearer '+tok};
-  const g=async n=>{const r=await fetch(`${u}/storage/v1/object/authenticated/stugan/${n}`,{headers:H});if(!r.ok)throw new Error(r.status);return r};
+const PRIV={},PCACHE='stugan-priv-v1',PFILES=['stugan-dag.svg','stugan-natt.svg','stugan-foto.jpg','stugan-foto-natt.jpg'];let privDone=false;
+// Medan de låsta bilderna hämtas visas en tom yta i stället för den allmänna reservbilden (som annars blinkar förbi först).
+let privPending=!!authGet()&&get('sb_demo')!=='1';
+const BLANK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="#11130f"/></svg>');
+const ptype=n=>n.endsWith('.svg')?'image/svg+xml':'image/jpeg';
+// Bilderna sparas i webbläsarens cache efter första hämtningen, så de visas direkt nästa gång. Töms vid utloggning.
+async function privFromCache(){try{if(!window.caches)return;const c=await caches.open(PCACHE);await Promise.all(PFILES.map(async n=>{const r=await c.match('./priv/'+n);if(r&&!PRIV[n])PRIV[n]=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:ptype(n)}))}));if(PRIV['stugan-dag.svg']){privPending=false;setPic()}}catch(e){}}
+async function loadPrivate(u,k){if(privDone)return;const tok=await authToken(u,k);if(!tok){privPending=false;setPic();return}const H={apikey:k,Authorization:'Bearer '+tok};
+  const g=async n=>{const r=await fetch(`${u}/storage/v1/object/authenticated/stugan/${n}`,{headers:H,cache:'no-store'});if(!r.ok)throw new Error(r.status);return r};
   try{const c=await(await g('plats.json')).json();if(c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon}}catch(e){}
-  await Promise.all(['stugan-dag.svg','stugan-natt.svg','stugan-foto.jpg','stugan-foto-natt.jpg'].map(async n=>{try{const b=await(await g(n)).arrayBuffer();PRIV[n]=URL.createObjectURL(new Blob([b],{type:n.endsWith('.svg')?'image/svg+xml':'image/jpeg'}))}catch(e){}}));
-  privDone=true;setPic()}
-function setPic(){const n=$('#picN'),sc=scene(),own=get('pic'),day=PRIV[sc.day],night=PRIV[sc.night];n.classList.remove('no');n.dataset.ok='';n.onerror=()=>n.classList.add('no');n.onload=()=>{n.dataset.ok='1';applyNight()};if(night&&!own)n.src=night;else n.classList.add('no');const img=$('#pic');img.onerror=()=>{img.onerror=null;img.src=SVGURL};img.src=own||day||SVGURL;if(view==='oversikt')render()}
+  let cache=null;try{if(window.caches)cache=await caches.open(PCACHE)}catch(e){}
+  await Promise.all(PFILES.map(async n=>{try{const b=await(await g(n)).arrayBuffer();const old=PRIV[n];PRIV[n]=URL.createObjectURL(new Blob([b],{type:ptype(n)}));if(old)URL.revokeObjectURL(old);if(cache)cache.put('./priv/'+n,new Response(b,{headers:{'Content-Type':ptype(n)}})).catch(()=>{})}catch(e){}}));
+  privDone=true;privPending=false;setPic()}
+function privClear(){try{if(window.caches)caches.delete(PCACHE)}catch(e){}}
+function setPic(){const n=$('#picN'),sc=scene(),own=get('pic'),day=PRIV[sc.day],night=PRIV[sc.night];n.classList.remove('no');n.dataset.ok='';n.onerror=()=>n.classList.add('no');n.onload=()=>{n.dataset.ok='1';applyNight()};if(night&&!own)n.src=night;else n.classList.add('no');const img=$('#pic');img.onerror=()=>{img.onerror=null;img.src=SVGURL};img.src=own||day||(privPending?BLANK:SVGURL);if(view==='oversikt')render()}
 
 // ---- data ----
 function demo(){
@@ -1146,10 +1156,11 @@ function render(){common();periodsUI();
 
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
-  if(u&&k&&CONFIG.requireLogin&&!authGet()){if(location.hash&&location.hash!=='#oversikt'){history.replaceState(null,'',location.pathname+'#oversikt');route()}showLogin(true);authUI();return}
-  if(u&&k){try{st=await live(u.replace(/\/$/,''),k);showLogin(false);await loadPrivate(u.replace(/\/$/,''),k);$('#msg').textContent='Hämtat från databasen.'}
+  if(u&&k&&CONFIG.requireLogin&&!authGet()){privPending=false;setPic();if(location.hash&&location.hash!=='#oversikt'){history.replaceState(null,'',location.pathname+'#oversikt');route()}showLogin(true);authUI();return}
+  if(u&&k){try{const U=u.replace(/\/$/,'');[st]=await Promise.all([live(U,k),loadPrivate(U,k)]);showLogin(false);$('#msg').textContent='Hämtat från databasen.'}
     catch(e){if(e.message==='inloggning krävs'){showLogin(true);authUI();return}st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
   else st=demo();
+  if(!privDone&&privPending){privPending=false;setPic()}
   authUI();render();
 }
 
@@ -1167,7 +1178,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selRoom=+rb.dataset.room;render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Loggar in…';
   try{await signIn($('#lE').value.trim(),$('#lP').value,$('#lR').checked);$('#lP').value='';$('#lErr').textContent='';showLogin(false);selRoom=null;if(location.hash!=='#oversikt')location.hash='#oversikt';else route();load()}catch(err){$('#lErr').textContent=err.message}});
-$('#logout').addEventListener('click',async()=>{const a=authGet();authClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.replace(location.pathname+'#oversikt');location.reload()});
+$('#logout').addEventListener('click',async()=>{const a=authGet();authClear();privClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.replace(location.pathname+'#oversikt');location.reload()});
 $('#loginBtn').addEventListener('click',()=>showLogin(true));
 const HOME=location.origin+location.pathname;
 $('#forgot').addEventListener('click',async()=>{const em=$('#lE').value.trim();if(!em){$('#lErr').textContent='Skriv din e-post först, tryck sedan på Glömt lösenordet.';$('#lE').focus();return}
@@ -1210,7 +1221,7 @@ function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLoca
   d=n.toLocaleDateString('sv-SE',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const T=$('#clkT'),D=$('#clkD');if(T)T.innerHTML=hm[0]+'<i>:</i>'+hm[1];if(D)D.textContent=d}
 clock();setInterval(clock,1e4);
-setPic();route();load();setInterval(load,3e5);
+privFromCache();setPic();route();load();setInterval(load,3e5);
 }
 </script>
 </body>
