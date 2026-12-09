@@ -432,6 +432,7 @@ const CONFIG={
     dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',hits:[{name:'Stugan',r:[46.7,26.9,34.2,37.1],href:'#rum'},{name:'Barnens stuga',r:[20.1,40.8,21.2,29.1],href:'#barnstuga'}]},
     foto:{day:'stugan-foto.jpg',night:'stugan-foto-natt.jpg',hits:[{name:'Stugan',r:[48,36,34,20],href:'#rum'},{name:'Barnens stuga',r:[15,38,18,16],href:'#barnstuga'}]}},
   // databasen: den publika nyckeln får bara läsa
+  requireLogin:true,       // sidan öppnas med inloggning
   supabaseUrl:'https://kgroukygksouyuqculhv.supabase.co',
   supabaseKey:'sb_publishable_JzkQQ5hrkQTKl3lNvDprFQ_1m_5jxZE',
   lat:55.937, lon:13.543,   // Höör – nattläge
@@ -865,6 +866,7 @@ function render(){common();periodsUI();
 
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
+  if(u&&k&&CONFIG.requireLogin&&!authGet()){showLogin(true);authUI();return}
   if(u&&k){try{st=await live(u.replace(/\/$/,''),k);showLogin(false);$('#msg').textContent='Hämtat från databasen.'}
     catch(e){if(e.message==='inloggning krävs'){showLogin(true);authUI();return}st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
   else st=demo();
