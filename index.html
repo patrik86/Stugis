@@ -294,9 +294,9 @@ const TOTAL_VAR = 'd55fb5e8-d342-40f3-8e7d-60364cd7eefa'; // Elpris totalt
 
 const dev = {};
 for (const k of Object.keys(ID)) dev[k] = await Homey.devices.getDevice({ id: ID[k] });
-const cap = (d, c) => (d.capabilitiesObj && d.capabilitiesObj[c]) || null;
+const cap = (d, c) => (d.capabilitiesObj &amp;&amp; d.capabilitiesObj[c]) || null;
 const v = (d, c) => { const x = cap(d, c); return x ? x.value : null; };
-const age = (d, c) => { const x = cap(d, c); return x && x.lastUpdated ? (Date.now() - Date.parse(x.lastUpdated)) / 60000 : 1e9; };
+const age = (d, c) => { const x = cap(d, c); return x &amp;&amp; x.lastUpdated ? (Date.now() - Date.parse(x.lastUpdated)) / 60000 : 1e9; };
 
 // pluggarnas wifi-signal (rssi) uppdateras hela tiden – står den still är pluggen tyst för Homey
 const stale = [];
@@ -308,7 +308,7 @@ if (age(dev.hue, 'measure_temperature') > 120) stale.push('Hue-sensorn');
 // utetemperatur för Höör från Open-Meteo (gratis, ingen nyckel); Homeys väder som reserv
 let tout = null;
 try {
-  const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=55.937&longitude=13.543&current=temperature_2m&timezone=Europe%2FStockholm')).json();
+  const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=55.937&amp;longitude=13.543&amp;current=temperature_2m&amp;timezone=Europe%2FStockholm')).json();
   tout = w.current.temperature_2m;
 } catch (e) {
   try { tout = (await Homey.weather.getWeather()).temperature; } catch (e2) { log('Inget väder'); }
