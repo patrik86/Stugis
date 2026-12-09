@@ -932,7 +932,7 @@ function render(){common();periodsUI();
 
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
-  if(u&&k&&CONFIG.requireLogin&&!authGet()){showLogin(true);authUI();return}
+  if(u&&k&&CONFIG.requireLogin&&!authGet()){if(location.hash&&location.hash!=='#oversikt'){history.replaceState(null,'',location.pathname+'#oversikt');route()}showLogin(true);authUI();return}
   if(u&&k){try{st=await live(u.replace(/\/$/,''),k);showLogin(false);$('#msg').textContent='Hämtat från databasen.'}
     catch(e){if(e.message==='inloggning krävs'){showLogin(true);authUI();return}st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
   else st=demo();
@@ -952,8 +952,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selRoom=+rb.dataset.room;render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Loggar in…';
-  try{await signIn($('#lE').value.trim(),$('#lP').value,$('#lR').checked);$('#lP').value='';$('#lErr').textContent='';showLogin(false);load()}catch(err){$('#lErr').textContent=err.message}});
-$('#logout').addEventListener('click',async()=>{const a=authGet();authClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.reload()});
+  try{await signIn($('#lE').value.trim(),$('#lP').value,$('#lR').checked);$('#lP').value='';$('#lErr').textContent='';showLogin(false);selRoom=null;if(location.hash!=='#oversikt')location.hash='#oversikt';else route();load()}catch(err){$('#lErr').textContent=err.message}});
+$('#logout').addEventListener('click',async()=>{const a=authGet();authClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.replace(location.pathname+'#oversikt');location.reload()});
 $('#loginBtn').addEventListener('click',()=>showLogin(true));
 const HOME=location.origin+location.pathname;
 $('#forgot').addEventListener('click',async()=>{const em=$('#lE').value.trim();if(!em){$('#lErr').textContent='Skriv din e-post först, tryck sedan på Glömt lösenordet.';$('#lE').focus();return}
