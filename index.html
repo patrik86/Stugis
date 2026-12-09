@@ -281,7 +281,7 @@ from x group by day order by day;</pre>
     <div class="cp"><span></span><button class="btn g" type="button" data-copy="hs">Kopiera</button></div>
 <pre id="hs">// Stugkoll → Supabase, var 5:e minut
 const SUPABASE_URL = 'https://DITTPROJEKT.supabase.co';
-const SUPABASE_KEY = 'SERVICE-ROLE-NYCKEL'; // hemlig, ligger bara i Homey
+const SUPABASE_KEY = 'sb_secret_...'; // hemlig, ligger bara i Homey
 const ID = {
   kok: 'ff5d950d-c61e-4ab9-a74c-b20949d58c5a',
   matrum: '88896b7a-da64-4fb0-bb19-a70d6cd3989a',
@@ -325,8 +325,8 @@ const row = {
   stale: stale.length ? stale.join(', ') : null
 };
 const r = await fetch(SUPABASE_URL + '/rest/v1/readings', { method: 'POST',
-  headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY,
-             'Content-Type': 'application/json', Prefer: 'return=minimal' },
+  headers: Object.assign({ apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+                         SUPABASE_KEY.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SUPABASE_KEY }),
   body: JSON.stringify(row) });
 if (!r.ok) throw new Error('Supabase ' + r.status + ': ' + await r.text());
 log('Skickat', row);
@@ -336,7 +336,7 @@ return true;</pre>
   <details><summary>Koppla Homey – steg 3: sidans läsnyckel</summary><div class="in fl">
     <form class="fl" id="cfg">
       <div><label for="u">Supabase-adress</label><input type="text" id="u" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
-      <div><label for="k">Anon key (publik läsnyckel)</label><input type="password" id="k" placeholder="eyJhbGciOi…" autocomplete="off"></div>
+      <div><label for="k">Publishable key (publik läsnyckel)</label><input type="password" id="k" placeholder="sb_publishable_…" autocomplete="off"></div>
       <div class="row"><button class="btn" type="submit">Spara och hämta</button><button class="btn g" type="button" id="demo">Tillbaka till demo</button></div>
       <p class="msg" id="msg" role="status"></p>
     </form>
@@ -410,7 +410,7 @@ function demo(){
   return{pts,days,src:'demodata'};
 }
 async function live(u,k){
-  const H={apikey:k,Authorization:'Bearer '+k};
+  const H=k.startsWith('sb_')?{apikey:k}:{apikey:k,Authorization:'Bearer '+k}; // nya sb_-nycklar skickas bara som apikey
   const since=new Date(Date.now()-864e5).toISOString();
   const [a,b]=await Promise.all([
     fetch(`${u}/rest/v1/readings?select=*&ts=gte.${since}&order=ts.asc`,{headers:H}),
