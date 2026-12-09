@@ -276,7 +276,7 @@ h2{font:700 22px Rajdhani;margin:0}
 <!-- ============ MÅNAD & KYLA ============ -->
 <section data-view="manad" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Månad &amp; kyla</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Historik</p><h1>Historik / Månad.</h1><p class="lede">Hela stugan från fakturorna (Borås Elhandel och Kraftringen), elementen från Homey.</p></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Historik</p><h1>Historik / Månad.</h1><p class="lede">Hela stugan från elmätaren, elementen från Homey. Oktober: elhandel 563 kr (Borås) + elnät 819 kr (Kraftringen).</p></div></div>
   <div class="panel"><div class="ph"><div><h2>Kostnad per månad</h2><p>Orange = rörligt (el, överföring, skatt), olivgrönt = fast nätavgift. Ljusare stapel = pågående månad eller uppskattning.</p></div></div><div class="fig" style="min-height:240px"><svg id="mChart"></svg><div class="tip"></div></div>
     <div style="overflow-x:auto"><table id="mTab"></table></div><p class="foot" id="mFoot"></p></div>
   <div class="panel"><div class="ph"><div><h2>Kyla och el</h2><p>Varje prick är en dag: utetemperatur i Höör mot elementens förbrukning.</p></div></div>
@@ -559,7 +559,7 @@ function months(){const g={},now=new Date();
   return Object.keys(g).map(Number).sort((a,b)=>a-b).map(k=>{const m=g[k],dim=new Date(m.y,m.m+1,0).getDate();
     m.cur=m.y===now.getFullYear()&&m.m===now.getMonth();m.tout=A(m.to);m.tin=A(m.ti);
     if(m.inv){const f=m.inv,sp=(typeof SPOT!=='undefined'&&SPOT[m.y]||[])[m.m],eh=f.elhandel!=null?f.elhandel:(sp!=null?f.kwh*(sp*1.25+CONFIG.prices.paslag)/100:0);
-      m.kwh=f.kwh;m.fixed=CONFIG.fixedPerMonth;m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'Faktura · elhandel uppskattad':'Faktura'}
+      m.kwh=f.kwh;m.fixed=CONFIG.fixedPerMonth;m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'elhandel uppskattad':''}
     else{m.kwh=m.el+m.homey;m.fixed=CONFIG.fixedPerMonth*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}
     return m})}
 const isStale=name=>{const s=(lastP().stale||'').toLowerCase();return !!name&&s.includes(name.toLowerCase())};
@@ -778,13 +778,13 @@ function renderPrice(){
   const sp=p.spot_ore||0;
   $('#epBreak').innerHTML=[['Spotpris × 1,25 (moms)',fmt(sp*1.25,1)+' öre'],['Borås påslag (inkl moms)',fmt(c.paslag,1)+' öre'],['Kraftringen överföring × 1,25',fmt(c.overf*1.25,1)+' öre'],['Energiskatt × 1,25',fmt(c.skatt*1.25,1)+' öre'],['Totalt per kWh',fmt(sp*1.25+c.paslag+(c.overf+c.skatt)*1.25,1)+' öre'],['Fast nätavgift',CONFIG.fixedPerMonth+' kr/mån']].map((r,i)=>`<div class="kv"${i===4?' style="font-weight:700"':''}><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+'<p class="foot">Avtalet Smart Start debiterar månadens snittspot – när på dygnet ni använder el påverkar inte elhandelsfakturan.</p>';
 }
-function monthBars(sel){const M=months().slice(-24);bars(sel,M.map(m=>({label:MONTHS[m.m],parts:[{v:m.fixed,col:'#4f5843'},{v:Math.max(0,m.var),col:m.est?'#a8582c':'#f26b2e'}],tip:MONTHL[m.m]+' '+m.y+': '+fmt(m.kwh,0)+' kWh · '+fmt(m.total,0)+' kr ('+m.src+')'})),{unit:'kr',nice:500})}
+function monthBars(sel){const M=months().slice(-24);bars(sel,M.map(m=>({label:MONTHS[m.m],parts:[{v:m.fixed,col:'#4f5843'},{v:Math.max(0,m.var),col:m.est?'#a8582c':'#f26b2e'}],tip:MONTHL[m.m]+' '+m.y+': '+fmt(m.kwh,0)+' kWh · '+(m.est?'≈ ':'')+fmt(m.total,0)+' kr'+(m.src?' ('+m.src+')':'')})),{unit:'kr',nice:500})}
 function renderMonth(){
   const M=months().slice(-24);
   monthBars('#mChart');
-  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.est?'≈ ':''}${fmt(m.var,0)} kr</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
-  const E=M.filter(m=>m.inv&&m.est).map(m=>MONTHL[m.m]+': elnät '+fmt(m.elnat,0)+' kr enligt Kraftringens faktura + elhandel ≈ '+fmt(m.elhandel,0)+' kr ('+fmt(m.kwh,0)+' kWh × snittspot '+fmt(((SPOT[m.y]||[])[m.m]||0)*1.25/100,2)+' kr inkl moms + Borås påslag). Byts mot Borås faktura när den kommer.');
-  $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+(M.some(m=>m.cur)?' Pågående månad räknas på elementen tills fakturorna kommer.':'');
+  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
+  const E=M.filter(m=>m.inv&&m.est).map(m=>MONTHL[m.m]+': elnät '+fmt(m.elnat,0)+' kr (Kraftringen) + elhandel ≈ '+fmt(m.elhandel,0)+' kr ('+fmt(m.kwh,0)+' kWh × snittspot '+fmt(((SPOT[m.y]||[])[m.m]||0)*1.25/100,2)+' kr inkl moms + Borås påslag). Byts mot rätt belopp när Borås novemberräkning kommer.');
+  $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+(M.some(m=>m.cur)?' Pågående månad räknas på elementen tills månaden är slut.':'');
   // kyla
   const s=$('#kChart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const D=st.days.filter(d=>d.temp_out!=null).map(d=>({x:+d.temp_out,y:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0),kr:+d.kr_el||0,day:d.day}));
@@ -812,7 +812,7 @@ async function archive(){if(arch||Date.now()-archBusy<6e4)return;archBusy=Date.n
 const MK=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const CMP={
-  kwh:{t:'Hela stugan',u:'kWh',d:0,sum:true,sub:'Elmätarens förbrukning från fakturorna. Pågående månad: bara elementen tills fakturan kommer.'},
+  kwh:{t:'Hela stugan',u:'kWh',d:0,sum:true,sub:'Elmätarens förbrukning för hela stugan. Pågående månad: bara elementen.'},
   elem:{t:'Elementen',u:'kWh',d:0,sum:true,sub:'De tre elementen enligt Shelly-pluggarna i Homey (sedan 9 november).'},
   kr:{t:'Kostnad',u:'kr',d:0,sum:true,sub:'Elhandel + elnät inkl. fast avgift och moms. Fakturor där de finns, annars uppskattning.'},
   spot:{t:'Spotpris',u:'öre/kWh',d:0,sub:'SE4 Malmö, månadsmedel inkl moms. Det Borås Elhandel debiterar.'},
@@ -865,7 +865,7 @@ function renderCompare(){archive();
     MONTHS.map((n,m)=>`<tr><td>${MONTHL[m]}</td>${years.map(y=>`<td class="num">${f(val(y,m))}</td>`).join('')}${py?`<td class="num">${pct(val(ly,m),val(py,m))}</td>`:''}</tr>`).join('')+
     (C.sum?`<tr><td><b>Hela året</b></td>${years.map(y=>{const a=MONTHS.map((_,m)=>val(y,m)).filter(v=>v!=null);return`<td class="num"><b>${a.length?fmt(a.reduce((p,q)=>p+q,0),0):'–'}</b></td>`}).join('')}${py?'<td></td>':''}</tr>`:
       `<tr><td><b>Årsmedel</b></td>${years.map(y=>{const a=MONTHS.map((_,m)=>val(y,m)).filter(v=>v!=null);return`<td class="num"><b>${a.length?fmt(avg(a),C.d):'–'}</b></td>`}).join('')}${py?'<td></td>':''}</tr>`)+'</tbody>';
-  $('#cmpFoot').textContent=C.sum?'Fakturor finns från oktober 2026 (när avtalet började), elementen från 9 november 2026. Lägg in nya fakturor i CONFIG.invoices så fylls jämförelsen på år för år. '+(st.src==='demodata'?'Demodata visas just nu.':''):cmpKey==='spot'||cmpKey==='total'?'Spotpris 2023–nov 2026 från Nord Pool (SE4). Därefter från Stugkolls egna mätningar.':cmpKey==='ute'?'Ute: Open-Meteo, väderdata för Hänninge/Höör tillbaka till 2023.':'Inne: mäts sedan december 2026.';
+  $('#cmpFoot').textContent=C.sum?'Hela stugan finns från oktober 2026 (när avtalet började), elementen från 9 november 2026. Jämförelsen fylls på månad för månad. '+(st.src==='demodata'?'Demodata visas just nu.':''):cmpKey==='spot'||cmpKey==='total'?'Spotpris 2023–nov 2026 från Nord Pool (SE4). Därefter från Stugkolls egna mätningar.':cmpKey==='ute'?'Ute: Open-Meteo, väderdata för Hänninge/Höör tillbaka till 2023.':'Inne: mäts sedan december 2026.';
 }
 function sunAlt(lat,lon,d=new Date()){const r=Math.PI/180,day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),dec=-23.44*Math.cos(r*360/365*(day+10)),h=d.getUTCHours()+d.getUTCMinutes()/60,ha=(h+lon/15-12)*15;
   return Math.asin(Math.sin(lat*r)*Math.sin(dec*r)+Math.cos(lat*r)*Math.cos(dec*r)*Math.cos(ha*r))/r}
