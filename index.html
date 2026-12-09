@@ -647,7 +647,12 @@ function months(){const g={},now=new Date();
 const isStale=name=>{const s=(lastP().stale||'').toLowerCase();return !!name&&s.includes(name.toLowerCase())};
 
 // ---- grafer ----
+function despike(P,keys,lim){   // tar bort korta toppar: värdet avviker > lim från medianen av upp till 3 värden före och 3 efter
+  const out=P.map(p=>({...p})),med=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n%2?b[n>>1]:(b[n/2-1]+b[n/2])/2};
+  keys.forEach(k=>{const ix=P.map((p,i)=>p[k]!=null?i:-1).filter(i=>i>=0);
+    for(let j=0;j<ix.length;j++){const nb=[...ix.slice(Math.max(0,j-3),j),...ix.slice(j+1,j+4)].map(i=>P[i][k]);if(nb.length<4)continue;if(Math.abs(P[ix[j]][k]-med(nb))>lim)out[ix[j]][k]=undefined}});return out}   // undefined = hoppa över utan att bryta linjen
 function line(svg,P,series,o={}){
+  if(o.unit==='°C'&&P.length>8&&(P[P.length-1].t-P[0].t)/P.length<36e5)P=despike(P,series.map(se=>se.key),2.5);   // bara för täta mätserier, inte dygnsmedel
   const s=typeof svg==='string'?$(svg):svg,W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const vals=series.flatMap(se=>P.map(p=>p[se.key]).filter(v=>v!=null));
   if(P.length<2||!vals.length){s.innerHTML='<text x="12" y="26" fill="#a4a898" font-size="15">Inga värden för perioden ännu</text>';return}
@@ -660,7 +665,9 @@ function line(svg,P,series,o={}){
   for(let t=new Date(t0);+t<=t1;t=new Date(+t+36e5)){t.setMinutes(0,0,0);if(+t<t0||t.getHours()%step&&!(multi&&t.getHours()===0&&step>=24))continue;if(multi&&t.getHours()!==0)continue;if(multi&&span>240&&!dl.includes(t.getDate()))continue;
     g+=`<text x="${x(+t)}" y="${H-8}" fill="#a4a898" font-size="12" text-anchor="middle" font-family="Share Tech Mono">${multi?t.getDate()+'/'+(t.getMonth()+1):String(t.getHours()).padStart(2,'0')+':00'}</text>`}
   (o.refs||[]).forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#d9b96a" stroke-dasharray="5 6" opacity=".6"/>`);
-  series.forEach(se=>{let d='',pen=false;P.forEach(p=>{const v=p[se.key];if(v==null){pen=false;return}d+=(pen?'L':'M')+x(+p.t).toFixed(1)+' '+y(v).toFixed(1);pen=true});
+  // luckor: bryt linjen där det saknas värden längre än ~3 mätintervall (minst 20 min) i stället för att dra ett rakt streck
+  const dts=P.slice(1).map((p,i)=>p.t-P[i].t).filter(d=>d>0).sort((a,b)=>a-b),gapMs=Math.max(20*6e4,3*(dts[dts.length>>1]||0));
+  series.forEach(se=>{let d='',pen=false,pt=null;P.forEach(p=>{const v=p[se.key];if(v===undefined&&se.key in p)return;if(v==null){pen=false;return}if(pen&&p.t-pt>gapMs)pen=false;d+=(pen?'L':'M')+x(+p.t).toFixed(1)+' '+y(v).toFixed(1);pen=true;pt=p.t});
     if(o.fill&&series.length===1)g+=`<path d="${d}L${x(t1)} ${y(lo)}L${x(t0)} ${y(lo)}Z" fill="${se.col}" opacity=".14"/>`;
     g+=`<path class="ser" data-s="${series.indexOf(se)}" d="${d}" fill="none" stroke="${se.col}" stroke-width="2" style="transition:opacity .15s"/>`});
   g+=`<line class="cur" y1="${Tp}" y2="${H-B}" stroke="#ecebe2" stroke-opacity=".35" style="display:none"/>`+series.map((se,i)=>`<circle class="dot" data-s="${i}" r="5" fill="${se.col}" stroke="#11130f" stroke-width="2" style="display:none"/>`).join('');
@@ -774,10 +781,10 @@ function renderOverview(){
   let acc=0;const seg=[[eK.kwh,'#f26b2e'],[eM.kwh,'#d9b96a'],[eB.kwh,'#c98aa2']].map(([v,c])=>{const f=tot?v/tot*100:33.3,o=`<circle cx="18" cy="18" r="15.9" fill="none" stroke="${c}" stroke-width="5" pathLength="100" stroke-dasharray="${f.toFixed(1)} 100" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 18 18)"/>`;acc+=f;return o}).join('');
   const mt=(st.meter||[]).slice(-1)[0],mFresh=mt&&Date.now()-mt.t<15*6e4,kwNow=mFresh?mt.kw:hw/1000;
   $('#tops').innerHTML=
-    `<a class="tb${stS?' stale':''}" href="#rum"><span class="mono">Stugan<i></i></span><b class="num">${kw(hw)}<small>kW</small></b><em>${stS?'Inga nya värden':esc(state)+' · '+fmt(p.temp_in,1)+' °C'}</em></a>`+
+    `<a class="tb${stS?' stale':''}" href="#rum"><span class="mono">Stugan<i></i></span><b class="num">${stS?'–':kw(hw)}<small>kW</small></b><em>${stS?'Inga nya värden':esc(state)+' · '+fmt(p.temp_in,1)+' °C'}</em></a>`+
     `<a class="tb stale" href="#barnstuga"><span class="mono">Barnens stuga<i></i></span><b class="num">–<small>kW</small></b><em>Ingen mätare ännu</em></a>`+
     `<a class="tb" href="#manad" title="Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh"><span class="mono">Idag / Stugan<i></i></span><div class="tw">`+
-      `<div><em>Elementen</em><strong class="num">${fmt(tot,1)}<small>kWh</small></strong></div>`+
+      `<div><em>Elementen</em><strong class="num">${stS?'–':fmt(tot,1)}<small>kWh</small></strong></div>`+
       `<div><em>Kostnad</em><strong class="num">${TD?(TD.meas?'':'≈ ')+fmt(TD.kr,0):fmt(T.kr+fixed,0)}<small>kr</small></strong></div>`+
       `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2b2f27" stroke-width="5"/>${seg}</svg></div></a>`;
   renderFlow(kwNow,stS&&!mFresh);
@@ -802,7 +809,7 @@ function renderOverview(){
      (F?`<div class="cc"><span class="mono">${esc(Mn)} / hittills</span><div class="lb">Kostnad ${tipI('Hela stugan från den 1:a till nu, fast avgift inräknad. '+(F.mtd.meas?'Uppmätt av elmätaren.':'Beräknat: elementen där Shelly-pluggarna rapporterat, annars från temperaturen, plus stugans övriga förbrukning.'))}</div><span class="bg num">${E}${fmt(F.mtd.kr,0)}<small>kr</small></span><div class="su">${E}${fmt(F.mtd.kwh,0)} kWh</div>`+
        ro('Hela '+esc(mn)+' '+tipI('Hittills + resten av månaden enligt väderprognosen vid stugan ('+fmt(F.month.kwh,0)+' kWh). Fast avgift 620 kr ingår.'),'≈ '+fmt(F.month.kr,0)+' kr')+ro('Snittpris '+tipI('Allt rörligt inräknat: spot, påslag, överföring, energiskatt och moms. Borås tar betalt efter månadens snitt.'),fmt(F.pr,2)+' kr/kWh',' det')+ro('Idag, hela dygnet','≈ '+fmt(F.today.full,0)+' kWh',' det')+`</div>`
       :`<div class="cc"><span class="mono">${esc(Mn)} / hittills</span><div class="su" style="margin-top:8px">Behöver minst fem dygn med värden för att räkna månaden.</div>${ro('Elementen idag',fmt(el.kwh,2)+' kWh')}</div>`)+
-     `<div class="ft"><span class="mono">Värme nu ${fmt(hw,0)} W · ${F&&F.today.meas?'uppmätt':'beräknat'}</span><a class="mono" href="#manad">Historik ↗</a></div>`}
+     `<div class="ft"><span class="mono">Värme nu ${stS?'okänt':fmt(hw,0)+' W'} · ${F&&F.today.meas?'uppmätt':'beräknat'}</span><a class="mono" href="#manad">Historik ↗</a></div>`}
   renderRooms('#plan2','#roomSide2');renderCams('#camPanel2');
   line('#ovClimate',ptsIn('24h'),[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11]});
   monthBars('#ovMonth');
@@ -831,8 +838,8 @@ let selRoom=null;
 function roomInfo(r,p){
   if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen',p.temp_in<10?'På (under 10 °C)':p.temp_in>11?'Av (över 11 °C)':'Oförändrat']],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
   const E=Object.values(ELS).find(e=>e.k===r.key);if(!E)return{val:'—',sub:'Ingen enhet',rows:[],none:true};
-  const w=p[r.key+'_w']||0,en=energy([r.key],'today');
-  return{val:fmt(w,0)+' W',sub:'Element',heat:w>5,rows:[['Effekt nu',fmt(w,0)+' W'],['Idag',fmt(en.kwh,2)+' kWh'],['Kostnad idag',fmt(en.kr,2)+' kr'],['Mätare',fmt(p[r.key+'_kwh'],1)+' kWh']],href:'#'+Object.keys(ELS).find(k=>ELS[k]===E),stale:isStale(E.dev)};
+  const w=p[r.key+'_w']||0,en=energy([r.key],'today'),sl=isStale(E.dev);   // inga nya värden: okänt, inte noll
+  return{val:sl?'– W':fmt(w,0)+' W',sub:'Element',heat:!sl&&w>5,rows:[['Effekt nu',sl?'okänt':fmt(w,0)+' W'],['Idag',sl?'okänt':fmt(en.kwh,2)+' kWh'],['Kostnad idag',sl?'okänt':fmt(en.kr,2)+' kr'],['Senaste mätarställning',fmt(p[r.key+'_kwh'],1)+' kWh']],href:'#'+Object.keys(ELS).find(k=>ELS[k]===E),stale:sl};
 }
 const PLAN_WALLS=[ // [x1,y1,x2,y2,tjocklek]
   [120,130,685,130,20],[755,130,870,130,20],[940,130,1125,130,20],[1125,120,1125,300,20],[855,300,1135,300,14],[960,300,960,325,20],[960,410,960,695,20],
@@ -900,7 +907,7 @@ function renderElement(slug){
   $('#ctlEl').innerHTML=ctlHTML(k);
   $('#elCrumb').textContent='Hem / '+E.name;$('#elTitle').textContent='Värme / '+E.name+'.';$('#elLede').textContent=E.lede;
   const pl={today:'idag','24h':'24 h','7d':'7 dagar',month:MONTHL[new Date().getMonth()],prev:MONTHL[pMonth('prev').getMonth()]}[period];
-  $('#elStats').innerHTML=stat(E.name+' nu',fmt(p[k+'_w'],0),'W',stale?'Inga nya värden':(p[k+'_w']||0)>5?'Värmer':'Vilar',(p[k+'_w']||0)>5)+stat('Energi · '+pl,fmt(en.kwh,1),'kWh','Mätare '+fmt(p[k+'_kwh'],1)+' kWh')+stat('Kostnad · '+pl,fmt(en.kr,0),'kr','Rörligt, utan fast avgift',false,'kWh × totalpris per kWh (spot, påslag, överföring, skatt, moms) för perioden. Fasta nätavgiften ingår inte.')+stat('Andel av värmen',fmt(all.kwh?en.kwh/all.kwh*100:0,0),'%','av de tre elementen');
+  $('#elStats').innerHTML=stat(E.name+' nu',stale?'–':fmt(p[k+'_w'],0),'W',stale?'Inga nya värden – okänt':(p[k+'_w']||0)>5?'Värmer':'Vilar',!stale&&(p[k+'_w']||0)>5)+stat('Energi · '+pl,fmt(en.kwh,1),'kWh','Mätare '+fmt(p[k+'_kwh'],1)+' kWh')+stat('Kostnad · '+pl,fmt(en.kr,0),'kr','Rörligt, utan fast avgift',false,'kWh × totalpris per kWh (spot, påslag, överföring, skatt, moms) för perioden. Fasta nätavgiften ingår inte.')+stat('Andel av värmen',fmt(all.kwh?en.kwh/all.kwh*100:0,0),'%','av de tre elementen');
   if(isMonthP(period)){const n0=pMonth(period),dim=new Date(n0.getFullYear(),n0.getMonth()+1,0).getDate(),D=daysIn(period);
     $('#elChartTitle').textContent='Energi per dag';$('#elChartSub').textContent='kWh per dygn, 1–'+dim+' '+MONTHL[n0.getMonth()]+'.';
     bars('#elChart',Array.from({length:dim},(_,i)=>{const d=D.find(x=>x.day.getDate()===i+1),v=d?+d[k+'_kwh']||0:0;return{label:String(i+1),parts:[{v,col:E.col}],tip:(i+1)+' '+MONTHL[n0.getMonth()]+': '+(d?fmt(v,1)+' kWh':'inga värden')}}),{unit:'kWh',fmt:v=>fmt(v,1)})}
