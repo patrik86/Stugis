@@ -289,6 +289,9 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
 // ===== Grundinställningar =====
 const CONFIG={
   image:'stugan.jpg',
+  // databasen: den publika nyckeln får bara läsa
+  supabaseUrl:'https://kgroukygksouyuqculhv.supabase.co',
+  supabaseKey:'sb_publishable_JzkQQ5hrkQTKl3lNvDprFQ_1m_5jxZE',
   lat:55.937, lon:13.543,   // Höör – nattläge
   fixedPerMonth:620,        // kr/mån inkl moms (Kraftringen 16 A)
   prices:{paslag:16.65,overf:29.07,skatt:36}, // öre: påslag inkl moms, överföring & skatt exkl moms
@@ -548,7 +551,7 @@ function render(){common();periodsUI();
   if(view==='oversikt')renderOverview();else if(view==='vardagsrum')renderRoom();else if(ELS[view])renderElement(view);else if(view==='elpris')renderPrice();else if(view==='manad')renderMonth();else if(view==='rum')renderRooms();else if(view==='kameror')renderCams();}
 
 async function load(){
-  const u=get('sb_url'),k=get('sb_key');
+  const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
   if(u&&k){try{st=await live(u.replace(/\/$/,''),k);$('#msg').textContent='Hämtat från databasen.'}catch(e){st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
   else st=demo();
   render();
@@ -571,9 +574,9 @@ $('#upl').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;c
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.82);$('#pic').src=url;
     $('#nMsg').textContent=set('pic')(url)?'Bilden är sparad i den här webbläsaren. Flytta korten på översikten.':'Bilden visas men kunde inte sparas.'};im.src=r.result};r.readAsDataURL(f)});
 $('#resetPic').addEventListener('click',()=>{set('pic')('');$('#pic').src=SVGURL;$('#nMsg').textContent='Tecknad bild återställd.'});
-$('#u').value=get('sb_url');$('#k').value=get('sb_key');
-$('#cfg').addEventListener('submit',e=>{e.preventDefault();set('sb_url')($('#u').value.trim());set('sb_key')($('#k').value.trim());$('#msg').textContent='Hämtar…';load()});
-$('#demo').addEventListener('click',()=>{set('sb_url')('');set('sb_key')('');$('#u').value='';$('#k').value='';$('#msg').textContent='Demoläge.';load()});
+$('#u').value=get('sb_url')||CONFIG.supabaseUrl;$('#k').value=get('sb_key')||CONFIG.supabaseKey;
+$('#cfg').addEventListener('submit',e=>{e.preventDefault();set('sb_demo')('');set('sb_url')($('#u').value.trim());set('sb_key')($('#k').value.trim());$('#msg').textContent='Hämtar…';load()});
+$('#demo').addEventListener('click',()=>{set('sb_demo')('1');$('#msg').textContent='Demoläge.';load()});
 $$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#'+b.dataset.copy).textContent);b.textContent='Kopierat!'}catch(e){b.textContent='Markera och kopiera'}setTimeout(()=>b.textContent='Kopiera',2000)}));
 const ro=new ResizeObserver(()=>render());ro.observe(document.querySelector('main'));
 
