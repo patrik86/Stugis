@@ -23,6 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Rajdhani,syste
 h1,.brand,.big{font-family:Orbitron,Rajdhani,sans-serif}
 .mono{font-family:'Share Tech Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig svg{touch-action:pan-y}
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -593,7 +594,7 @@ function line(svg,P,series,o={}){
     const c=s.querySelector('.cur');c.setAttribute('x1',x(+p.t));c.setAttribute('x2',x(+p.t));c.style.display='';tip.style.display='block';
     tip.textContent=(multi?p.t.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+' ':'')+hm(p.t)+'  '+series.map(se=>(se.label?se.label+' ':'')+fmt(p[se.key],o.dec??0)).join(' · ')+' '+(o.unit||'');
     tip.style.left=Math.max(0,Math.min(m+12,W-280))+'px';tip.style.top='6px'};
-  s.onpointerleave=()=>{tip.style.display='none';const c=s.querySelector('.cur');if(c)c.style.display='none'};
+  s.onpointerdown=s.onpointermove;s.onpointerleave=e=>{if(e.pointerType==='touch')return;tip.style.display='none';const c=s.querySelector('.cur');if(c)c.style.display='none'};
 }
 function bars(svg,items,o){ // items: [{label, parts:[{v,col}], tip}]
   const s=$(svg),W=s.clientWidth,H=s.clientHeight;if(!W)return;
@@ -608,7 +609,7 @@ function bars(svg,items,o){ // items: [{label, parts:[{v,col}], tip}]
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
   s.onpointermove=e=>{const r=s.getBoundingClientRect(),m=e.clientX-r.left,i=Math.floor((m-L)/bw),it=items[i];if(!it){tip.style.display='none';return}
     tip.style.display='block';tip.textContent=it.tip;tip.style.left=Math.min(m+12,W-240)+'px';tip.style.top='6px'};
-  s.onpointerleave=()=>{tip.style.display='none'};
+  s.onpointerdown=s.onpointermove;s.onpointerleave=e=>{if(e.pointerType==='touch')return;tip.style.display='none'};
 }
 function priceBars(svg){const pr=hourlyPrice(),mx=Math.max(...pr.map(p=>p.p),0),mn=Math.min(...pr.map(p=>p.p)),now=new Date().getHours();
   bars(svg,Array.from({length:24},(_,h)=>{const p=pr.find(q=>q.h===h);if(!p)return{label:String(h).padStart(2,'0'),parts:[{v:0,col:'#000'}],tip:String(h).padStart(2,'0')+':00 – inget värde'};
@@ -785,10 +786,10 @@ function renderPrice(){
 }
 function monthParts(m){const T=v=>(m.est?'≈ ':'')+fmt(v,0)+' kr';
   if(m.inv){const nat=Math.max(0,m.elnat-m.fixed);return[
-    {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr. Samma varje månad, oavsett hur mycket el ni använder.'},
+    {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr = 496 kr + 25 % moms. Samma varje månad, oavsett hur mycket el ni använder.'},
     {v:nat,col:'#d9b96a',name:'Elnät rörligt (Kraftringen)',txt:fmt(nat,0)+' kr: överföring + energiskatt + moms för '+fmt(m.kwh,0)+' kWh.'},
     {v:Math.max(0,m.elhandel),col:'#f26b2e',name:'Elhandel (Borås)',txt:T(m.elhandel)+': själva elen (spotpris) + påslag + moms för '+fmt(m.kwh,0)+' kWh.'+(m.est?' Uppskattat tills Borås räkning kommer.':'')}]}
-  return[{v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift',txt:fmt(m.fixed,0)+' kr'+(m.cur?' hittills i månaden.':'.')},
+  return[{v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift',txt:fmt(m.fixed,0)+' kr'+(m.cur?' hittills (620 kr × '+new Date().getDate()+'/'+new Date(m.y,m.m+1,0).getDate()+' dagar).':'.')},
     {v:Math.max(0,m.var),col:'#f26b2e',name:'Rörligt, bara elementen',txt:T(m.var)+' för elementens '+fmt(m.el,0)+' kWh (el + nät + skatt + moms).'}]}
 function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   if(!M.length){s.innerHTML='<text x="12" y="26" fill="#a4a898" font-size="15">Ingen historik ännu</text>';return}
@@ -808,7 +809,7 @@ function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s
     tip.textContent=MONTHL[m.m]+' '+m.y+' · '+p.name+': '+p.txt+' Totalt '+(m.est?'≈ ':'')+fmt(m.total,0)+' kr.';
     tip.style.left=Math.max(0,Math.min(mx+12,W-310))+'px';tip.style.top='6px'};
   s.onpointermove=show;s.onpointerdown=show;
-  s.onpointerleave=()=>{tip.style.display='none';s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity='')};
+  s.onpointerleave=e=>{if(e.pointerType==='touch')return;tip.style.display='none';s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity='')};
 }
 function whyText(M){const C=M.filter(m=>m.inv);if(C.length<2)return'';const a=C[C.length-2],b=C[C.length-1];
   const pa=a.var/a.kwh,pb=b.var/b.kwh,dK=(b.kwh-a.kwh)*pa,dP=b.kwh*(pb-pa),d=b.total-a.total,sa=(SPOT[a.y]||[])[a.m],sb=(SPOT[b.y]||[])[b.m];
@@ -820,7 +821,7 @@ function whyText(M){const C=M.filter(m=>m.inv);if(C.length<2)return'';const a=C[
 function renderMonth(){
   const M=months().slice(-24);
   monthBars('#mChart');
-  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
+  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast '+tipI('Kraftringens fasta avgift är 496 kr/mån utan moms. Med 25 % moms blir det 620 kr. Pågående månad visar bara dagarna hittills, t.ex. 620 kr × 9/31 dagar = 180 kr.')+'</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
   const E=M.filter(m=>m.inv&&m.est).map(m=>MONTHL[m.m]+': elnät '+fmt(m.elnat,0)+' kr (Kraftringen) + elhandel ≈ '+fmt(m.elhandel,0)+' kr ('+fmt(m.kwh,0)+' kWh × snittspot '+fmt(((SPOT[m.y]||[])[m.m]||0)*1.25/100,2)+' kr inkl moms + Borås påslag). Byts mot rätt belopp när Borås novemberräkning kommer.');
   archive();$('#mWhy').innerHTML=whyText(M);
   $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+(M.some(m=>m.cur)?' Pågående månad räknas på elementen tills månaden är slut.':'');
@@ -845,7 +846,7 @@ function renderMonth(){
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
   const sh=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left,i=Math.floor((mx-L)/bw),d=P[i];if(!d){tip.style.display='none';return}
     tip.style.display='block';tip.textContent=d.day.toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short'})+': '+fmt(d.t,1)+' °C ute · '+(d.k>.5?fmt(d.k,1)+' kWh · '+fmt(d.kr,0)+' kr':'elementen rapporterade inte');tip.style.left=Math.max(0,Math.min(mx+12,W-280))+'px';tip.style.top='6px'};
-  s.onpointermove=sh;s.onpointerdown=sh;s.onpointerleave=()=>{tip.style.display='none'};
+  s.onpointermove=sh;s.onpointerdown=sh;s.onpointerleave=e=>{if(e.pointerType==='touch')return;tip.style.display='none'};
 }
 // ---- jämför år & månad ----
 // SE4 spotpris, månadsmedel öre/kWh utan moms (Nord Pool via boio.se). Nya månader tas från egna mätningar.
@@ -905,7 +906,7 @@ function renderCompare(){archive();
       s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
       s.onpointermove=e=>{const r=s.getBoundingClientRect(),mm=e.clientX-r.left,m=Math.max(0,Math.min(11,Math.floor((mm-L)/(W-L-R)*12)));const cl=s.querySelector('.cur');cl.setAttribute('x1',x(m));cl.setAttribute('x2',x(m));cl.style.display='';
         tip.style.display='block';tip.textContent=MONTHL[m]+':  '+years.map(yr=>yr+' '+f(val(yr,m))).join(' · ')+' '+C.u;tip.style.left=Math.max(0,Math.min(mm+12,W-300))+'px';tip.style.top='6px'};
-      s.onpointerleave=()=>{tip.style.display='none';s.querySelector('.cur').style.display='none'}}}
+      s.onpointerdown=s.onpointermove;s.onpointerleave=e=>{if(e.pointerType==='touch')return;tip.style.display='none';s.querySelector('.cur').style.display='none'}}}
   // tabell
   const ly=years[years.length-1],py=years.length>1?years[years.length-2]:null;
   $('#cmpTab').innerHTML=`<thead><tr><th>Månad</th>${years.map(y=>`<th>${y}</th>`).join('')}${py?`<th>${ly} mot ${py}</th>`:''}</tr></thead><tbody>`+
@@ -970,6 +971,7 @@ $('#newpwF').addEventListener('submit',async e=>{e.preventDefault();const a=$('#
   $('#np1').value=$('#np2').value='';newPw(false);$('#acct').textContent='Lösenordet är bytt.';load()});
 $('#chpw').addEventListener('click',()=>{if(!authGet()){showLogin(true);return}newPw(true)});
 $('#logout2').addEventListener('click',()=>$('#logout').click());
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.fig svg'))$$('.fig .tip').forEach(t=>t.style.display='none')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.info.open').forEach(x=>x.classList.remove('open'))}});
 $('#grpBtn').addEventListener('click',()=>{const b=$('#grpBtn'),o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);$('#grpSub').hidden=o});
 $('#upl').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
