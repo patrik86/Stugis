@@ -237,18 +237,46 @@ h2{font:700 22px Rajdhani;margin:0}
 .flw .nd{fill:#11130f;stroke:#f3f1e6;stroke-width:1.6}.flw .ndi{fill:#f3f1e6}
 @media(prefers-reduced-motion:reduce){.flw .fb{stroke:rgba(236,246,206,.4)}}
 @media(max-width:1100px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{left:3%;top:4%;max-width:60%}#ovC{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.pt{font-size:16px;margin:3px 0 4px}.tops{grid-template-columns:1fr 1fr}.tops .tb:last-child{grid-column:1/-1}#ovC{grid-template-columns:1fr}#ovC .cc+.cc{border-left:0;border-top:1px solid #343a2f}}
+/* bilden: på datorn hela, på mobil inzoomad på husen */
+.media{position:relative;overflow:hidden}
+.mz{position:relative}
+#pins{position:absolute;inset:0}
+/* mobil: bara det viktigaste, resten finns på datorn och på undersidorna */
+@media(max-width:700px){
+ .hero{padding:10px}
+ .media{aspect-ratio:4/3}
+ .mz{width:150%;margin-left:-25%;margin-top:-3%}
+ .ptl,.stagefoot,#ovP .fig,#ovW .kv,#ovW>span:nth-of-type(2),#ovC .det,#ovC .lb,#ovC .su+.ro.sum,.tops .tb:nth-child(2){display:none}
+ .tops{grid-template-columns:1fr 1.5fr;margin-top:8px;gap:8px}
+ .tops .tb:last-child{grid-column:auto}
+ .tb{padding:9px 11px}.tb b{font-size:20px}
+ #ovW,#ovP,#ovC{margin-top:8px}
+ #ovW{padding:10px 12px}#ovW .wx svg{width:34px;height:34px}#ovW .bg{font-size:22px}
+ #ovP{padding:10px 12px}#ovP .bg{font-size:22px}
+ #ovC{grid-template-columns:1fr 1fr}
+ #ovC .cc{padding:10px 12px}#ovC .cc+.cc{border-left:1px solid #343a2f;border-top:0}
+ #ovC .bg{font-size:24px}
+ #ovC .ro{font-size:11px;gap:6px}
+ #ovC .ft{padding:7px 12px}
+ #ovC .info{display:none}
+ #ovC .ro span{white-space:nowrap}
+ #ovPlh{letter-spacing:.05em}
+ .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:8px}
+ .media,.tops,#ovC{grid-column:1/-1}
+ #ovW .wx{gap:8px}
+ [data-view=oversikt] .lede,[data-view=oversikt] .eyebrow{display:none}
+}
 </style>
 <section data-view="oversikt">
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan i Hänninge.</p></div></div>
   <p class="warn" data-warn></p>
   <div class="hero">
-    <div class="stage" id="stage"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
+    <div class="stage" id="stage"><div class="media"><div class="mz"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
       <div class="flw" id="flw" hidden><svg id="flow" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div>
       <div class="ptl"><span class="mono">Stugkoll / Er stuga</span><div class="pt"><span data-name>Stugis</span> / Status.</div><span class="mono">Live-telemetri</span></div>
+      <div id="pins"></div></div></div>
       <div class="tops" id="tops"></div>
-      <div id="pins"></div>
       <div class="ovx" id="ovW"></div>
       <div class="ovx" id="ovP"><span class="mono">Idag / Elpris</span><span class="bg num" id="ovPnow"></span><div class="fig"><svg id="ovPrice"></svg><div class="tip"></div></div><span class="mono" id="ovPlh" style="margin-top:4px"></span></div>
       <div class="ovx" id="ovC"></div>
@@ -763,9 +791,9 @@ function renderOverview(){
    const net=kwhD*(c.overf+c.skatt)*1.25/100,parts=[['Elhandel',Math.max(0,krD-fixD-net)],['Överföring',kwhD*c.overf*1.25/100],['Energiskatt',kwhD*c.skatt*1.25/100],['Fast avgift',fixD]];
    const ro=(a,b,cl='')=>`<div class="ro${cl}"><span>${a}</span><span class="num">${b}</span></div>`;
    $('#ovC').innerHTML=`<div class="cc"><span class="mono">Idag / hittills</span><div class="lb">Kostnad</div><span class="bg num" style="color:var(--acc)">${eD}${fmt(krD,2)}<small>kr</small></span>`+
-     `<div class="su">${eD}${fmt(kwhD,1)} kWh förbrukat</div>`+parts.map((r,i)=>ro(r[0],eD+fmt(r[1],2)+' kr',i?'':' sum')).join('')+`</div>`+
+     `<div class="su">${eD}${fmt(kwhD,1)} kWh förbrukat</div>`+parts.map((r,i)=>ro(r[0],eD+fmt(r[1],2)+' kr',i?' det':' sum det')).join('')+`</div>`+
      (F?`<div class="cc"><span class="mono">${esc(Mn)} / hittills</span><div class="lb">Kostnad ${tipI('Hela stugan från den 1:a till nu, fast avgift inräknad. '+(F.mtd.meas?'Uppmätt av elmätaren.':'Beräknat: elementen där Shelly-pluggarna rapporterat, annars från temperaturen, plus stugans övriga förbrukning.'))}</div><span class="bg num">${E}${fmt(F.mtd.kr,0)}<small>kr</small></span><div class="su">${E}${fmt(F.mtd.kwh,0)} kWh</div>`+
-       ro('Hela '+esc(mn)+' '+tipI('Hittills + resten av månaden enligt väderprognosen för Hänninge ('+fmt(F.month.kwh,0)+' kWh). Fast avgift 620 kr ingår.'),'≈ '+fmt(F.month.kr,0)+' kr')+ro('Snittpris '+tipI('Allt rörligt inräknat: spot, påslag, överföring, energiskatt och moms. Borås tar betalt efter månadens snitt.'),fmt(F.pr,2)+' kr/kWh')+ro('Idag, hela dygnet','≈ '+fmt(F.today.full,0)+' kWh')+`</div>`
+       ro('Hela '+esc(mn)+' '+tipI('Hittills + resten av månaden enligt väderprognosen för Hänninge ('+fmt(F.month.kwh,0)+' kWh). Fast avgift 620 kr ingår.'),'≈ '+fmt(F.month.kr,0)+' kr')+ro('Snittpris '+tipI('Allt rörligt inräknat: spot, påslag, överföring, energiskatt och moms. Borås tar betalt efter månadens snitt.'),fmt(F.pr,2)+' kr/kWh',' det')+ro('Idag, hela dygnet','≈ '+fmt(F.today.full,0)+' kWh',' det')+`</div>`
       :`<div class="cc"><span class="mono">${esc(Mn)} / hittills</span><div class="su" style="margin-top:8px">Behöver minst fem dygn med värden för att räkna månaden.</div>${ro('Elementen idag',fmt(el.kwh,2)+' kWh')}</div>`)+
      `<div class="ft"><span class="mono">Värme nu ${fmt(hw,0)} W · ${F&&F.today.meas?'uppmätt':'beräknat'}</span><a class="mono" href="#manad">Historik ↗</a></div>`}
   renderRooms('#plan2','#roomSide2');renderCams('#camPanel2');
