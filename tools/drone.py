@@ -106,17 +106,28 @@ dz = .45
 DA0, DA1, DB0, DB1 = LEN, LEN + 3.0, 0.0, WID
 deck = [H(DA0, DB0), H(DA1, DB0), H(DA1, DB1), H(DA0, DB1)]
 deckTop = [(p[0], p[1], dz) for p in deck]
-_dl = ''.join(f'<line x1="{P(H(DA0, DB0 + i * .25, dz))[0]:.1f}" y1="{P(H(DA0, DB0 + i * .25, dz))[1]:.1f}" x2="{P(H(DA1, DB0 + i * .25, dz))[0]:.1f}" y2="{P(H(DA1, DB0 + i * .25, dz))[1]:.1f}" stroke="{C["deckD"]}" stroke-width=".8"/>' for i in range(int((DB1 - DB0) / .25) + 1))
-SA_, SW_ = LEN + .05, .9   # smala trappan på NO-sidan, mot huset
+def _planks(a0, a1, b0, b1):   # golvplankor tvärs huset: en linje per planka, parallellt med gaveln
+    out = ''
+    for i in range(1, int((a1 - a0) / .14)):
+        a = a0 + i * .14; q0, q1 = P(H(a, b0, dz)), P(H(a, b1, dz))
+        out += f'<line x1="{q0[0]:.1f}" y1="{q0[1]:.1f}" x2="{q1[0]:.1f}" y2="{q1[1]:.1f}" stroke="{C["deckD"]}" stroke-width=".8"/>'
+    return out
+_dl = _planks(DA0, DA1, DB0, DB1)
+SA_, SW_ = LEN, .9   # smala trappan på NO-sidan, mot huset
 _steps = ''.join(f'<polygon points="{pts([H(SA_, DB0 - (k + 1) * .3, dz - (k + 1) * .15), H(SA_ + SW_, DB0 - (k + 1) * .3, dz - (k + 1) * .15), H(SA_ + SW_, DB0 - k * .3, dz - (k + 1) * .15), H(SA_, DB0 - k * .3, dz - (k + 1) * .15)])}" fill="{C["deck"]}" stroke="{C["deckD"]}"/>' for k in range(2))
 add(depth(H(LEN + 1.5, WID / 2)) + 2, _steps + f'<polygon points="{pts(deckTop)}" fill="{C["deck"]}"/>' + _dl +
     f'<polygon points="{pts([deck[3], deck[2], deckTop[2], deckTop[3]])}" fill="{C["deckD"]}"/><polygon points="{pts([deck[1], deck[2], deckTop[2], deckTop[1]])}" fill="{C["deckD"]}"/>')
 # altanen fortsätter in under taket (verandan) + två små trappor, en på var sida om hörnstolpen
 RA0, RB0 = (960 - 120) * SC, (300 - 130) * SC
 _por = [H(RA0, RB0, dz), H(LEN, RB0, dz), H(LEN, WID, dz), H(RA0, WID, dz)]
-_pl = ''.join(f'<line x1="{P(H(RA0, RB0 + i * .25, dz))[0]:.1f}" y1="{P(H(RA0, RB0 + i * .25, dz))[1]:.1f}" x2="{P(H(LEN, RB0 + i * .25, dz))[0]:.1f}" y2="{P(H(LEN, RB0 + i * .25, dz))[1]:.1f}" stroke="{C["deckD"]}" stroke-width=".8"/>' for i in range(int((WID - RB0) / .25) + 1))
-def _stair(a0, a1):
-    return ''.join(f'<polygon points="{pts([H(a0, WID + k * .3, dz - (k + 1) * .15), H(a1, WID + k * .3, dz - (k + 1) * .15), H(a1, WID + (k + 1) * .3, dz - (k + 1) * .15), H(a0, WID + (k + 1) * .3, dz - (k + 1) * .15)])}" fill="{C["deck"]}" stroke="{C["deckD"]}"/>' for k in range(2))
+_pl = _planks(RA0, LEN, RB0, WID)
+def _stair(a0, a1):   # två steg ut från altankanten, med sättsteg så att de ser ut som en trappa
+    s = ''
+    for k in range(2):
+        z = dz - (k + 1) * .15; b0, b1 = WID + k * .3, WID + (k + 1) * .3
+        s += f'<polygon points="{pts([H(a0, b0, z), H(a1, b0, z), H(a1, b1, z), H(a0, b1, z)])}" fill="{C["deck"]}" stroke="{C["deckD"]}"/>'
+        s += f'<polygon points="{pts([H(a0, b1, 0), H(a1, b1, 0), H(a1, b1, z), H(a0, b1, z)])}" fill="{C["deckD"]}"/>'
+    return s
 _side = f'<polygon points="{pts([H(RA0, WID, 0), H(LEN, WID, 0), H(LEN, WID, dz), H(RA0, WID, dz)])}" fill="{C["deckD"]}"/>'
 PORCH_SVG = f'<polygon points="{pts(_por)}" fill="{C["deck"]}"/>' + _pl + _side + _stair(LEN - 1.15, LEN - .2) + _stair(LEN + .2, LEN + 1.15)
 rail = []
@@ -135,7 +146,8 @@ WALLS = [  # polygon i plan-px, motsols
 faces = []
 for i in range(len(WALLS)):
     a, b = WALLS[i], WALLS[(i + 1) % len(WALLS)]
-    poly = [PL(*a, 0), PL(*b, 0), PL(*b, WH), PL(*a, WH)]
+    z0 = .45 if {a, b} in ({(1125, 300), (960, 300)}, {(960, 300), (960, 685)}) else 0   # väggar mot verandan står på altangolvet
+    poly = [PL(*a, z0), PL(*b, z0), PL(*b, WH), PL(*a, WH)]
     faces.append(('wall', poly, (a, b)))
 # gavlar (trianglar) över x=120 och x=1125
 ridgeZ = WH + RH
@@ -154,7 +166,7 @@ windows = [  # (x0,y0,x1,y1, z0, z1, shutters)
     (685, 130, 755, 130, 1.0, 2.0, False), (870, 130, 940, 130, 1.4, 2.0, False),                                # NO-fasaden
     (120, 255, 120, 350, .9, 2.0, True),                                                                          # NV-gaveln
 ]
-door = (960, 330, 960, 405, 0.0, 2.05)
+door = (960, 330, 960, 405, .45, 2.5)   # dörren står på verandagolvet
 glassOn = C['glass']
 
 def quad(x0, y0, x1, y1, z0, z1, out=0.03):
@@ -226,10 +238,10 @@ for kind, poly, seg in faces:
         pass
     add(d, s)
 
-add(depth(PL(1125, 685, 0)) - 2.2, PORCH_SVG)
+add(depth(PL(620, 407, 0)) + 20, PORCH_SVG)   # golvet under taket ligger alltid bakom väggarna
 # verandastolpe vid hörnet (1125,685)
-p0, p1 = P(PL(1125, 685, 0)), P(PL(1125, 685, WH))
-add(depth(PL(1125, 685, 1)) - .5, f'<line x1="{p0[0]:.1f}" y1="{p0[1]:.1f}" x2="{p1[0]:.1f}" y2="{p1[1]:.1f}" stroke="{C["trim"]}" stroke-width="5"/>' + ''.join(rail))
+p0, p1 = P(PL(1125, 685, dz)), P(PL(1125, 685, WH))
+add(depth(PL(620, 407, 0)) - 5.9, f'<line x1="{p0[0]:.1f}" y1="{p0[1]:.1f}" x2="{p1[0]:.1f}" y2="{p1[1]:.1f}" stroke="{C["trim"]}" stroke-width="5"/>' + ''.join(rail))   # stolpen mellan trapporna: efter golvet, före taket
 
 # tak: två plan med utsprång
 ov = OV / SC
@@ -509,4 +521,22 @@ open(OUT, 'w').write(svg)
 def pb(ps):
     q = [P(p) for p in ps]; xs = [a for a, _ in q]; ys = [b for _, b in q]
     return [round(min(xs) / VW * 100, 1), round(min(ys) / VH * 100, 1), round((max(xs) - min(xs)) / VW * 100, 1), round((max(ys) - min(ys)) / VH * 100, 1)]
-print(json.dumps({'house': pb([PL(x, y, z) for x in (120, 1430) for y in (100, 760) for z in (0, ridgeZ)]), 'kids': pb(KBOX)}))
+# ---- elslingan (ritas som animerat lager ovanpå bilden på webbsidan) ----
+# elcentralen sitter på Barnens stugas gavel mot huvudstugan; kabeln går i marken till huvudstugan
+# och delar sig där: en gren in i huset, en längs fasaden upp på altanen under taket.
+def _curve(p0, c, p1, n=24):   # kvadratisk kurva på marken
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1], 0) for t in [i / n for i in range(n + 1)]]
+def _d(ps): return 'M' + ' L'.join(f'{P(q)[0]:.1f} {P(q)[1]:.1f}' for q in ps)
+_box = K(BW - .45, BL + .02, 1.35)
+_bg = K(BW - .45, BL + .45, 0)
+_j = H(.9, WID + .9, 0)
+_mid = ((_bg[0] + _j[0]) / 2, (_bg[1] + _j[1]) / 2)
+_cc = (_mid[0] + v[0] * 2.2, _mid[1] + v[1] * 2.2)   # svag båge ut mot gräsmattan
+FLOW = {
+    'main': _d([_box, K(BW - .45, BL + .02, 0), _bg] + _curve(_bg[:2], _cc, _j[:2])[1:]),
+    'house': _d([_j, H(.9, WID + .02, 0), H(.9, WID + .02, .6)]),
+    'deck': _d([_j, H(RA0 + .45, WID + .9, 0), H(RA0 + .45, WID + .02, 0), H(RA0 + .45, WID + .02, dz), H(RA0 + .45, WID - .5, dz)]),
+    'box': [round(P(_box)[0], 1), round(P(_box)[1], 1)],
+    'ends': [[round(c, 1) for c in P(H(.9, WID + .02, .6))], [round(c, 1) for c in P(H(RA0 + .45, WID - .5, dz))]],
+}
+print(json.dumps({'house': pb([PL(x, y, z) for x in (120, 1430) for y in (100, 760) for z in (0, ridgeZ)]), 'kids': pb(KBOX), 'flow': FLOW}))
