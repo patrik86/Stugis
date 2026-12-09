@@ -234,11 +234,10 @@ h2{font:700 22px Rajdhani;margin:0}
 .flw .c2{stroke:#ecffc4;stroke-width:3.4;opacity:.75;filter:blur(1px)}
 .flw .c3{stroke:#ffffff;stroke-width:1.8}
 .flw.idle .c1,.flw.idle .c2,.flw.idle .c3{opacity:.4}
-.flw .nd{fill:#11130f;stroke:#f3f1e6;stroke-width:1.8}.flw .ndi{fill:#f3f1e6}
-.flbl{position:absolute;transform:translate(12px,-115%);font-size:11px;color:#f3f1e6;letter-spacing:.18em;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.8)}
+.flw .nd{fill:#11130f;stroke:#f3f1e6;stroke-width:1.6}.flw .ndi{fill:#f3f1e6}
 @media(prefers-reduced-motion:reduce){.flw .fb{stroke:rgba(236,246,206,.4)}}
 @media(max-width:1100px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{left:3%;top:4%;max-width:60%}#ovC{grid-template-columns:1fr 1fr}}
-@media(max-width:560px){.pt{font-size:16px;margin:3px 0 4px}.tops{grid-template-columns:1fr 1fr}.tops .tb:last-child{grid-column:1/-1}#ovC{grid-template-columns:1fr}#ovC .cc+.cc{border-left:0;border-top:1px solid #343a2f}.flbl{font-size:9px}}
+@media(max-width:560px){.pt{font-size:16px;margin:3px 0 4px}.tops{grid-template-columns:1fr 1fr}.tops .tb:last-child{grid-column:1/-1}#ovC{grid-template-columns:1fr}#ovC .cc+.cc{border-left:0;border-top:1px solid #343a2f}}
 </style>
 <section data-view="oversikt">
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
@@ -246,7 +245,7 @@ h2{font:700 22px Rajdhani;margin:0}
   <p class="warn" data-warn></p>
   <div class="hero">
     <div class="stage" id="stage"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
-      <div class="flw" id="flw" hidden><svg id="flow" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"></svg><span class="flbl mono" id="flbl">Elcentral</span></div>
+      <div class="flw" id="flw" hidden><svg id="flow" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div>
       <div class="ptl"><span class="mono">Stugkoll / Er stuga</span><div class="pt"><span data-name>Stugis</span> / Status.</div><span class="mono">Live-telemetri</span></div>
       <div class="tops" id="tops"></div>
       <div id="pins"></div>
@@ -494,7 +493,7 @@ const CONFIG={
   scenes:{
     dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',hits:[{name:'Stugan',r:[46.7,26.9,34.2,37.1],href:'#rum'},{name:'Barnens stuga',r:[20.1,40.8,21.2,29.1],href:'#barnstuga'}],
       // elslingan från elcentralen i Barnens stuga (koordinater i bildens 1600×1000, från tools/drone.py)
-      flow:{"trunk":"M595.2 1060.0 L596.4 1040.5 L597.9 1021.2 L599.5 1002.1 L601.2 983.2 L603.1 964.5 L605.1 946.1 L607.1 928.0 L609.2 910.1 L611.2 892.5 L613.3 875.3 L615.3 858.3 L617.3 841.7 L619.1 825.5 L620.8 809.6 L622.4 794.1 L623.8 779.0 L625.0 764.3 L626.0 750.0 L626.7 736.2 L627.1 722.9 L627.2 710.0 L627.0 697.6 L626.4 685.7 L625.4 674.4 L624.0 663.5 L622.1 653.3 L619.8 643.6 L616.9 634.4 L613.6 625.9 L609.7 618.0 L605.2 610.7 L600.0 604.1 L594.3 598.1 L587.9 592.8 L580.8 588.1 L573.0 584.2 L564.4 581.0 L555.1 578.5 L545.0 576.8 L534.0 575.9 L544.4 572.3 L554.6 568.8 L564.7 565.6 L574.7 562.4 L584.6 559.5 L594.3 556.7 L603.9 554.0 L613.3 551.6 L622.7 549.2 L631.9 547.1 L641.0 545.1 L649.9 543.3 L658.8 541.6 L667.5 540.1 L676.0 538.7 L684.5 537.5 L692.8 536.5 L701.0 535.6 L709.0 534.9 L716.9 534.4 L724.7 534.0 L732.4 533.7 L739.9 533.7 L747.3 533.8 L754.6 534.0 L761.8 534.4 L768.8 535.0 L775.7 535.7 L1044.5 606.0 L1058.3 588.7 L1058.3 575.2 L1066.5 565.0","house":"M775.7 535.7 L789.6 518.4 L789.6 500.5","box":[622.7,549.2],"mask":["532,516 504,579 504,516 532,453","619,596 582,676 582,613 600,554 619,533","582,676 342,641 342,578 582,613","328,583 399,427 472,418 423,528","590,621 328,583 423,528 611,555","423,528 472,418 555,452 529,510","423,528 529,510 632,528 611,555","530,601 570,607 561,636 521,630"],"split":[775.7,535.7]}},
+      flow:{"trunk":"M595.2 1060.0 L596.5 1040.5 L598.0 1021.2 L599.9 1002.1 L601.9 983.3 L604.2 964.7 L606.6 946.4 L609.2 928.3 L612.0 910.6 L614.8 893.1 L617.8 876.0 L620.8 859.2 L623.8 842.8 L626.9 826.7 L630.0 811.1 L633.0 795.8 L636.0 781.0 L638.9 766.6 L641.6 752.7 L644.3 739.2 L646.8 726.2 L649.1 713.7 L651.2 701.8 L653.1 690.3 L654.7 679.5 L656.1 669.1 L657.2 659.4 L657.9 650.3 L658.3 641.8 L658.3 633.9 L657.9 626.6 L657.1 620.1 L655.8 614.1 L654.1 608.9 L651.9 604.4 L649.2 600.7 L645.9 597.6 L642.0 595.3 L637.6 593.8 L632.5 593.1 L626.8 593.2 L613.0 591.2 L605.7 590.1 L598.4 589.1 L591.0 588.0 L583.7 586.9 L576.4 585.9 L569.0 584.8 L561.7 583.7 L554.4 582.7 L547.0 581.6 L539.7 580.5 L532.4 579.4 L538.9 574.2 L543.7 572.5 L548.5 570.9 L553.3 569.3 L558.0 567.7 L562.7 566.2 L567.4 564.7 L572.1 563.2 L576.7 561.8 L581.3 560.4 L585.9 559.1 L590.4 557.8 L594.9 556.5 L599.4 555.2 L603.9 554.0 L608.3 552.9 L612.7 551.7 L617.1 550.6 L621.4 549.5 L625.8 548.5 L630.1 547.5 L634.3 546.5 L638.6 545.6 L642.8 544.7 L647.0 543.8 L651.1 543.0 L655.2 542.2 L659.3 541.5 L663.4 540.7 L667.5 540.1 L671.5 539.4 L675.5 538.8 L679.4 538.2 L683.3 537.7 L687.2 537.2 L691.1 536.7 L695.0 536.2 L698.8 535.8 L702.6 535.5 L706.3 535.1 L710.1 534.8 L713.8 534.6 L717.5 534.3 L721.1 534.1 L724.7 534.0 L728.3 533.8 L731.9 533.7 L735.4 533.7 L738.9 533.7 L742.4 533.7 L745.9 533.7 L749.3 533.8 L752.7 533.9 L756.1 534.1 L759.4 534.3 L762.7 534.5 L766.0 534.8 L769.3 535.0 L772.5 535.4 L775.7 535.7 L1012.3 597.6 L1030.7 594.1 L1042.6 585.3","box":[626.8,593.2],"mask":["532,516 504,579 504,516 532,453","619,596 582,676 582,613 600,554 619,533","582,676 342,641 342,578 582,613","328,583 399,427 472,418 423,528","590,621 328,583 423,528 611,555","423,528 472,418 555,452 529,510","423,528 529,510 632,528 611,555","530,601 570,607 561,636 521,630"],"trees":["591,882,63 604,911,51 627,884,59 612,889,47 616,862,59 602,880,53 619,889,43 615,891,60 603,916,62"],"pole":"646.2,764.2 651.2,764.2 654.7,660.4 642.7,660.4"}},
     foto:{day:'stugan-foto.jpg',night:'stugan-foto-natt.jpg',hits:[{name:'Stugan',r:[48,36,34,20],href:'#rum'},{name:'Barnens stuga',r:[15,38,18,16],href:'#barnstuga'}]}},
   // databasen: den publika nyckeln får bara läsa
   name:'Stugis',            // stugans namn (kan ändras under Inställningar)
@@ -777,19 +776,17 @@ function renderOverview(){
 // elslingan: kabeln ligger dold i marken; långa ljuspulser går från matningen via elcentralen i vecket på Barnens stuga till huvudstugan
 let flowKey='',flowAnims=[];
 function renderFlow(kwNow,idle){const f=scene().flow,w=$('#flw');if(!w)return;const show=!!f&&!get('pic');w.hidden=!show;if(!show)return;
-  const speed=Math.max(220,Math.min(650,260+140*(kwNow||0))),key=get('vy')+'|'+Math.round(speed/20)+'|'+!!idle;
+  const speed=Math.max(110,Math.min(300,120+60*(kwNow||0))),key=get('vy')+'|'+Math.round(speed/20)+'|'+!!idle;
   w.classList.toggle('idle',!!idle);
-  const Lb=$('#flbl');Lb.style.left=(f.box[0]/16)+'%';Lb.style.top=(f.box[1]/10)+'%';Lb.title='Elcentralen (huvudsäkringarna) i vecket på Barnens stuga';
   if(key===flowKey)return;flowKey=key;flowAnims.forEach(a=>a.cancel());flowAnims=[];
-  const LEN=[150,85,38],layer=d=>LEN.map((l,k)=>`<path class="c${k+1}" d="${d}" data-l="${l}"/>`).join('');
-  $('#flow').innerHTML=`<defs><mask id="flm" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="1300"><rect x="-100" y="-100" width="1800" height="1300" fill="#fff"/>${f.mask.map(m=>`<polygon points="${m}" fill="#000"/>`).join('')}</mask></defs>`+
-    `<g mask="url(#flm)"><path class="fb" d="${f.trunk}"/><path class="fb" d="${f.house}"/>`+
-    [0,1].map(n=>`<g data-n="${n}"><g data-p="trunk">${layer(f.trunk)}</g><g data-p="house">${layer(f.house)}</g></g>`).join('')+`</g>`+
-    `<circle class="nd" cx="${f.box[0]}" cy="${f.box[1]}" r="5.5"/><circle class="ndi" cx="${f.box[0]}" cy="${f.box[1]}" r="2"/>`;
+  const LEN=[190,110,50],layer=d=>LEN.map((l,k)=>`<path class="c${k+1}" d="${d}" data-l="${l}"/>`).join('');
+  $('#flow').innerHTML=`<defs><mask id="flm" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1800" height="1300"><rect x="-100" y="-100" width="1800" height="1300" fill="#fff"/>${f.mask.map(m=>`<polygon points="${m}" fill="#000"/>`).join('')}${(f.trees||[]).map(t=>t.split(' ').map(c=>{const[x,y,r]=c.split(',');return`<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`}).join('')).join('')}${f.pole?`<polygon points="${f.pole}" fill="#000"/>`:''}</mask></defs>`+
+    `<g mask="url(#flm)"><path class="fb" d="${f.trunk}"/>`+
+    `<g data-n="0"><g data-p="trunk">${layer(f.trunk)}</g></g></g>`+
+    `<circle class="nd" cx="${f.box[0]}" cy="${f.box[1]}" r="4.5"/><circle class="ndi" cx="${f.box[0]}" cy="${f.box[1]}" r="1.7"/>`;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate){$$('#flow .c1,#flow .c2,#flow .c3').forEach(e=>e.style.display='none');return}
   const tr=$('#flow [data-p=trunk] path'),lenT=tr.getTotalLength(),Lmax=LEN[0];
-  let ds=0,best=1e9;for(let x=0;x<=lenT;x+=3){const q=tr.getPointAtLength(x),dd=Math.hypot(q.x-f.split[0],q.y-f.split[1]);if(dd<best){best=dd;ds=x}}
-  const period=(lenT+Lmax)/speed*1000+500;
+  const ds=0,period=(lenT+Lmax)/speed*1000+3500;   // en lång puls i taget, med paus emellan
   $$('#flow [data-n]').forEach(g=>{const n=+g.dataset.n;
     $$('path',g).forEach(el=>{const l=+el.dataset.l,len=el.getTotalLength(),house=el.parentNode.dataset.p==='house',t0=house?ds/speed*1000:0,t1=t0+(len+Lmax)/speed*1000,end=l-len-Lmax;
       el.style.strokeDasharray=l+' '+(len+Lmax+400);el.style.strokeDashoffset=l;

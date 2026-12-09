@@ -454,7 +454,9 @@ if NIGHT: lamp = f'<circle cx="{q1[0]:.1f}" cy="{q1[1]-5:.1f}" r="70" fill="url(
 add(depth((lp[0], lp[1], 0)), lamp)
 
 # ---- träd ----
+TREES = []   # (ritdjup, kronans cirklar) – för att låta elkabeln försvinna under träden
 def tree(x, y, h, r):
+    _tc = []
     base = (x, y, 0); top = (x, y, h)
     c = P(top); rr = r * S
     tr = P(base)
@@ -463,14 +465,15 @@ def tree(x, y, h, r):
     for k in range(9):
         ang = rnd.uniform(0, 6.28); dd = rnd.uniform(0, rr * .6)
         cx, cy = c[0] + math.cos(ang) * dd, c[1] + math.sin(ang) * dd * .8
-        s += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{rr * rnd.uniform(.45, .7):.1f}" fill="{rnd.choice(C["tree"])}"/>'
+        _r = rr * rnd.uniform(.45, .7); _tc.append((cx, cy, _r))
+        s += f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{_r:.1f}" fill="{rnd.choice(C["tree"])}"/>'
     for k in range(4):
         ang = rnd.uniform(3.4, 5.6); dd = rnd.uniform(rr * .2, rr * .55)
         s += f'<circle cx="{c[0] + math.cos(ang) * dd:.1f}" cy="{c[1] + math.sin(ang) * dd * .8:.1f}" r="{rr * .22:.1f}" fill="{C["treeH"]}" opacity=".7"/>'
     if not NIGHT:
         sp = P((x + h * .45, y + h * .3, 0))
         svg_bg.append(f'<ellipse cx="{sp[0]:.1f}" cy="{sp[1]:.1f}" rx="{rr * .9:.1f}" ry="{rr * .55:.1f}" fill="{C["shadow"]}" filter="url(#bl)"/>')
-    add(depth(base) - h * .1, s)
+    add(depth(base) - h * .1, s); TREES.append((depth(base) - h * .1, _tc))
 
 # fyll skogen utanför gläntan + några träd inne
 def inside(pt, poly):
@@ -524,11 +527,12 @@ def pb(ps):
     q = [P(p) for p in ps]; xs = [a for a, _ in q]; ys = [b for _, b in q]
     return [round(min(xs) / VW * 100, 1), round(min(ys) / VH * 100, 1), round((max(xs) - min(xs)) / VW * 100, 1), round((max(ys) - min(ys)) / VH * 100, 1)]
 # ---- elslingan (ritas som animerat lager ovanpå bilden på webbsidan) ----
-# Matningen kommer i marken från nedre kanten, förbi lyktstolpen, upp till elcentralen i vecket på
-# Barnens stuga (innerhörnet i L:et). Därifrån i marken till huvudstugans västra hörn, där den delar sig:
-# en gren in i huset och en längs fasaden upp på altanen under taket.
+# Matningen kommer i marken nerifrån (under träden), förbi lyktstolpen, till elcentralen vid vecket på
+# Barnens stuga. Därifrån i marken till huvudstugan, längs fasaden till den vita knuten vid verandan.
 def _bez(p0, c, p1, n=28):   # kvadratisk kurva på marken
     return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t * t * p1[1], 0) for t in [i / n for i in range(n + 1)]]
+def _cub(p0, c1, c2, p1, n=40):
+    return [tuple((1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * c1[k] + 3 * (1 - t) * t * t * c2[k] + t ** 3 * p1[k] for k in (0, 1)) + (0,) for t in [i / n for i in range(n + 1)]]
 def _inside2(pt, poly):
     x, y = pt; c = False
     for i in range(len(poly)):
@@ -536,22 +540,32 @@ def _inside2(pt, poly):
         if (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]: c = not c
     return c
 def _d(ps): return 'M' + ' L'.join(f'{P(q)[0]:.1f} {P(q)[1]:.1f}' for q in ps)
-_veck = K(BW + .35, AW + .75, 0)                     # i vecket, precis utanför takfoten
-_s0 = ground_at(VW * .372, VH * 1.06)                # under bildkanten, rakt nedanför lyktstolpen
-_s1 = (lp[0] - (lp[0] - _s0[0]) * .15 - u[0] * .9, lp[1] - (lp[1] - _s0[1]) * .15 - u[1] * .9)   # strax till vänster om stolpen
-_g4 = K(BW + 1.0, BL + 1.6, 0)                       # förbi Barnens stugas gavelhörn
-_j = H(.9, WID + .9, 0)
-_cc = ((_veck[0] + _j[0]) / 2 - v[0] * 1.6, (_veck[1] + _j[1]) / 2 - v[1] * 1.6)   # svag båge bort från betraktaren
-def _cub(p0, c1, c2, p1, n=40):
-    return [tuple((1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * c1[k] + 3 * (1 - t) * t * t * c2[k] + t ** 3 * p1[k] for k in (0, 1)) + (0,) for t in [i / n for i in range(n + 1)]]
-_supply = _cub(_s0, _s1, _g4[:2], _veck[:2])   # mjuk böj: rakt upp från kanten, förbi stolpen, in i vecket
-_main = _bez(_veck[:2], _cc, _j[:2])[1:]
-_deck = [H(RA0 + .45, WID + .9, 0), H(RA0 + .45, WID + .02, 0), H(RA0 + .45, WID + .02, dz), H(RA0 + .45, WID - .5, dz)]
+_hid = lambda q: any(_inside2(P(q), [P(c) for c in pl]) for pl in KSIL)
+_veck = K(BW + .35, AW + .75, 0)                     # i vecket, precis utanför takfoten (döljs bakom huset)
+_j = H(.9, WID + .9, 0)                              # utanför huvudstugans västra hörn
+_cc = ((_veck[0] + _j[0]) / 2 - v[0] * 1.6, (_veck[1] + _j[1]) / 2 - v[1] * 1.6)
+_vm = _bez(_veck[:2], _cc, _j[:2], 60)
+_k0 = next(i for i, q in enumerate(_vm) if not _hid(q))
+_box = K(BW + .18, BL + .18, 0)                      # elcentralens punkt: vid marken, vid husknuten närmast vecket
+_s0 = ground_at(VW * .372, VH * 1.06)                # under bildkanten
+_s1 = (lp[0] - (lp[0] - _s0[0]) * .15 - u[0] * .9, lp[1] - (lp[1] - _s0[1]) * .15 - u[1] * .9)   # strax till vänster om lyktstolpen
+_c2 = K(BW + 1.0, BL + 2.2, 0)
+_supply = _cub(_s0, _s1, _c2[:2], _box[:2])
+_wall = [K(BW + .18, BL - k * (BL - AW - .75) / 12, 0) for k in range(1, 13)]   # längs väggen bakom huset in i vecket
+_main = _vm[1:]
+_kn = H(RA0, WID + .05, 0)                           # nedre kanten på den vita knuten vid verandan
+_end = [H(RA0 - .5, WID + .9, 0), H(RA0 - .12, WID + .55, 0), _kn]
+# träd framför kabeln: kronorna döljer den så att den ser ut att gå i backen under träden
+_tm = []
+for dep, circ in TREES:
+    for cx, cy, r in circ:
+        if any(math.hypot(P(q)[0] - cx, P(q)[1] - cy) < r and dep < depth(q) for q in _supply):
+            _tm.append(' '.join(f'{cx:.0f},{cy:.0f},{r:.0f}' for cx, cy, r in circ)); break
 FLOW = {
-    'trunk': _d(_supply + _main + _deck),            # en sammanhängande kabel: matning → elcentral → altanen
-    'house': _d([_j, H(.9, WID + .02, 0), H(.9, WID + .02, .6)]),
-    'box': next([round(P(q)[0], 1), round(P(q)[1], 1)] for q in _main if not any(_inside2(P(q), [P(c) for c in pl]) for pl in KSIL)),   # där kabeln kommer fram ur vecket
+    'trunk': _d(_supply + _wall + _main + _end),     # matning → elcentralen i vecket → huvudstugans knut
+    'box': [round(P(_box)[0], 1), round(P(_box)[1], 1)],
     'mask': [' '.join(f'{x:.0f},{y:.0f}' for x, y in map(P, pl)) for pl in KSIL],
-    'split': [round(P(_j)[0], 1), round(P(_j)[1], 1)],
+    'trees': _tm,
+    'pole': ' '.join(f'{x:.1f},{y:.1f}' for x, y in [(P((lp[0], lp[1], 0))[0] - 2.5, P((lp[0], lp[1], 0))[1] + 2), (P((lp[0], lp[1], 0))[0] + 2.5, P((lp[0], lp[1], 0))[1] + 2), (P((lp[0], lp[1], 3.0))[0] + 6, P((lp[0], lp[1], 3.0))[1] - 12), (P((lp[0], lp[1], 3.0))[0] - 6, P((lp[0], lp[1], 3.0))[1] - 12)]),   # lyktstolpen står framför kabeln
 }
 print(json.dumps({'house': pb([PL(x, y, z) for x in (120, 1430) for y in (100, 760) for z in (0, ridgeZ)]), 'kids': pb(KBOX), 'flow': FLOW}))
