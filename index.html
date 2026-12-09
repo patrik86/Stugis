@@ -75,8 +75,17 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
   <a href="#kameror" data-v="kameror"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10"/><path d="M16 11l5-3v8l-5-3"/></svg>Kameror</a>
   <a href="#enheter" data-v="enheter"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Homey-enheter</a>
   <a href="#installningar" data-v="installningar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Inställningar</a>
-  <div class="status">Källa: <b id="src">demodata</b><br>Senaste värde <span id="upd" class="num">–</span></div>
+  <div class="status">Källa: <b id="src">demodata</b><br>Senaste värde <span id="upd" class="num">–</span><br><span id="who"></span> <button type="button" class="linkbtn" id="logout" hidden>Logga ut</button><button type="button" class="linkbtn" id="loginBtn" hidden>Logga in</button></div>
 </nav>
+<div id="login" hidden><form id="loginF" autocomplete="on">
+  <span class="mono" style="font-size:11px;color:var(--mute)">// Stugkoll / Hänninge</span><h2>Logga in.</h2>
+  <label for="lE">E-post</label><input type="email" id="lE" autocomplete="username" required>
+  <label for="lP">Lösenord</label><input type="password" id="lP" autocomplete="current-password" required>
+  <label class="chk"><input type="checkbox" id="lR" checked> Håll mig inloggad på den här enheten</label>
+  <button class="btn" type="submit" style="width:100%">Logga in</button>
+  <p class="err" id="lErr" role="alert"></p>
+  <p class="note" style="font-size:13px;color:var(--mute)">Utan bocken loggas du ut när du stänger sidan eller appen.</p>
+</form></div>
 <main>
 <p class="tag mono" data-demo style="display:block;margin:0 0 16px;text-align:center">Demodata – påhittade värden. Lägg in nyckeln under Inställningar för riktiga siffror</p>
 
@@ -94,6 +103,7 @@ h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;lette
 .periods button{font:700 16px Rajdhani;background:none;color:var(--mute);border:0;min-height:42px;padding:0 18px;cursor:pointer}
 .periods button.on{background:var(--olive);color:var(--ink);box-shadow:inset 0 -2px var(--acc)}
 .periods button:focus-visible{outline:2px solid var(--gold)}
+.linkbtn{background:none;border:0;color:var(--acc);font:600 14px Rajdhani;padding:4px 0;cursor:pointer;text-decoration:underline}
 .pnote{flex-basis:100%;text-align:right;margin:0;font-size:11px;color:var(--gold)}
 .pnote:empty{display:none}
 .warn{display:none;margin:0 0 16px;padding:11px 14px;border:1px solid #8d6a43;background:#3a2f1e;color:#f0cf9b}
@@ -101,7 +111,27 @@ h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;lette
 .stat{background:var(--panel);border:1px solid var(--line);padding:16px 18px 14px;position:relative}
 .stat::after{content:"";position:absolute;left:18px;bottom:10px;width:34px;height:2px;background:var(--cool)}
 .stat.hot::after{background:var(--acc)}
-.stat .l{font-size:12px;color:var(--mute)}
+.stat .l{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.info{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid #6b7262;background:none;color:var(--mute);font:700 11px Rajdhani;cursor:help;padding:0;flex:none;vertical-align:middle}
+.info:hover,.info:focus-visible,.info.open{border-color:var(--gold);color:var(--gold);outline:none}
+.info .bub{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:min(270px,70vw);background:#0f110e;border:1px solid var(--gold);color:var(--ink);font:500 13px/1.4 Rajdhani,sans-serif;letter-spacing:0;text-transform:none;text-align:left;padding:9px 11px;z-index:30;white-space:normal;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.info:hover .bub,.info:focus-visible .bub,.info.open .bub{display:block}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ctl .seg{display:inline-flex;border:1px solid var(--line)}
+.ctl .seg button{font:700 16px Rajdhani;background:none;color:var(--ink);border:0;border-right:1px solid var(--line);min-height:44px;min-width:64px;padding:0 14px;cursor:pointer}
+.ctl .seg button:last-child{border-right:0}
+.ctl .seg button.on{background:var(--olive);box-shadow:inset 0 -2px var(--acc)}
+.ctl .seg button:focus-visible{outline:2px solid var(--gold)}
+.ctl .st{font-size:14px;color:var(--mute)}
+#login{position:fixed;inset:0;z-index:100;background:#0b0c0a;display:flex;align-items:center;justify-content:center;padding:20px}
+#login[hidden]{display:none}
+#login form{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);padding:26px}
+#login h2{font:900 26px Orbitron;margin:6px 0 16px;text-transform:uppercase}
+#login label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+#login input[type=email],#login input[type=password]{width:100%;box-sizing:border-box;font:500 17px Rajdhani;padding:11px 12px;background:#11130f;color:var(--ink);border:1px solid #4a5143}
+#login .chk{display:flex;align-items:center;gap:10px;margin:16px 0;font-size:16px;color:var(--ink)}
+#login .chk input{width:20px;height:20px;accent-color:#f26b2e}
+#login .err{color:#f0a37b;min-height:20px;font-size:15px;margin:8px 0 0}
 .big{font-weight:700;font-size:clamp(28px,3.4vw,44px);line-height:1.1;margin:8px 0 2px}.big small{font:600 18px Rajdhani;color:var(--mute);margin-left:6px}
 .stat .n{font-size:14px;color:var(--mute);margin-bottom:8px}
 .panel{background:var(--panel);border:1px solid var(--line);padding:18px;margin-bottom:16px;position:relative}
@@ -183,7 +213,7 @@ h2{font:700 22px Rajdhani;margin:0}
     <div class="fig"><svg id="ovClimate"></svg><div class="tip"></div></div></div>
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Kameror</span><h3>Kameror / Live.</h3><p>Strömmar visas medan sidan är öppen.</p></div><a class="back" href="#kameror">Mer →</a></div>
     <div id="camPanel2"></div></div>
-  <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Historik</span><h3>Historik / Månad.</h3><p>Orange = el, olivgrönt = fast nätavgift.</p></div><a class="back" href="#manad">Mer →</a></div>
+  <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Historik</span><h3>Historik / Månad.</h3><p>Hela stugan per månad. Orange = rörligt, olivgrönt = fast avgift.</p></div><a class="back" href="#manad">Mer →</a></div>
     <div class="fig"><svg id="ovMonth"></svg><div class="tip"></div></div></div>
 </section>
 <style>
@@ -201,6 +231,7 @@ h2{font:700 22px Rajdhani;margin:0}
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Klimat</p><h1>Stugan / Vardagsrum.</h1><p class="lede">Kallaste rummet. Hue-sensorn styr alla element: på under 10 °C, av över 11 °C.</p></div><div class="periods" data-periods></div></div>
   <p class="warn" data-warn></p>
   <div class="stats" id="vrStats"></div>
+  <div class="panel"><div class="ph"><div><h2>Styr alla element</h2><p>Auto = automatiken (på under 10 °C, av över 11 °C). Under 7 °C slås elementen alltid på.</p></div></div><div id="ctlAll"></div></div>
   <div class="panel"><div class="ph"><div><h2>Inne och ute</h2><p>Streckat: gränserna 10 och 11 °C.</p></div></div>
     <div class="leg"><span style="--c:var(--cool)">Vardagsrum</span><span style="--c:var(--sage)">Ute, Höör</span></div>
     <div class="fig" style="min-height:300px"><svg id="vrChart"></svg><div class="tip"></div></div></div>
@@ -212,6 +243,7 @@ h2{font:700 22px Rajdhani;margin:0}
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Värme</p><h1 id="elTitle"></h1><p class="lede" id="elLede"></p></div><div class="periods" data-periods></div></div>
   <p class="warn" data-warn></p>
   <div class="stats" id="elStats"></div>
+  <div class="panel"><div class="ph"><div><h2>Styr elementet</h2><p>PÅ och AV gäller tills du väljer Auto. Under 7 °C slås det alltid på.</p></div></div><div id="ctlEl"></div></div>
   <div class="panel"><div class="ph"><div><h2 id="elChartTitle">Effekt</h2><p id="elChartSub"></p></div></div>
     <div class="fig" style="min-height:300px"><svg id="elChart"></svg><div class="tip"></div></div></div>
 </section>
@@ -230,8 +262,8 @@ h2{font:700 22px Rajdhani;margin:0}
 <!-- ============ MÅNAD & KYLA ============ -->
 <section data-view="manad" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Månad &amp; kyla</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Historik</p><h1>Historik / Månad.</h1><p class="lede">Elementen och Homey. Fast nätavgift 620 kr/mån ingår i totalen.</p></div></div>
-  <div class="panel"><div class="ph"><div><h2>Kostnad per månad</h2><p>Orange = el, olivgrönt = fast avgift.</p></div></div><div class="fig" style="min-height:240px"><svg id="mChart"></svg><div class="tip"></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Historik</p><h1>Historik / Månad.</h1><p class="lede">Hela stugan från fakturorna (Borås Elhandel och Kraftringen), elementen från Homey.</p></div></div>
+  <div class="panel"><div class="ph"><div><h2>Kostnad per månad</h2><p>Orange = rörligt (el, överföring, skatt), olivgrönt = fast nätavgift. Ljusare stapel = pågående månad eller uppskattning.</p></div></div><div class="fig" style="min-height:240px"><svg id="mChart"></svg><div class="tip"></div></div>
     <div style="overflow-x:auto"><table id="mTab"></table></div></div>
   <div class="panel"><div class="ph"><div><h2>Kyla och el</h2><p>Varje prick är en dag: utetemperatur i Höör mot elementens förbrukning.</p></div></div>
     <p class="big num" id="slope" style="font-size:clamp(18px,2.4vw,26px)"></p>
@@ -287,9 +319,9 @@ th:first-child,td:first-child,#devTab th:nth-child(2){text-align:left}th{color:v
 </style>
 <section data-view="rum" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Stugan</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Rum</p><h1>Stugan / Rum.</h1><p class="lede">Er stuga, rum för rum. Välj ett rum för detaljer.</p></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Rum</p><h1>Stugan / Rum.</h1><p class="lede">Rum för rum.</p></div></div>
   <p class="warn" data-warn></p>
-  <div class="panel"><div class="ph"><div><span class="mono" style="font-size:11px;color:var(--mute)">Ert hus / Rumstelemetri</span><h2 style="font-size:24px">En levande bild av stugan.</h2><p>Er planritning. Tryck på ett rum. Den blå pricken är Hue-sensorn.</p></div></div>
+  <div class="panel"><div class="ph"><div><h2 style="font-size:24px">Planlösning</h2><p>Tryck på ett rum.</p></div></div>
     <div class="planwrap"><div class="plan" id="plan"></div><div class="side" id="roomSide"></div></div></div>
 </section>
 
@@ -331,7 +363,7 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
 </style>
 <section data-view="installningar" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Inställningar</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / System</p><h1>System / Inställningar.</h1><p class="lede">Koppling, bild och kortens placering.</p></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / System</p><h1>System / Inställningar.</h1><p class="lede">Koppling, inloggning och bild.</p></div></div>
   <details open><summary>Koppling till databasen</summary><div class="in">
     <form class="fl" id="cfg">
       <div><label for="u">Supabase-adress</label><input type="text" id="u" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
@@ -340,6 +372,47 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
       <p class="msg" id="msg" role="status"></p>
     </form>
     <p class="note">Uppgifterna sparas bara i den här webbläsaren. Homey skickar mätvärden var 5:e minut via flödet "Stugkoll insamling".</p>
+  </div></details>
+  <details><summary>Inloggning och styrning</summary><div class="in">
+    <p class="note">Så låser du sidan och slår på knapparna för elementen. Görs en gång i Supabase:</p>
+    <ol class="note" style="line-height:1.6;padding-left:20px">
+      <li><b>Authentication → Users → Add user → Create new user</b>: din e-post och ett lösenord, bocka i <i>Auto Confirm User</i>. Lägg till fler i familjen på samma sätt.</li>
+      <li><b>Authentication → Sign In / Providers</b>: stäng av <i>Allow new users to sign up</i>, så kan ingen skapa egna konton.</li>
+      <li><b>SQL Editor → New query</b>: klistra in koden nedan och tryck <i>Run</i>.</li>
+    </ol>
+    <div class="row"><button class="btn g" type="button" data-copy="sqlAuth">Kopiera</button></div>
+<pre id="sqlAuth">-- 1) Bara inloggade får läsa mätvärdena
+drop policy if exists "las" on public.readings;
+drop policy if exists "las inloggad" on public.readings;
+create policy "las inloggad" on public.readings for select to authenticated using (true);
+grant select on public.readings to authenticated;
+grant select on public.daily to authenticated;
+
+-- 2) Spotpris per dag (Jämför-sidan)
+create or replace view public.daily_extra with (security_invoker = true) as
+select (ts at time zone 'Europe/Stockholm')::date as day,
+       avg(spot_ore) as spot_ore, avg(total_ore) as total_ore,
+       min(temp_in) as tin_min, max(temp_in) as tin_max
+from public.readings group by 1;
+grant select on public.daily_extra to authenticated;
+
+-- 3) Knapptryck från sidan till Homey
+create table if not exists public.commands (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  device text not null check (device in ('kok','matrum','barn','alla')),
+  action text not null check (action in ('on','off','auto')),
+  done_at timestamptz,
+  result text,
+  created_by uuid default auth.uid()
+);
+alter table public.commands enable row level security;
+drop policy if exists "skicka" on public.commands;
+drop policy if exists "se" on public.commands;
+create policy "skicka" on public.commands for insert to authenticated with check (true);
+create policy "se" on public.commands for select to authenticated using (true);
+grant select, insert on public.commands to authenticated;</pre>
+    <p class="note">Därefter: sidan frågar efter inloggning. Bocka i <i>Håll mig inloggad</i> så slipper du logga in igen på den enheten, eller lämna den tom så loggas du ut när du stänger sidan. Homey-flödet "Stugkoll kommandon" tar emot knapptrycken varje minut.</p>
   </div></details>
   <details><summary>Bild på stugan</summary><div class="in fl">
     <div class="row"><label class="btn file">Ladda upp bild<input type="file" id="upl" accept="image/*"></label><button class="btn g" type="button" data-vy="dron">Drönarvy</button><button class="btn g" type="button" data-vy="foto">Foto</button></div>
@@ -356,24 +429,27 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
 // ===== Grundinställningar =====
 const CONFIG={
   scenes:{
-    dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',hits:[{name:'Stugan',r:[46.7,26.9,34.2,37.1],href:'#rum'},{name:'Barnens stuga',r:[20.1,37.5,21.3,32.2],href:'#barnstuga'}]},
+    dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',hits:[{name:'Stugan',r:[46.7,26.9,34.2,37.1],href:'#rum'},{name:'Barnens stuga',r:[20.1,40.8,21.2,29.1],href:'#barnstuga'}]},
     foto:{day:'stugan-foto.jpg',night:'stugan-foto-natt.jpg',hits:[{name:'Stugan',r:[48,36,34,20],href:'#rum'},{name:'Barnens stuga',r:[15,38,18,16],href:'#barnstuga'}]}},
   // databasen: den publika nyckeln får bara läsa
   supabaseUrl:'https://kgroukygksouyuqculhv.supabase.co',
   supabaseKey:'sb_publishable_JzkQQ5hrkQTKl3lNvDprFQ_1m_5jxZE',
   lat:55.937, lon:13.543,   // Höör – nattläge
   fixedPerMonth:620,        // kr/mån inkl moms (Kraftringen 16 A)
+  // fakturor: kWh från elmätaren, kr inkl moms. elhandel:null = inte kommen än (uppskattas från månadens spotpris)
+  invoices:[
+    {m:'2026-10',kwh:265.088,elnat:818.58,elhandel:563.07},
+    {m:'2026-11',kwh:437.109,elnat:975.56,elhandel:null}],
   prices:{paslag:16.65,overf:29.07,skatt:36}, // öre: påslag inkl moms, överföring & skatt exkl moms
-  // x/y i procent av bilden
-  // planlösning: rutnät 12 kolumner × 8 rader (x,y,w,h). key kopplar till enhet: kok, matrum, barn eller vardagsrum (sensorn)
-  rooms:[ // rektanglar i planritningens koordinater
+  // planlösning: rektanglar i planritningens koordinater. key kopplar till enhet: kok, matrum, barn eller vardagsrum (sensorn)
+  rooms:[
     {name:'Vardagsrum',key:'vardagsrum',r:[130,140,590,455],note:'Kamin · Hue-sensor'},
     {name:'Kök',key:'kok',r:[595,140,852,300]},
     {name:'WC / dusch',key:null,r:[862,140,1118,293]},
     {name:'Hall',key:null,r:[595,305,955,455]},
-    {name:'Barnens rum',key:'barn',r:[130,465,435,678]},
+    {name:'Sovrum',key:null,r:[130,465,435,678]},
     {name:'Matplats',key:'matrum',r:[445,465,645,678]},
-    {name:'Sovrum',key:null,r:[655,465,955,678]}],
+    {name:'Barnens rum',key:'barn',r:[655,465,955,678]}],
   // kameror: bild-URL:er (https) som visar en stillbild eller MJPEG, t.ex. en delad UniFi-länk
   cameras:[]
 };
@@ -386,7 +462,7 @@ const hm=t=>t.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
 const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const set=k=>v=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true}catch(e){return false}};
 const MONTHS=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
-const PERIODS=[['today','Idag'],['24h','24 h'],['7d','7 dagar'],['month','Månad']];
+const PERIODS=[['today','Idag'],['24h','24 h'],['7d','7 dagar'],['month','Denna månad'],['prev','Förra månaden']];
 const MONTHL=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
 let st={pts:[],days:[],src:'demodata'},period=(get('period')==='30d'?'month':get('period'))||'24h',view='oversikt',editing=false,selCard=null;
 
@@ -420,26 +496,32 @@ function demo(){
   return{pts,days,src:'demodata'};
 }
 async function live(u,k){
-  const H=k.startsWith('sb_')?{apikey:k}:{apikey:k,Authorization:'Bearer '+k};
-  const since=new Date(Date.now()-31*864e5).toISOString();let rows=[];
-  for(let off=0;off<10000;off+=1000){
-    const r=await fetch(`${u}/rest/v1/readings?select=*&ts=gte.${since}&order=ts.asc&offset=${off}&limit=1000`,{headers:H});
+  const tok=await authToken(u,k);
+  const H=tok?{apikey:k,Authorization:'Bearer '+tok}:(k.startsWith('sb_')?{apikey:k}:{apikey:k,Authorization:'Bearer '+k});
+  const from=new Date(since('prev')-864e5).toISOString();let rows=[];
+  for(let off=0;off<20000;off+=1000){
+    const r=await fetch(`${u}/rest/v1/readings?select=*&ts=gte.${from}&order=ts.asc&offset=${off}&limit=1000`,{headers:H});
+    if(r.status===401){authClear();throw new Error('inloggning krävs')}
     if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.json();rows=rows.concat(b);if(b.length<1000)break}
-  if(!rows.length)throw new Error('inga värden ännu');
-  const d=await fetch(`${u}/rest/v1/daily?select=*&order=day.asc&limit=1000`,{headers:H});
+  if(!rows.length)throw new Error(tok?'inga värden ännu':'inloggning krävs');
+  const d=await fetch(`${u}/rest/v1/daily?select=*&order=day.asc&limit=2000`,{headers:H});
   const days=d.ok?(await d.json()).map(x=>({...x,day:new Date(x.day+'T12:00:00')})):[];
   let extra=[];try{const x=await fetch(`${u}/rest/v1/daily_extra?select=*&order=day.asc&limit=5000`,{headers:H});if(x.ok)extra=(await x.json()).map(e=>({...e,day:new Date(e.day+'T12:00:00')}))}catch(e){}
-  return{pts:rows.map(r=>({...r,t:new Date(r.ts)})),days,extra,src:'Homey (live)'};
+  let cmds=null;try{const c=await fetch(`${u}/rest/v1/commands?select=*&order=id.desc&limit=40`,{headers:H});if(c.ok)cmds=await c.json()}catch(e){}
+  return{pts:rows.map(r=>({...r,t:new Date(r.ts)})),days,extra,cmds,src:'Homey (live)'};
 }
 const lastP=()=>st.pts[st.pts.length-1]||{t:new Date()};
 const heatW=p=>(p.kok_w||0)+(p.matrum_w||0)+(p.barn_w||0);
-function since(p){const n=Date.now();if(p==='today'){const d=new Date();d.setHours(0,0,0,0);return+d}if(p==='month'){const d=new Date();return+new Date(d.getFullYear(),d.getMonth(),1)}return n-({'24h':1,'7d':7}[p]||1)*864e5}
-const monthEnd=()=>{const d=new Date();return+new Date(d.getFullYear(),d.getMonth()+1,1)-1};
-const ptsIn=p=>{const s=since(p);return st.pts.filter(x=>+x.t>=s)};
-const daysIn=p=>{const s=since(p)-(p==='month'?1:864e5/2);return st.days.filter(d=>+d.day>=s)};
+function since(p){const n=Date.now(),d=new Date();if(p==='today'){d.setHours(0,0,0,0);return+d}if(p==='month')return+new Date(d.getFullYear(),d.getMonth(),1);if(p==='prev')return+new Date(d.getFullYear(),d.getMonth()-1,1);return n-({'24h':1,'7d':7}[p]||1)*864e5}
+function until(p){const d=new Date();if(p==='prev')return+new Date(d.getFullYear(),d.getMonth(),1);return Infinity}
+const isMonthP=p=>p==='month'||p==='prev';
+const pMonth=p=>{const d=new Date();return p==='prev'?new Date(d.getFullYear(),d.getMonth()-1,1):new Date(d.getFullYear(),d.getMonth(),1)};
+const monthEnd=(p='month')=>{const d=pMonth(p);return+new Date(d.getFullYear(),d.getMonth()+1,1)-1};
+const ptsIn=p=>{const s=since(p),e=until(p);return st.pts.filter(x=>+x.t>=s&&+x.t<e)};
+const daysIn=p=>{const s=since(p)-(isMonthP(p)?1:864e5/2),e=until(p);return st.days.filter(d=>+d.day>=s&&+d.day<e)};
 // energi (kWh) och kostnad (kr) för nycklar i en period
 function energy(keys,p){
-  if(p==='month'){const D=daysIn(p);let e=0,kr=0,tot=0;D.forEach(d=>{const de=keys.reduce((a,k)=>a+(+d[k+'_kwh']||0),0),all=(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0);e+=de;kr+=all?(+d.kr_el||0)*de/all:0});return{kwh:e,kr}}
+  if(isMonthP(p)){const D=daysIn(p);let e=0,kr=0,tot=0;D.forEach(d=>{const de=keys.reduce((a,k)=>a+(+d[k+'_kwh']||0),0),all=(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0);e+=de;kr+=all?(+d.kr_el||0)*de/all:0});return{kwh:e,kr}}
   const P=ptsIn(p);let e=0,kr=0;
   for(let i=1;i<P.length;i++){let de=0;keys.forEach(k=>{const x=(P[i][k+'_kwh']||0)-(P[i-1][k+'_kwh']||0);if(x>0&&x<5)de+=x});
     if(keys.includes('homey')){const h=Math.min((P[i].t-P[i-1].t)/36e5,1);de+=(P[i-1].homey_w||0)*h/1000}
@@ -449,10 +531,17 @@ function energy(keys,p){
 function hourlyPrice(){const d0=new Date();d0.setHours(0,0,0,0);const g={};
   st.pts.forEach(p=>{if(p.t>=d0&&p.total_ore!=null){const h=p.t.getHours();(g[h]=g[h]||[]).push(p)}});
   return Object.entries(g).map(([h,a])=>({h:+h,p:a.reduce((x,y)=>x+y.total_ore,0)/a.length,s:a.reduce((x,y)=>x+(y.spot_ore||0),0)/a.length}))}
-function months(){const g={};
-  st.days.forEach(d=>{const k=d.day.getFullYear()*100+d.day.getMonth();const m=g[k]=g[k]||{y:d.day.getFullYear(),m:d.day.getMonth(),kwh:0,kr:0,to:[],n:0};
-    m.kwh+=(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0)+(+d.homey_kwh||0);m.kr+=+d.kr_el||0;if(d.temp_out!=null)m.to.push(+d.temp_out);m.n++});
-  return Object.keys(g).sort().map(k=>{const m=g[k],dim=new Date(m.y,m.m+1,0).getDate();m.fixed=CONFIG.fixedPerMonth*Math.min(m.n/dim,1);m.tout=m.to.length?m.to.reduce((a,b)=>a+b,0)/m.to.length:null;return m})}
+function months(){const g={},now=new Date();
+  const mk=(y,m)=>g[y*100+m]=g[y*100+m]||{y,m,el:0,elKr:0,homey:0,to:[],ti:[],n:0};
+  st.days.forEach(d=>{const m=mk(d.day.getFullYear(),d.day.getMonth());m.el+=(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0);m.homey+=+d.homey_kwh||0;m.elKr+=+d.kr_el||0;if(d.temp_out!=null)m.to.push(+d.temp_out);if(d.temp_in!=null)m.ti.push(+d.temp_in);m.n++});
+  (CONFIG.invoices||[]).forEach(f=>{const[y,mm]=f.m.split('-').map(Number);mk(y,mm-1).inv=f});
+  const A=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  return Object.keys(g).map(Number).sort((a,b)=>a-b).map(k=>{const m=g[k],dim=new Date(m.y,m.m+1,0).getDate();
+    m.cur=m.y===now.getFullYear()&&m.m===now.getMonth();m.tout=A(m.to);m.tin=A(m.ti);
+    if(m.inv){const f=m.inv,sp=(typeof SPOT!=='undefined'&&SPOT[m.y]||[])[m.m],eh=f.elhandel!=null?f.elhandel:(sp!=null?f.kwh*(sp*1.25+CONFIG.prices.paslag)/100:0);
+      m.kwh=f.kwh;m.fixed=CONFIG.fixedPerMonth;m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'Faktura · elhandel uppskattad':'Faktura'}
+    else{m.kwh=m.el+m.homey;m.fixed=CONFIG.fixedPerMonth*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}
+    return m})}
 const isStale=name=>{const s=(lastP().stale||'').toLowerCase();return !!name&&s.includes(name.toLowerCase())};
 
 // ---- grafer ----
@@ -500,10 +589,44 @@ function priceBars(svg){const pr=hourlyPrice(),mx=Math.max(...pr.map(p=>p.p),0),
   bars(svg,Array.from({length:24},(_,h)=>{const p=pr.find(q=>q.h===h);if(!p)return{label:String(h).padStart(2,'0'),parts:[{v:0,col:'#000'}],tip:String(h).padStart(2,'0')+':00 – inget värde'};
     const f=(p.p-mn)/(mx-mn||1);return{label:String(h).padStart(2,'0'),hl:h===now,parts:[{v:p.p/100,col:f<.33?'#a9b98f':f<.66?'#d9b96a':'#f26b2e'}],tip:String(h).padStart(2,'0')+':00  '+fmt(p.p/100)+' kr/kWh'}}),{unit:'kr/kWh',fmt:v=>fmt(v,1)})}
 
+// ---- inloggning ----
+const AUTHK='sk_auth';
+const sbU=()=>(get('sb_url')||CONFIG.supabaseUrl).replace(/\/$/,''),sbK=()=>get('sb_key')||CONFIG.supabaseKey;
+function authGet(){try{return JSON.parse(localStorage.getItem(AUTHK)||sessionStorage.getItem(AUTHK)||'null')}catch(e){return null}}
+function authSave(x,rem){try{(rem?localStorage:sessionStorage).setItem(AUTHK,JSON.stringify(x));(rem?sessionStorage:localStorage).removeItem(AUTHK)}catch(e){}}
+function authClear(){try{localStorage.removeItem(AUTHK);sessionStorage.removeItem(AUTHK)}catch(e){}}
+function sess(j,rem){return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:j.user&&j.user.email,rem}}
+async function authToken(u,k){const a=authGet();if(!a)return null;if(a.expires_at*1000-Date.now()>6e4)return a.access_token;
+  try{const r=await fetch(`${u}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:k,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:a.refresh_token})});
+    if(!r.ok){authClear();return null}const j=await r.json();authSave(sess(j,a.rem),a.rem);return j.access_token}catch(e){return a.access_token}}
+async function signIn(email,password,rem){const r=await fetch(`${sbU()}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:sbK(),'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_code==='invalid_credentials'||r.status===400?'Fel e-post eller lösenord.':(j.msg||j.error_description||'Kunde inte logga in ('+r.status+').'));authSave(sess(j,rem),rem)}
+function showLogin(on){$('#login').hidden=!on;if(on)setTimeout(()=>$('#lE').focus(),50)}
+function authUI(){const a=authGet();$('#who').textContent=a?(a.email||'Inloggad'):'';$('#logout').hidden=!a;$('#loginBtn').hidden=!!a}
+
+// ---- styra element ----
+const ELS_K={kok:'Kök',matrum:'Matplats',barn:'Barnens rum'};
+function devMode(dev){const C=st.cmds;if(!C)return null;
+  const c=C.find(x=>x.device===dev||(dev!=='alla'&&x.device==='alla'));
+  if(!c)return{mode:'auto'};return{mode:c.action,pending:!c.done_at,at:new Date(c.created_at),result:c.result}}
+function ctlHTML(dev,small){const m=devMode(dev),n=dev==='alla'?'alla element':ELS_K[dev];
+  if(m===null)return`<p class="foot">Styrningen slås på när SQL-koden under Inställningar → Inloggning och styrning är körd i Supabase.</p>`;
+  const txt=m.pending?'Skickat – Homey verkställer inom en minut':m.mode==='auto'?'Auto: styrs av temperaturen i vardagsrummet':'Manuellt '+(m.mode==='on'?'PÅ':'AV')+' sedan '+m.at.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const b=(a,t)=>`<button type="button" data-cmd="${dev}:${a}" class="${m.mode===a?'on':''}" aria-pressed="${m.mode===a}">${t}</button>`;
+  return`<div class="ctl"><div class="seg" role="group" aria-label="Styr ${esc(n)}">${b('on','PÅ')}${b('off','AV')}${b('auto','Auto')}</div><span class="st" role="status">${esc(txt)}${m.result&&m.result!=='ok'?' ('+esc(m.result)+')':''}</span></div>`}
+async function sendCmd(dev,action){
+  let tok=await authToken(sbU(),sbK());if(!tok){showLogin(true);return}
+  const r=await fetch(`${sbU()}/rest/v1/commands`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({device:dev,action})});
+  if(!r.ok){alert('Kunde inte skicka ('+r.status+'). Är du inloggad och är SQL-koden körd?');return}
+  const row=(await r.json())[0];st.cmds=[row,...(st.cmds||[])];render();
+  setTimeout(load,70e3);
+}
+
 // ---- vyer ----
-const stat=(l,v,u,n,hot)=>`<div class="stat${hot?' hot':''}"><div class="l mono">${l}</div><div class="big num">${v}<small>${u}</small></div><div class="n">${esc(n)}</div></div>`;
-const axis=()=>period==='month'?{t0:since('month'),t1:monthEnd()}:{};
-function periodsUI(){const f=st.pts[0],short=f&&+f.t>since(period)+36e5,n0=new Date(),mtxt=period==='month'?'1–'+new Date(n0.getFullYear(),n0.getMonth()+1,0).getDate()+' '+MONTHL[n0.getMonth()]+'. ':'',txt=mtxt+(short?'Mätningen startade '+f.t.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Perioden fylls på efterhand.':'');
+const tipI=t=>t?`<button type="button" class="info" aria-label="Förklaring">i<span class="bub" role="tooltip">${esc(t)}</span></button>`:'';
+const stat=(l,v,u,n,hot,tip)=>`<div class="stat${hot?' hot':''}"><div class="l mono">${l}${tipI(tip)}</div><div class="big num">${v}<small>${u}</small></div><div class="n">${esc(n)}</div></div>`;
+const axis=()=>isMonthP(period)?{t0:since(period),t1:monthEnd(period)}:{};
+function periodsUI(){const f=st.pts[0],short=f&&+f.t>since(period)+36e5,n0=pMonth(period),mtxt=isMonthP(period)?'1–'+new Date(n0.getFullYear(),n0.getMonth()+1,0).getDate()+' '+MONTHL[n0.getMonth()]+'. ':'',txt=mtxt+(short?'Mätningen startade '+f.t.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Perioden fylls på efterhand.':'');
   $$('[data-periods]').forEach(el=>{el.innerHTML=PERIODS.map(([k,t])=>`<button type="button" data-p="${k}" class="${k===period?'on':''}" aria-pressed="${k===period}">${t}</button>`).join('');
     let n=el.nextElementSibling;if(!n||!n.classList.contains('pnote')){n=document.createElement('p');n.className='pnote mono';el.after(n)}n.textContent=txt})}
 function common(){
@@ -541,7 +664,7 @@ function renderOverview(){
   // kostnad
   const el=energy(['kok','matrum','barn'],'today'),hk=energy(['homey'],'today');
   $('#ovC').innerHTML=`<span class="mono">Idag / Uppskattat</span><div style="display:flex;gap:18px;flex-wrap:wrap"><div><div style="font-size:14px">Kostnad</div><span class="bg num" style="color:var(--acc)">${fmt(T.kr+fixed,2)}<small>kr</small></span></div><div><div style="font-size:14px">Värme nu</div><span class="bg num">${fmt(hw,0)}<small>W</small></span></div></div>`+
-    [['Elementen',fmt(el.kwh,2)+' kWh'],['Homey Pro',fmt(hk.kwh*1000,0)+' Wh'],['El inkl. nät & skatt',fmt(T.kr,2)+' kr'],['Fast nätavgift',fmt(fixed,2)+' kr']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+'<span class="mono" style="margin-top:6px">Månadspris-avtal · uppskattning</span>';
+    [['Elementen',fmt(el.kwh,2)+' kWh','Det de tre elementen dragit sedan midnatt, enligt Shelly-pluggarna.'],['Homey Pro',fmt(hk.kwh*1000,0)+' Wh','Homeys egen förbrukning sedan midnatt.'],['Rörligt idag',fmt(T.kr,2)+' kr','kWh idag × totalpriset per kWh: spot, Borås påslag, Kraftringens överföring, energiskatt och moms.'],['Fast avgift, dagens del',fmt(fixed,2)+' kr','Kraftringens fasta nätavgift är 620 kr/mån inkl. moms. Den fördelas här på månadens '+dim+' dagar.']].map(r=>`<div class="kv"><span>${r[0]} ${tipI(r[2])}</span><span class="num">${r[1]}</span></div>`).join('')+'<span class="mono" style="margin-top:6px">Uppskattning · fakturan avgör</span>';
   renderRooms('#plan2','#roomSide2');renderCams('#camPanel2');
   line('#ovClimate',ptsIn('24h'),[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11]});
   monthBars('#ovMonth');
@@ -563,16 +686,16 @@ function planSVG(){const p=lastP(),R=CONFIG.rooms,wc='#8d947f',fu='stroke="#5c63
   let g=R.map((r,i)=>{const I=roomInfo(r,p),[x0,y0,x1,y1]=r.r,cx=(x0+x1)/2,cy=(y0+y1)/2,w=x1-x0,small=w<230,ht=I.heat?Math.min(1,(p[r.key+'_w']||0)/1100):0;
     return`<g class="rm${i===selRoom?' sel':''}" data-room="${i}" tabindex="0" role="button" aria-label="${esc(r.name)}: ${esc(I.val)}"><rect x="${x0}" y="${y0}" width="${w}" height="${y1-y0}"/>`+
       (ht?`<rect x="${x0}" y="${y0}" width="${w}" height="${y1-y0}" style="fill:#f26b2e;opacity:${(.12+ht*.25).toFixed(2)}" pointer-events="none"/>`:'')+
-      `<text x="${cx}" y="${cy-14}" text-anchor="middle" fill="#ecebe2" font-size="${small?24:28}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
-      `<text x="${cx}" y="${cy+26}" text-anchor="middle" fill="${I.none?'#6f7566':I.heat?'#f26b2e':'#ecebe2'}" font-size="${small?30:38}" font-weight="700" font-family="Orbitron,sans-serif" pointer-events="none">${esc(I.val)}</text>`+
-      `<text x="${cx}" y="${cy+52}" text-anchor="middle" fill="#a4a898" font-size="15" letter-spacing="2" font-family="'Share Tech Mono',monospace" pointer-events="none">${esc((I.stale?'INGA NYA VÄRDEN':I.sub).toUpperCase())}</text></g>`}).join('');
+      `<text x="${cx}" y="${I.none?cy+8:cy-14}" text-anchor="middle" fill="#ecebe2" font-size="${small?24:28}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
+      (I.none?'':`<text x="${cx}" y="${cy+26}" text-anchor="middle" fill="${I.heat?'#f26b2e':'#ecebe2'}" font-size="${small?30:38}" font-weight="700" font-family="Orbitron,sans-serif" pointer-events="none">${esc(I.val)}</text>`)+
+      (I.stale?`<text x="${cx}" y="${cy+52}" text-anchor="middle" fill="#d9b96a" font-size="15" letter-spacing="2" font-family="'Share Tech Mono',monospace" pointer-events="none">INGA NYA VÄRDEN</text>`:'')+'</g>'}).join('');
   // möbler från ritningen
   g+=`<g pointer-events="none"><rect x="545" y="150" width="50" height="63" ${fu}/><text x="570" y="190" text-anchor="middle" fill="#d9b96a" font-size="18" font-weight="700" font-family="Rajdhani">K</text>
     <path d="M595 140V305H680V140" ${fu}/><rect x="602" y="150" width="72" height="60" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>${[[621,169,9],[650,166,10],[621,194,8],[652,194,6]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" ${fu}/>`).join('')}
     <rect x="605" y="262" width="68" height="38" ${fu}/><path d="M639 262v38" ${fu}/>
     <rect x="768" y="150" width="82" height="62" ${fu}/><text x="809" y="188" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">K/F</text><rect x="768" y="212" width="82" height="88" ${fu}/>
     <ellipse cx="907" cy="195" rx="17" ry="24" ${fu}/><rect x="893" y="150" width="28" height="18" rx="4" ${fu}/><path d="M1008 140v35q0 35 35 35h70" ${fu}/><rect x="1015" y="238" width="98" height="58" ${fu}/><text x="1064" y="273" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">TM</text>
-    <path d="M960 410H1045A85 85 0 0 0 960 325" stroke="#d9b96a" stroke-width="2" fill="none"/><text x="1010" y="392" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">IN</text>
+    <path d="M960 325H1045A85 85 0 0 1 960 410" stroke="#d9b96a" stroke-width="2" fill="none"/><text x="1008" y="352" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">IN</text>
     <circle cx="250" cy="200" r="7" fill="#8fb2b4"/><circle cx="250" cy="200" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/></g>`;
   g+=PLAN_WALLS.map(w=>`<line x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}" stroke="${wc}" stroke-width="${w[4]}"/>`).join('');
   g+=PLAN_WIN.map(w=>{const v=w[0]===w[2];return`<line x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}" stroke="#11130f" stroke-width="20"/><line x1="${w[0]-(v?6:0)}" y1="${w[1]-(v?0:6)}" x2="${w[2]-(v?6:0)}" y2="${w[3]-(v?0:6)}" stroke="#8fb2b4" stroke-width="2"/><line x1="${w[0]+(v?6:0)}" y1="${w[1]+(v?0:6)}" x2="${w[2]+(v?6:0)}" y2="${w[3]+(v?0:6)}" stroke="#8fb2b4" stroke-width="2"/>`}).join('');
@@ -581,7 +704,7 @@ function renderRooms(pl='#plan',sd='#roomSide'){
   const p=lastP(),R=CONFIG.rooms;if(selRoom==null)selRoom=R.findIndex(r=>r.key==='vardagsrum');
   $(pl).innerHTML=planSVG();
   const r=R[selRoom]||R[0],I=roomInfo(r,p);
-  $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum</span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'');
+  $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum</span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(ELS_K[r.key]?'<div style="margin-top:12px">'+ctlHTML(r.key,true)+'</div>':'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'');
 }
 function renderDevices(){
   const p=lastP(),fresh=Date.now()-p.t<20*6e4,R=[
@@ -607,15 +730,18 @@ function renderCams(sel='#camPanel'){
 function renderRoom(){
   const p=lastP(),P=ptsIn(period),ins=P.map(x=>x.temp_in).filter(v=>v!=null);
   const state=p.temp_in<10?'PÅ':p.temp_in>11?'AV':'HÅLLER';
-  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn')+stat('Ute nu · Höör',fmt(p.temp_out,1),'°C','Open-Meteo')+stat('Elementen',state,'',p.temp_in<10?'Under 10 °C – alla på':p.temp_in>11?'Över 11 °C – alla av':'Mellan 10 och 11 °C',state==='PÅ')+stat('Lägst i perioden',fmt(ins.length?Math.min(...ins):null,1),'°C',p.temp_in<7?'Larmgräns 7 °C':'Larm under 7 °C');
+  const lo=ins.length?Math.min(...ins):null,av=ins.length?ins.reduce((a,b)=>a+b,0)/ins.length:null;
+  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu · Höör',fmt(p.temp_out,1),'°C','Open-Meteo',false,'Väderdata för Hänninge/Höör från Open-Meteo, hämtas av Homey var 5:e minut.')+stat('Automatiken säger',state,'',p.temp_in<10?'Under 10 °C – på':p.temp_in>11?'Över 11 °C – av':'Mellan 10 och 11 °C',state==='PÅ','Under 10 °C slås elementen på, över 11 °C slås de av. Mellan 10 och 11 behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
+  $('#ctlAll').innerHTML=ctlHTML('alla');
   line('#vrChart',P,[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11],...axis()});
 }
 function renderElement(slug){
   const E=ELS[slug],p=lastP(),k=E.k,stale=isStale(E.dev),en=energy([k],period),all=energy(['kok','matrum','barn'],period);
+  $('#ctlEl').innerHTML=ctlHTML(k);
   $('#elCrumb').textContent='Hem / '+E.name;$('#elTitle').textContent='Värme / '+E.name+'.';$('#elLede').textContent=E.lede;
-  const pl={today:'idag','24h':'24 h','7d':'7 dagar',month:MONTHL[new Date().getMonth()]}[period];
-  $('#elStats').innerHTML=stat(E.name+' nu',fmt(p[k+'_w'],0),'W',stale?'Inga nya värden':(p[k+'_w']||0)>5?'Värmer':'Vilar',(p[k+'_w']||0)>5)+stat('Energi · '+pl,fmt(en.kwh,1),'kWh','Mätare '+fmt(p[k+'_kwh'],1)+' kWh')+stat('Kostnad · '+pl,fmt(en.kr,0),'kr','Rörligt, utan fast avgift')+stat('Andel av värmen',fmt(all.kwh?en.kwh/all.kwh*100:0,0),'%','av de tre elementen');
-  if(period==='month'){const n0=new Date(),dim=new Date(n0.getFullYear(),n0.getMonth()+1,0).getDate(),D=daysIn('month');
+  const pl={today:'idag','24h':'24 h','7d':'7 dagar',month:MONTHL[new Date().getMonth()],prev:MONTHL[pMonth('prev').getMonth()]}[period];
+  $('#elStats').innerHTML=stat(E.name+' nu',fmt(p[k+'_w'],0),'W',stale?'Inga nya värden':(p[k+'_w']||0)>5?'Värmer':'Vilar',(p[k+'_w']||0)>5)+stat('Energi · '+pl,fmt(en.kwh,1),'kWh','Mätare '+fmt(p[k+'_kwh'],1)+' kWh')+stat('Kostnad · '+pl,fmt(en.kr,0),'kr','Rörligt, utan fast avgift',false,'kWh × totalpris per kWh (spot, påslag, överföring, skatt, moms) för perioden. Fasta nätavgiften ingår inte.')+stat('Andel av värmen',fmt(all.kwh?en.kwh/all.kwh*100:0,0),'%','av de tre elementen');
+  if(isMonthP(period)){const n0=pMonth(period),dim=new Date(n0.getFullYear(),n0.getMonth()+1,0).getDate(),D=daysIn(period);
     $('#elChartTitle').textContent='Energi per dag';$('#elChartSub').textContent='kWh per dygn, 1–'+dim+' '+MONTHL[n0.getMonth()]+'.';
     bars('#elChart',Array.from({length:dim},(_,i)=>{const d=D.find(x=>x.day.getDate()===i+1),v=d?+d[k+'_kwh']||0:0;return{label:String(i+1),parts:[{v,col:E.col}],tip:(i+1)+' '+MONTHL[n0.getMonth()]+': '+(d?fmt(v,1)+' kWh':'inga värden')}}),{unit:'kWh',fmt:v=>fmt(v,1)})}
   else{$('#elChartTitle').textContent='Effekt';$('#elChartSub').textContent='Watt, mätpunkt var 5:e minut.';line('#elChart',ptsIn(period),[{key:k+'_w',col:E.col}],{unit:'W',zero:true,fill:true,...axis()})}
@@ -623,16 +749,17 @@ function renderElement(slug){
 function renderPrice(){
   const p=lastP(),pr=hourlyPrice(),srt=[...pr].sort((a,b)=>a.p-b.p),c=CONFIG.prices;
   const lo=srt[0],hi=srt[srt.length-1];
-  $('#epStats').innerHTML=stat('Totalpris nu',fmt((p.total_ore||0)/100,2),'kr/kWh','Det du faktiskt betalar',p.total_ore>=(hi?hi.p*.9:Infinity))+stat('Spotpris nu',fmt(p.spot_ore,0),'öre','SE4, exkl moms')+stat('Billigast idag',lo?String(lo.h).padStart(2,'0')+':00':'–','',lo?fmt(lo.p/100)+' kr/kWh':'')+stat('Dyrast idag',hi?String(hi.h).padStart(2,'0')+':00':'–','',hi?fmt(hi.p/100)+' kr/kWh':'',true);
+  const ALL='Allt inräknat: spotpris, Borås påslag, Kraftringens överföring och energiskatt, inklusive moms. Den fasta avgiften 620 kr/mån ingår inte.';
+  $('#epStats').innerHTML=stat('Totalpris nu',fmt((p.total_ore||0)/100,2),'kr/kWh','Per kWh, allt inräknat',p.total_ore>=(hi?hi.p*.9:Infinity),ALL)+stat('Spotpris nu',fmt(p.spot_ore,0),'öre','SE4, utan moms och avgifter',false,'Nord Pools timpris för elområde 4 (Malmö), innan moms, påslag, överföring och skatt. Ert avtal Smart Start debiterar månadens snittspot.')+stat('Billigast idag',lo?String(lo.h).padStart(2,'0')+':00':'–','',lo?fmt(lo.p/100)+' kr/kWh, allt inräknat':'',false,'Timmen med lägst totalpris idag. '+ALL)+stat('Dyrast idag',hi?String(hi.h).padStart(2,'0')+':00':'–','',hi?fmt(hi.p/100)+' kr/kWh, allt inräknat':'',true,'Timmen med högst totalpris idag. '+ALL);
   priceBars('#epChart');
   const sp=p.spot_ore||0;
   $('#epBreak').innerHTML=[['Spotpris × 1,25 (moms)',fmt(sp*1.25,1)+' öre'],['Borås påslag (inkl moms)',fmt(c.paslag,1)+' öre'],['Kraftringen överföring × 1,25',fmt(c.overf*1.25,1)+' öre'],['Energiskatt × 1,25',fmt(c.skatt*1.25,1)+' öre'],['Totalt per kWh',fmt(sp*1.25+c.paslag+(c.overf+c.skatt)*1.25,1)+' öre'],['Fast nätavgift',CONFIG.fixedPerMonth+' kr/mån']].map((r,i)=>`<div class="kv"${i===4?' style="font-weight:700"':''}><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+'<p class="foot">Avtalet Smart Start debiterar månadens snittspot – när på dygnet ni använder el påverkar inte elhandelsfakturan.</p>';
 }
-function monthBars(sel){const M=months().slice(-12);bars(sel,M.map(m=>({label:MONTHS[m.m],parts:[{v:m.fixed,col:'#4f5843'},{v:m.kr,col:'#f26b2e'}],tip:MONTHS[m.m]+' '+m.y+': '+fmt(m.kwh,0)+' kWh · '+fmt(m.kr+m.fixed,0)+' kr'})),{unit:'kr',nice:500})}
+function monthBars(sel){const M=months().slice(-24);bars(sel,M.map(m=>({label:MONTHS[m.m],parts:[{v:m.fixed,col:'#4f5843'},{v:Math.max(0,m.var),col:m.est?'#a8582c':'#f26b2e'}],tip:MONTHL[m.m]+' '+m.y+': '+fmt(m.kwh,0)+' kWh · '+fmt(m.total,0)+' kr ('+m.src+')'})),{unit:'kr',nice:500})}
 function renderMonth(){
-  const M=months().slice(-12);
-  bars('#mChart',M.map(m=>({label:MONTHS[m.m],parts:[{v:m.fixed,col:'#4f5843'},{v:m.kr,col:'#f26b2e'}],tip:MONTHS[m.m]+' '+m.y+': '+fmt(m.kwh,0)+' kWh · '+fmt(m.kr+m.fixed,0)+' kr'})),{unit:'kr',nice:500});
-  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>kWh</th><th>El</th><th>Fast</th><th>Totalt</th><th>Ute</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHS[m.m]} ${m.y}</td><td class="num">${fmt(m.kwh,0)}</td><td class="num">${fmt(m.kr,0)} kr</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${fmt(m.kr+m.fixed,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td></tr>`).join(''):'<tr><td colspan="6">Ingen historik ännu.</td></tr>')+'</tbody>';
+  const M=months().slice(-24);
+  monthBars('#mChart');
+  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast</th><th>Totalt</th><th>Ute</th><th>Inne</th><th style="text-align:left">Källa</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${fmt(m.var,0)} kr</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td><td style="text-align:left;color:var(--mute)">${esc(m.src)}</td></tr>`).join(''):'<tr><td colspan="9">Ingen historik ännu.</td></tr>')+'</tbody>';
   // kyla
   const s=$('#kChart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const D=st.days.filter(d=>d.temp_out!=null).map(d=>({x:+d.temp_out,y:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0),kr:+d.kr_el||0,day:d.day}));
@@ -660,8 +787,9 @@ async function archive(){if(arch||Date.now()-archBusy<6e4)return;archBusy=Date.n
 const MK=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const CMP={
-  kwh:{t:'Elförbrukning',u:'kWh',d:0,sum:true,sub:'Elementen och Homey, hela månaden.'},
-  kr:{t:'Kostnad',u:'kr',d:0,sum:true,sub:'El, nät, skatt och moms plus fast nätavgift 620 kr/mån.'},
+  kwh:{t:'Hela stugan',u:'kWh',d:0,sum:true,sub:'Elmätarens förbrukning från fakturorna. Pågående månad: bara elementen tills fakturan kommer.'},
+  elem:{t:'Elementen',u:'kWh',d:0,sum:true,sub:'De tre elementen enligt Shelly-pluggarna i Homey (sedan 9 november).'},
+  kr:{t:'Kostnad',u:'kr',d:0,sum:true,sub:'Elhandel + elnät inkl. fast avgift och moms. Fakturor där de finns, annars uppskattning.'},
   spot:{t:'Spotpris',u:'öre/kWh',d:0,sub:'SE4 Malmö, månadsmedel inkl moms. Det Borås Elhandel debiterar.'},
   total:{t:'Totalpris',u:'öre/kWh',d:0,sub:'Spot + påslag + Kraftringen + energiskatt, inkl moms. Äldre år räknat med dagens avgifter.'},
   ute:{t:'Ute, Höör',u:'°C',d:1,sub:'Medeltemperatur per månad (Open-Meteo).'},
@@ -671,7 +799,7 @@ function monthly(key){const out={},c=CONFIG.prices,dd={};
   st.days.forEach(d=>{const k=MK(d.day.getFullYear(),d.day.getMonth());(dd[k]=dd[k]||[]).push(d)});
   const ex={};(st.extra||[]).forEach(e=>{if(e.spot_ore==null)return;const k=MK(e.day.getFullYear(),e.day.getMonth());(ex[k]=ex[k]||[]).push(+e.spot_ore)});
   const rp={};st.pts.forEach(p=>{if(p.spot_ore==null)return;const k=MK(p.t.getFullYear(),p.t.getMonth());(rp[k]=rp[k]||[]).push(+p.spot_ore)});
-  if(key==='kwh'||key==='kr'){months().forEach(m=>out[MK(m.y,m.m)]=key==='kwh'?m.kwh:m.kr+m.fixed)}
+  if(key==='kwh'||key==='kr'||key==='elem'){months().forEach(m=>{if(key==='elem'&&!m.n)return;out[MK(m.y,m.m)]=key==='kwh'?m.kwh:key==='kr'?m.total:m.el})}
   else if(key==='inne'){Object.keys(dd).forEach(k=>{const v=avg(dd[k].map(d=>d.temp_in).filter(x=>x!=null).map(Number));if(v!=null)out[k]=v})}
   else if(key==='ute'){if(arch)Object.assign(out,arch);Object.keys(dd).forEach(k=>{if(out[k]==null){const v=avg(dd[k].map(d=>d.temp_out).filter(x=>x!=null).map(Number));if(v!=null)out[k]=v}})}
   else{Object.keys(SPOT).forEach(y=>SPOT[y].forEach((v,m)=>{if(v!=null)out[MK(+y,m)]=v}));
@@ -712,7 +840,7 @@ function renderCompare(){archive();
     MONTHS.map((n,m)=>`<tr><td>${MONTHL[m]}</td>${years.map(y=>`<td class="num">${f(val(y,m))}</td>`).join('')}${py?`<td class="num">${pct(val(ly,m),val(py,m))}</td>`:''}</tr>`).join('')+
     (C.sum?`<tr><td><b>Hela året</b></td>${years.map(y=>{const a=MONTHS.map((_,m)=>val(y,m)).filter(v=>v!=null);return`<td class="num"><b>${a.length?fmt(a.reduce((p,q)=>p+q,0),0):'–'}</b></td>`}).join('')}${py?'<td></td>':''}</tr>`:
       `<tr><td><b>Årsmedel</b></td>${years.map(y=>{const a=MONTHS.map((_,m)=>val(y,m)).filter(v=>v!=null);return`<td class="num"><b>${a.length?fmt(avg(a),C.d):'–'}</b></td>`}).join('')}${py?'<td></td>':''}</tr>`)+'</tbody>';
-  $('#cmpFoot').textContent=C.sum?'Förbrukning och kostnad mäts av Homey sedan december 2026 – tidigare år fylls på allteftersom. '+(st.src==='demodata'?'Demodata visas just nu.':''):cmpKey==='spot'||cmpKey==='total'?'Spotpris 2023–nov 2026 från Nord Pool (SE4). Därefter från Stugkolls egna mätningar.':cmpKey==='ute'?'Ute: Open-Meteo, väderdata för Hänninge/Höör tillbaka till 2023.':'Inne: mäts sedan december 2026.';
+  $('#cmpFoot').textContent=C.sum?'Fakturor finns från oktober 2026 (när avtalet började), elementen från 9 november 2026. Lägg in nya fakturor i CONFIG.invoices så fylls jämförelsen på år för år. '+(st.src==='demodata'?'Demodata visas just nu.':''):cmpKey==='spot'||cmpKey==='total'?'Spotpris 2023–nov 2026 från Nord Pool (SE4). Därefter från Stugkolls egna mätningar.':cmpKey==='ute'?'Ute: Open-Meteo, väderdata för Hänninge/Höör tillbaka till 2023.':'Inne: mäts sedan december 2026.';
 }
 function sunAlt(lat,lon,d=new Date()){const r=Math.PI/180,day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),dec=-23.44*Math.cos(r*360/365*(day+10)),h=d.getUTCHours()+d.getUTCMinutes()/60,ha=(h+lon/15-12)*15;
   return Math.asin(Math.sin(lat*r)*Math.sin(dec*r)+Math.cos(lat*r)*Math.cos(dec*r)*Math.cos(ha*r))/r}
@@ -732,20 +860,29 @@ function render(){common();periodsUI();
 
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
-  if(u&&k){try{st=await live(u.replace(/\/$/,''),k);$('#msg').textContent='Hämtat från databasen.'}catch(e){st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
+  if(u&&k){try{st=await live(u.replace(/\/$/,''),k);showLogin(false);$('#msg').textContent='Hämtat från databasen.'}
+    catch(e){if(e.message==='inloggning krävs'){showLogin(true);authUI();return}st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
   else st=demo();
-  render();
+  authUI();render();
 }
 
 // ---- händelser ----
 window.addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const rb=e.target.closest('[data-room]');if(rb){selRoom=+rb.dataset.room;render();return}
+  const ib=e.target.closest('.info');if(ib){const o=ib.classList.contains('open');$$('.info.open').forEach(x=>x.classList.remove('open'));if(!o)ib.classList.add('open');return}
+  $$('.info.open').forEach(x=>x.classList.remove('open'));
+  const kb=e.target.closest('[data-cmd]');if(kb){const[d,a]=kb.dataset.cmd.split(':');sendCmd(d,a);return}
   const cb=e.target.closest('[data-cmp]');if(cb){cmpKey=cb.dataset.cmp;set('cmp')(cmpKey);render();return}
   const pb=e.target.closest('[data-p]');if(pb){period=pb.dataset.p;set('period')(period);render();return}
   if(e.target.closest('#stage')&&!e.target.closest('.ovx,.tb,.hit')){location.hash='#rum';return}
 });
 document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selRoom=+rb.dataset.room;render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
+$('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Loggar in…';
+  try{await signIn($('#lE').value.trim(),$('#lP').value,$('#lR').checked);$('#lP').value='';$('#lErr').textContent='';showLogin(false);load()}catch(err){$('#lErr').textContent=err.message}});
+$('#logout').addEventListener('click',async()=>{const a=authGet();authClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.reload()});
+$('#loginBtn').addEventListener('click',()=>showLogin(true));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.info.open').forEach(x=>x.classList.remove('open'))}});
 $('#grpBtn').addEventListener('click',()=>{const b=$('#grpBtn'),o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);$('#grpSub').hidden=o});
 $('#upl').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
