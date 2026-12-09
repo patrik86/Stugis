@@ -58,7 +58,7 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
 <div class="app">
 <nav aria-label="Control room">
   <p class="brand">STUGKOLL</p>
-  <div class="sys mono">Homey systems<br><span data-name>Stugis</span> · Hänninge</div>
+  <div class="sys mono">Homey systems<br><span data-name>Stugis</span></div>
   <div class="navlbl mono">Control room</div>
   <a href="#oversikt" data-v="oversikt"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Översikt</a>
   <button type="button" class="grp" id="grpBtn" aria-expanded="true" aria-controls="grpSub"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Stugan<span class="chev" aria-hidden="true"></span></button>
@@ -79,7 +79,7 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
   <div class="status">Källa: <b id="src">demodata</b><br>Senaste värde <span id="upd" class="num">–</span><br><span id="who"></span> <button type="button" class="linkbtn" id="logout" hidden>Logga ut</button><button type="button" class="linkbtn" id="loginBtn" hidden>Logga in</button></div>
 </nav>
 <div id="login" hidden><form id="loginF" autocomplete="on">
-  <span class="mono" style="font-size:11px;color:var(--mute)">// Stugkoll / Hänninge</span><h2>Logga in.</h2>
+  <span class="mono" style="font-size:11px;color:var(--mute)">// Stugkoll</span><h2>Logga in.</h2>
   <label for="lE">E-post</label><input type="email" id="lE" autocomplete="username" required>
   <label for="lP">Lösenord</label><input type="password" id="lP" autocomplete="current-password" required>
   <label class="chk"><input type="checkbox" id="lR" checked> Håll mig inloggad på den här enheten</label>
@@ -269,7 +269,7 @@ h2{font:700 22px Rajdhani;margin:0}
 </style>
 <section data-view="oversikt">
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan i Hänninge.</p></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan.</p></div></div>
   <p class="warn" data-warn></p>
   <div class="hero">
     <div class="stage" id="stage"><div class="media"><div class="mz"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
@@ -286,7 +286,7 @@ h2{font:700 22px Rajdhani;margin:0}
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Ert hus</span><h3>Stugan / Rum.</h3><p>Tryck på ett rum för detaljer.</p></div><a class="back" href="#rum">Öppna planlösning →</a></div>
     <div class="planwrap"><div class="plan" id="plan2"></div><div class="side" id="roomSide2"></div></div></div>
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Klimat</span><h3>Inne / Ute.</h3><p>Senaste 24 timmarna. Streckat: 10 och 11 °C.</p></div><a class="back" href="#vardagsrum">Mer →</a></div>
-    <div class="leg"><span style="--c:var(--cool)">Vardagsrum</span><span style="--c:var(--sage)">Ute, Hänninge</span></div>
+    <div class="leg"><span style="--c:var(--cool)">Vardagsrum</span><span style="--c:var(--sage)">Ute vid stugan</span></div>
     <div class="fig"><svg id="ovClimate"></svg><div class="tip"></div></div></div>
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Kameror</span><h3>Kameror / Live.</h3><p>Strömmar visas medan sidan är öppen.</p></div><a class="back" href="#kameror">Mer →</a></div>
     <div id="camPanel2"></div></div>
@@ -310,7 +310,7 @@ h2{font:700 22px Rajdhani;margin:0}
   <div class="stats" id="vrStats"></div>
   <div class="panel"><div class="ph"><div><h2>Styr alla element</h2><p>Auto = automatiken (på under 10 °C, av över 11 °C). Under 7 °C slås elementen alltid på.</p></div></div><div id="ctlAll"></div></div>
   <div class="panel"><div class="ph"><div><h2>Inne och ute</h2><p>Streckat: gränserna 10 och 11 °C.</p></div></div>
-    <div class="leg"><span style="--c:var(--cool)">Vardagsrum</span><span style="--c:var(--sage)">Ute, Hänninge</span></div>
+    <div class="leg"><span style="--c:var(--cool)">Vardagsrum</span><span style="--c:var(--sage)">Ute vid stugan</span></div>
     <div class="fig" style="min-height:300px"><svg id="vrChart"></svg><div class="tip"></div></div></div>
 </section>
 
@@ -343,12 +343,12 @@ h2{font:700 22px Rajdhani;margin:0}
   <div class="panel"><div class="ph"><div><h2>Kostnad per månad</h2><p>Håll muspekaren över eller tryck på en färg för att se vad den är.</p></div></div><div class="leg"><span style="--c:#f26b2e">Elhandel (Borås): elen, påslag, moms</span><span style="--c:#d9b96a">Elnät rörligt (Kraftringen): överföring, energiskatt, moms</span><span style="--c:#6f7a5e">Fast nätavgift 620 kr/mån</span></div>
     <div class="fig" style="min-height:260px"><svg id="mChart"></svg><div class="tip"></div></div>
     <div style="overflow-x:auto"><table id="mTab"></table></div><p class="foot" id="mFoot"></p><div id="mWhy"></div></div>
-  <div class="panel"><div class="ph"><div><h2>Prognos</h2><p>Vad stugan beräknas förbruka och kosta, utifrån väderprognosen för Hänninge och era egna dagar.</p></div></div>
+  <div class="panel"><div class="ph"><div><h2>Prognos</h2><p>Vad stugan beräknas förbruka och kosta, utifrån väderprognosen vid stugan och era egna dagar.</p></div></div>
     <div class="stats" id="pStats"></div>
     <div style="overflow-x:auto"><table id="pTab"></table></div><p class="foot" id="pFoot"></p></div>
   <div class="panel"><div class="ph"><div><h2>Kyla och el</h2><p>Ju kallare det är ute, desto mer drar elementen. Så här mycket, räknat på era egna dagar:</p></div></div>
     <div class="stats" id="kTab"></div>
-    <div class="leg"><span style="--c:#f26b2e">Elementen, kWh per dygn</span><span style="--c:#8fb2b4">Ute i Hänninge, °C (dygnsmedel)</span></div>
+    <div class="leg"><span style="--c:#f26b2e">Elementen, kWh per dygn</span><span style="--c:#8fb2b4">Ute vid stugan, °C (dygnsmedel)</span></div>
     <div class="fig" style="min-height:280px"><svg id="kChart"></svg><div class="tip"></div></div>
     <p class="foot" id="kFoot"></p></div>
 </section>
@@ -528,7 +528,7 @@ const CONFIG={
   requireLogin:true,       // sidan öppnas med inloggning
   supabaseUrl:'https://kgroukygksouyuqculhv.supabase.co',
   supabaseKey:'sb_publishable_JzkQQ5hrkQTKl3lNvDprFQ_1m_5jxZE',
-  lat:55.933, lon:13.450,   // Hänninge 408 – väder och nattläge
+  lat:null, lon:null,   // platsen hämtas efter inloggning från den låsta lagringen (plats.json)
   fixedPerMonth:620,        // kr/mån inkl moms (Kraftringen 16 A)
   // fakturor: kWh från elmätaren, kr inkl moms. elhandel:null = inte kommen än (uppskattas från månadens spotpris)
   invoices:[
@@ -570,7 +570,14 @@ const ELS={
 const SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f2a"/><stop offset="1" stop-color="#3b4234"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46503a"/><stop offset="1" stop-color="#2c3326"/></linearGradient><linearGradient id="wl" x1="0" x2="1"><stop offset="0" stop-color="#a8402c"/><stop offset="1" stop-color="#7b2c1f"/></linearGradient><linearGradient id="wr" x1="0" x2="1"><stop offset="0" stop-color="#6e271b"/><stop offset="1" stop-color="#5a1f16"/></linearGradient><linearGradient id="rf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b4f4a"/><stop offset="1" stop-color="#2c2f2b"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".75"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient></defs><rect width="1000" height="560" fill="url(#sky)"/><path d="M0 300 L1000 260 L1000 560 L0 560Z" fill="url(#gr)"/><g fill="#2a3a26"><circle cx="70" cy="250" r="60"/><circle cx="140" cy="230" r="52"/><circle cx="930" cy="215" r="64"/><circle cx="860" cy="235" r="46"/><circle cx="60" cy="470" r="70"/><circle cx="960" cy="480" r="66"/></g><g fill="#34492e"><circle cx="105" cy="255" r="38"/><circle cx="900" cy="240" r="40"/></g><path d="M420 560 C470 470 520 420 560 400" stroke="#8b8a76" stroke-width="40" fill="none" opacity=".55" stroke-linecap="round"/><ellipse cx="500" cy="420" rx="300" ry="40" fill="#1d2219" opacity=".55"/><path d="M250 250 L560 200 L780 280 L780 410 L470 460 L250 390Z" fill="none"/><path d="M250 300 L470 345 L470 460 L250 405Z" fill="url(#wl)"/><path d="M470 345 L780 285 L780 395 L470 460Z" fill="url(#wr)"/><g stroke="#5a1f16" stroke-width="2" opacity=".6"><path d="M285 307v110M320 314v110M355 321v110M390 328v110M425 335v110"/><path d="M520 335v114M570 326v114M620 316v114M670 306v114M720 297v114M760 289v114"/></g><path d="M235 302 L360 205 L490 350 L470 352Z" fill="#3a3d38"/><path d="M360 205 L650 152 L795 288 L490 350Z" fill="url(#rf)"/><path d="M360 205 L650 152" stroke="#ecebe2" stroke-width="6"/><path d="M235 302 L360 205 M490 350 L795 288 M650 152 L795 288" stroke="#ecebe2" stroke-width="4"/><rect x="600" y="168" width="26" height="46" fill="#2c2f2b"/><rect x="600" y="164" width="26" height="8" fill="#ecebe2"/><g><path d="M300 345 L350 355 L350 395 L300 385Z" fill="#ffd99a" stroke="#ecebe2" stroke-width="5"/><path d="M395 362 L440 371 L440 412 L395 403Z" fill="#c9b07a" stroke="#ecebe2" stroke-width="5"/><circle cx="560" cy="360" r="70" fill="url(#glow)"/><path d="M530 345 L590 334 L590 380 L530 391Z" fill="#ffd99a" stroke="#ecebe2" stroke-width="5"/><path d="M630 326 L690 315 L690 361 L630 372Z" fill="#ffd99a" stroke="#ecebe2" stroke-width="5"/><path d="M720 308 L760 300 L760 345 L720 353Z" fill="#c9b07a" stroke="#ecebe2" stroke-width="5"/><path d="M490 360 L515 356 L515 452 L490 456Z" fill="#ecebe2"/></g><path d="M470 460 L540 480 L850 420 L780 395Z" fill="#8c7356"/><g stroke="#6d593f" stroke-width="2"><path d="M520 474 L820 415M500 468 L800 409"/></g><g><path d="M120 330 L200 300 L260 320 L180 352Z" fill="#4b4f4a"/><path d="M120 330 L180 352 L180 400 L120 380Z" fill="#7b2c1f"/><path d="M180 352 L260 320 L260 368 L180 400Z" fill="#5a1f16"/></g><circle cx="880" cy="70" r="24" fill="#ecebe2" opacity=".85"/></svg>`;
 const SVGURL='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(SVG);
 const scene=()=>CONFIG.scenes[get('vy')]||CONFIG.scenes.dron;
-function setPic(){const n=$('#picN'),sc=scene(),own=get('pic');n.classList.remove('no');n.dataset.ok='';n.onerror=()=>n.classList.add('no');n.onload=()=>{n.dataset.ok='1';applyNight()};if(sc.night&&!own)n.src=sc.night;else n.classList.add('no');const img=$('#pic');img.onerror=()=>{img.onerror=null;img.src=SVGURL};img.src=own||sc.day||SVGURL;if(view==='oversikt')render()}
+// Bilderna på stugan och platsen ligger i Supabase Storage (bucket "stugan", ej publik) och hämtas bara efter inloggning.
+const PRIV={};let privDone=false;
+async function loadPrivate(u,k){if(privDone)return;const tok=await authToken(u,k);if(!tok)return;const H={apikey:k,Authorization:'Bearer '+tok};
+  const g=async n=>{const r=await fetch(`${u}/storage/v1/object/authenticated/stugan/${n}`,{headers:H});if(!r.ok)throw new Error(r.status);return r};
+  try{const c=await(await g('plats.json')).json();if(c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon}}catch(e){}
+  await Promise.all(['stugan-dag.svg','stugan-natt.svg','stugan-foto.jpg','stugan-foto-natt.jpg'].map(async n=>{try{const b=await(await g(n)).arrayBuffer();PRIV[n]=URL.createObjectURL(new Blob([b],{type:n.endsWith('.svg')?'image/svg+xml':'image/jpeg'}))}catch(e){}}));
+  privDone=true;setPic()}
+function setPic(){const n=$('#picN'),sc=scene(),own=get('pic'),day=PRIV[sc.day],night=PRIV[sc.night];n.classList.remove('no');n.dataset.ok='';n.onerror=()=>n.classList.add('no');n.onload=()=>{n.dataset.ok='1';applyNight()};if(night&&!own)n.src=night;else n.classList.add('no');const img=$('#pic');img.onerror=()=>{img.onerror=null;img.src=SVGURL};img.src=own||day||SVGURL;if(view==='oversikt')render()}
 
 // ---- data ----
 function demo(){
@@ -751,7 +758,7 @@ function common(){applyName();
 const WX={0:'Klart',1:'Mest klart',2:'Halvklart',3:'Mulet',45:'Dimma',48:'Rimfrost',51:'Duggregn',53:'Duggregn',55:'Duggregn',56:'Underkylt duggregn',57:'Underkylt duggregn',61:'Lätt regn',63:'Regn',65:'Kraftigt regn',66:'Underkylt regn',67:'Underkylt regn',71:'Lätt snö',73:'Snö',75:'Kraftig snö',77:'Snökorn',80:'Regnskurar',81:'Regnskurar',82:'Kraftiga skurar',85:'Snöbyar',86:'Snöbyar',95:'Åska',96:'Åska med hagel',99:'Åska med hagel'};
 let wx=null,wxAt=0;
 async function weather(){if(Date.now()-wxAt<10*6e4)return;wxAt=Date.now();
-  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=2`);
+  if(CONFIG.lat==null)return;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=2`);
     if(r.ok){wx=await r.json();if(view==='oversikt')renderOverview()}}catch(e){}}
 function fcast(){const h=wx&&wx.hourly;if(!h||!h.time)return'';const now=Date.now(),out=[];
   for(let i=0;i<h.time.length&&out.length<4;i++){const t=new Date(h.time[i]);if(+t<now)continue;if(out.length&&t.getHours()%3)continue;out.push(i)}
@@ -776,9 +783,9 @@ function renderOverview(){
   renderFlow(kwNow,stS&&!mFresh);
   $('#pins').innerHTML=(get('pic')?[]:scene().hits).map(q=>`<a class="hit" href="${q.href}" aria-label="${esc(q.name)}" title="${esc(q.name)}" style="left:${q.r[0]}%;top:${q.r[1]}%;width:${q.r[2]}%;height:${q.r[3]}%"></a>`).join('');
   // väder
-  const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat,CONFIG.lon)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
+  const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat??56,CONFIG.lon??13.5)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
-  $('#ovW').innerHTML=`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Hänninge · känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
+  $('#ovW').innerHTML=`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
     [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',c?fmt(c.relative_humidity_2m,0)+' %':'–'],['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
   // pris
   const pr=hourlyPrice();$('#ovPnow').innerHTML=fmt((p.total_ore||0)/100,2)+'<small>kr/kWh nu</small>';
@@ -793,7 +800,7 @@ function renderOverview(){
    $('#ovC').innerHTML=`<div class="cc"><span class="mono">Idag / hittills</span><div class="lb">Kostnad</div><span class="bg num" style="color:var(--acc)">${eD}${fmt(krD,2)}<small>kr</small></span>`+
      `<div class="su">${eD}${fmt(kwhD,1)} kWh förbrukat</div>`+parts.map((r,i)=>ro(r[0],eD+fmt(r[1],2)+' kr',i?' det':' sum det')).join('')+`</div>`+
      (F?`<div class="cc"><span class="mono">${esc(Mn)} / hittills</span><div class="lb">Kostnad ${tipI('Hela stugan från den 1:a till nu, fast avgift inräknad. '+(F.mtd.meas?'Uppmätt av elmätaren.':'Beräknat: elementen där Shelly-pluggarna rapporterat, annars från temperaturen, plus stugans övriga förbrukning.'))}</div><span class="bg num">${E}${fmt(F.mtd.kr,0)}<small>kr</small></span><div class="su">${E}${fmt(F.mtd.kwh,0)} kWh</div>`+
-       ro('Hela '+esc(mn)+' '+tipI('Hittills + resten av månaden enligt väderprognosen för Hänninge ('+fmt(F.month.kwh,0)+' kWh). Fast avgift 620 kr ingår.'),'≈ '+fmt(F.month.kr,0)+' kr')+ro('Snittpris '+tipI('Allt rörligt inräknat: spot, påslag, överföring, energiskatt och moms. Borås tar betalt efter månadens snitt.'),fmt(F.pr,2)+' kr/kWh',' det')+ro('Idag, hela dygnet','≈ '+fmt(F.today.full,0)+' kWh',' det')+`</div>`
+       ro('Hela '+esc(mn)+' '+tipI('Hittills + resten av månaden enligt väderprognosen vid stugan ('+fmt(F.month.kwh,0)+' kWh). Fast avgift 620 kr ingår.'),'≈ '+fmt(F.month.kr,0)+' kr')+ro('Snittpris '+tipI('Allt rörligt inräknat: spot, påslag, överföring, energiskatt och moms. Borås tar betalt efter månadens snitt.'),fmt(F.pr,2)+' kr/kWh',' det')+ro('Idag, hela dygnet','≈ '+fmt(F.today.full,0)+' kWh',' det')+`</div>`
       :`<div class="cc"><span class="mono">${esc(Mn)} / hittills</span><div class="su" style="margin-top:8px">Behöver minst fem dygn med värden för att räkna månaden.</div>${ro('Elementen idag',fmt(el.kwh,2)+' kWh')}</div>`)+
      `<div class="ft"><span class="mono">Värme nu ${fmt(hw,0)} W · ${F&&F.today.meas?'uppmätt':'beräknat'}</span><a class="mono" href="#manad">Historik ↗</a></div>`}
   renderRooms('#plan2','#roomSide2');renderCams('#camPanel2');
@@ -803,7 +810,7 @@ function renderOverview(){
 }
 // elslingan: kabeln ligger dold i marken; långa ljuspulser går från matningen via elcentralen i vecket på Barnens stuga till huvudstugan
 let flowKey='',flowAnims=[];
-function renderFlow(kwNow,idle){const f=scene().flow,w=$('#flw');if(!w)return;const show=!!f&&!get('pic');w.hidden=!show;if(!show)return;
+function renderFlow(kwNow,idle){const f=scene().flow,w=$('#flw');if(!w)return;const show=!!f&&!get('pic')&&!!PRIV[scene().day];w.hidden=!show;if(!show)return;
   const speed=Math.max(110,Math.min(300,120+60*(kwNow||0))),key=get('vy')+'|'+Math.round(speed/20)+'|'+!!idle;
   w.classList.toggle('idle',!!idle);
   if(key===flowKey)return;flowKey=key;flowAnims.forEach(a=>a.cancel());flowAnims=[];
@@ -822,7 +829,7 @@ function renderFlow(kwNow,idle){const f=scene().flow,w=$('#flw');if(!w)return;co
       flowAnims.push(el.animate(k,{duration:period,iterations:Infinity,delay:-n*period/2}))})})}
 let selRoom=null;
 function roomInfo(r,p){
-  if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute, Hänninge',fmt(p.temp_out,1)+' °C'],['Elementen',p.temp_in<10?'På (under 10 °C)':p.temp_in>11?'Av (över 11 °C)':'Oförändrat']],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
+  if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen',p.temp_in<10?'På (under 10 °C)':p.temp_in>11?'Av (över 11 °C)':'Oförändrat']],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
   const E=Object.values(ELS).find(e=>e.k===r.key);if(!E)return{val:'—',sub:'Ingen enhet',rows:[],none:true};
   const w=p[r.key+'_w']||0,en=energy([r.key],'today');
   return{val:fmt(w,0)+' W',sub:'Element',heat:w>5,rows:[['Effekt nu',fmt(w,0)+' W'],['Idag',fmt(en.kwh,2)+' kWh'],['Kostnad idag',fmt(en.kr,2)+' kr'],['Mätare',fmt(p[r.key+'_kwh'],1)+' kWh']],href:'#'+Object.keys(ELS).find(k=>ELS[k]===E),stale:isStale(E.dev)};
@@ -868,7 +875,7 @@ function renderDevices(){
     ['Homey Pro','Egen förbrukning',fmt(p.homey_w,0)+' W',false],
     ['SE4 – Malmö','Spotpris (Happy Spot Price)',fmt(p.spot_ore,1)+' öre/kWh',false],
     ['Elpris totalt','Homey-variabel',fmt((p.total_ore||0)/100,2)+' kr/kWh',false],
-    ['Ute, Hänninge','Open-Meteo',fmt(p.temp_out,1)+' °C',false]];
+    ['Ute vid stugan','Open-Meteo',fmt(p.temp_out,1)+' °C',false]];
   $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
   $('#devFoot').textContent='Senaste mätpunkt '+p.t.toLocaleString('sv-SE')+'. Homey skickar var 5:e minut via flödet "Stugkoll insamling".';
 }
@@ -884,7 +891,7 @@ function renderRoom(){
   const p=lastP(),P=ptsIn(period),ins=P.map(x=>x.temp_in).filter(v=>v!=null);
   const state=p.temp_in<10?'PÅ':p.temp_in>11?'AV':'HÅLLER';
   const lo=ins.length?Math.min(...ins):null,av=ins.length?ins.reduce((a,b)=>a+b,0)/ins.length:null;
-  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu · Hänninge',fmt(p.temp_out,1),'°C','Open-Meteo',false,'Väderdata för Hänninge från Open-Meteo, hämtas av Homey var 5:e minut.')+stat('Automatiken säger',state,'',p.temp_in<10?'Under 10 °C – på':p.temp_in>11?'Över 11 °C – av':'Mellan 10 och 11 °C',state==='PÅ','Under 10 °C slås elementen på, över 11 °C slås de av. Mellan 10 och 11 behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
+  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu',fmt(p.temp_out,1),'°C','Open-Meteo',false,'Väderdata för stugan från Open-Meteo, hämtas av Homey var 5:e minut.')+stat('Automatiken säger',state,'',p.temp_in<10?'Under 10 °C – på':p.temp_in>11?'Över 11 °C – av':'Mellan 10 och 11 °C',state==='PÅ','Under 10 °C slås elementen på, över 11 °C slås de av. Mellan 10 och 11 behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
   $('#ctlAll').innerHTML=ctlHTML('alla');
   line('#vrChart',P,[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11],...axis()});
 }
@@ -938,7 +945,7 @@ function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s
 }
 let fc=null,fcAt=0;
 async function forecastWx(){if(Date.now()-fcAt<30*6e4)return;fcAt=Date.now();
-  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&daily=temperature_2m_mean,weather_code&timezone=Europe%2FStockholm&forecast_days=16&past_days=1`);if(r.ok){fc=await r.json();if(view==='manad'||view==='oversikt')render()}}catch(e){}}
+  if(CONFIG.lat==null)return;try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&daily=temperature_2m_mean,weather_code&timezone=Europe%2FStockholm&forecast_days=16&past_days=1`);if(r.ok){fc=await r.json();if(view==='manad'||view==='oversikt')render()}}catch(e){}}
 function model(){ // elementens kWh/dygn mot utetemp + övrig förbrukning (från elmätaren)
   const V=st.days.filter(d=>d.temp_out!=null&&((+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0))>.5).map(d=>({t:+d.temp_out,k:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0)}));
   if(V.length<5)return null;const n=V.length,mx=V.reduce((a,d)=>a+d.t,0)/n,my=V.reduce((a,d)=>a+d.k,0)/n,sxy=V.reduce((a,d)=>a+(d.t-mx)*(d.k-my),0),sxx=V.reduce((a,d)=>a+(d.t-mx)**2,0),k=sxx?sxy/sxx:0,m0=my-k*mx;
@@ -1020,7 +1027,7 @@ const SPOT={2023:[104.4,102.9,91.9,74.0,73.7,103.4,41.8,49.5,51.3,35.9,84.8,80.3
 let arch=null,archBusy=0;
 async function archive(){if(arch||Date.now()-archBusy<6e4)return;archBusy=Date.now();
   try{const c=JSON.parse(get('arch')||'null');if(c&&Date.now()-c.at<12*36e5){arch=c.m;return}}catch(e){}
-  try{const y=new Date(Date.now()-864e5).toISOString().slice(0,10),r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&start_date=2023-01-01&end_date=${y}&daily=temperature_2m_mean&timezone=Europe%2FStockholm`);
+  if(CONFIG.lat==null)return;try{const y=new Date(Date.now()-864e5).toISOString().slice(0,10),r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&start_date=2023-01-01&end_date=${y}&daily=temperature_2m_mean&timezone=Europe%2FStockholm`);
     if(!r.ok)return;const j=await r.json(),g={};j.daily.time.forEach((d,i)=>{const v=j.daily.temperature_2m_mean[i];if(v==null)return;const k=d.slice(0,7);(g[k]=g[k]||[]).push(v)});
     arch={};Object.keys(g).forEach(k=>arch[k]=g[k].reduce((a,b)=>a+b,0)/g[k].length);set('arch')(JSON.stringify({at:Date.now(),m:arch}));if(view==='jamfor')render()}catch(e){}}
 const MK=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
@@ -1031,7 +1038,7 @@ const CMP={
   kr:{t:'Kostnad',u:'kr',d:0,sum:true,sub:'Elhandel + elnät inkl. fast avgift och moms. Fakturor där de finns, annars uppskattning.'},
   spot:{t:'Spotpris',u:'öre/kWh',d:0,sub:'SE4 Malmö, månadsmedel inkl moms. Det Borås Elhandel debiterar.'},
   total:{t:'Totalpris',u:'öre/kWh',d:0,sub:'Spot + påslag + Kraftringen + energiskatt, inkl moms. Äldre år räknat med dagens avgifter.'},
-  ute:{t:'Ute, Hänninge',u:'°C',d:1,sub:'Medeltemperatur per månad (Open-Meteo).'},
+  ute:{t:'Ute vid stugan',u:'°C',d:1,sub:'Medeltemperatur per månad (Open-Meteo).'},
   inne:{t:'Inne, vardagsrum',u:'°C',d:1,sub:'Medeltemperatur per månad från Hue-sensorn.'}};
 let cmpKey=get('cmp')||'kwh';
 function monthly(key){const out={},c=CONFIG.prices,dd={};
@@ -1084,11 +1091,11 @@ function renderCompare(){archive();
     MONTHS.map((n,m)=>`<tr><td>${MONTHL[m]}</td>${years.map(y=>`<td class="num">${f(val(y,m))}</td>`).join('')}${py?`<td class="num">${pct(val(ly,m),val(py,m))}</td>`:''}</tr>`).join('')+
     (C.sum?`<tr><td><b>Hela året</b></td>${years.map(y=>{const a=MONTHS.map((_,m)=>val(y,m)).filter(v=>v!=null);return`<td class="num"><b>${a.length?fmt(a.reduce((p,q)=>p+q,0),0):'–'}</b></td>`}).join('')}${py?'<td></td>':''}</tr>`:
       `<tr><td><b>Årsmedel</b></td>${years.map(y=>{const a=MONTHS.map((_,m)=>val(y,m)).filter(v=>v!=null);return`<td class="num"><b>${a.length?fmt(avg(a),C.d):'–'}</b></td>`}).join('')}${py?'<td></td>':''}</tr>`)+'</tbody>';
-  $('#cmpFoot').textContent=C.sum?'Hela stugan finns från oktober 2026 (när avtalet började), elementen från 9 november 2026. Jämförelsen fylls på månad för månad. '+(st.src==='demodata'?'Demodata visas just nu.':''):cmpKey==='spot'||cmpKey==='total'?'Spotpris 2023–nov 2026 från Nord Pool (SE4). Därefter från Stugkolls egna mätningar.':cmpKey==='ute'?'Ute: Open-Meteo, väderdata för Hänninge tillbaka till 2023.':'Inne: mäts sedan december 2026.';
+  $('#cmpFoot').textContent=C.sum?'Hela stugan finns från oktober 2026 (när avtalet började), elementen från 9 november 2026. Jämförelsen fylls på månad för månad. '+(st.src==='demodata'?'Demodata visas just nu.':''):cmpKey==='spot'||cmpKey==='total'?'Spotpris 2023–nov 2026 från Nord Pool (SE4). Därefter från Stugkolls egna mätningar.':cmpKey==='ute'?'Ute: Open-Meteo, väderdata för stugan tillbaka till 2023.':'Inne: mäts sedan december 2026.';
 }
 function sunAlt(lat,lon,d=new Date()){const r=Math.PI/180,day=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),dec=-23.44*Math.cos(r*360/365*(day+10)),h=d.getUTCHours()+d.getUTCMinutes()/60,ha=(h+lon/15-12)*15;
   return Math.asin(Math.sin(lat*r)*Math.sin(dec*r)+Math.cos(lat*r)*Math.cos(dec*r)*Math.cos(ha*r))/r}
-function applyNight(){const a=sunAlt(CONFIG.lat,CONFIG.lon),nk=$('#picN').dataset.ok==='1';$('#picN').style.opacity=nk?(a<-6?1:a<0?.6:0):0;$('#night').style.opacity=nk?0:a<-6?1:a<0?.6:0;$('#sun').textContent=a<0?'Mörkt i Hänninge':'Ljust i Hänninge'}
+function applyNight(){const a=sunAlt(CONFIG.lat??56,CONFIG.lon??13.5),nk=$('#picN').dataset.ok==='1';$('#picN').style.opacity=nk?(a<-6?1:a<0?.6:0):0;$('#night').style.opacity=nk?0:a<-6?1:a<0?.6:0;$('#sun').textContent=a<0?'Mörkt vid stugan':'Ljust vid stugan'}
 
 // ---- router ----
 function route(){
@@ -1105,7 +1112,7 @@ function render(){common();periodsUI();
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
   if(u&&k&&CONFIG.requireLogin&&!authGet()){if(location.hash&&location.hash!=='#oversikt'){history.replaceState(null,'',location.pathname+'#oversikt');route()}showLogin(true);authUI();return}
-  if(u&&k){try{st=await live(u.replace(/\/$/,''),k);showLogin(false);$('#msg').textContent='Hämtat från databasen.'}
+  if(u&&k){try{st=await live(u.replace(/\/$/,''),k);showLogin(false);await loadPrivate(u.replace(/\/$/,''),k);$('#msg').textContent='Hämtat från databasen.'}
     catch(e){if(e.message==='inloggning krävs'){showLogin(true);authUI();return}st=demo();$('#msg').textContent='Kunde inte hämta ('+e.message+'). Visar demodata.'}}
   else st=demo();
   authUI();render();
