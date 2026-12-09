@@ -84,7 +84,15 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
   <label class="chk"><input type="checkbox" id="lR" checked> Håll mig inloggad på den här enheten</label>
   <button class="btn" type="submit" style="width:100%">Logga in</button>
   <p class="err" id="lErr" role="alert"></p>
+  <p style="margin:4px 0 10px"><button type="button" class="linkbtn" id="forgot">Glömt lösenordet?</button></p>
   <p class="note" style="font-size:13px;color:var(--mute)">Utan bocken loggas du ut när du stänger sidan eller appen.</p>
+</form></div>
+<div id="newpw" class="ovl" hidden><form id="newpwF">
+  <span class="mono" style="font-size:11px;color:var(--mute)">// Stugkoll / Konto</span><h2>Välj lösenord.</h2>
+  <label for="np1">Nytt lösenord (minst 8 tecken)</label><input type="password" id="np1" autocomplete="new-password" minlength="8" required>
+  <label for="np2">Samma lösenord igen</label><input type="password" id="np2" autocomplete="new-password" minlength="8" required>
+  <button class="btn" type="submit" style="width:100%;margin-top:16px">Spara lösenord</button>
+  <p class="err" id="npErr" role="alert"></p>
 </form></div>
 <main>
 <p class="tag mono" data-demo style="display:block;margin:0 0 16px;text-align:center">Demodata – påhittade värden. Lägg in nyckeln under Inställningar för riktiga siffror</p>
@@ -124,7 +132,13 @@ h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;lette
 .ctl .seg button:focus-visible{outline:2px solid var(--gold)}
 .ctl .st{font-size:14px;color:var(--mute)}
 #login{position:fixed;inset:0;z-index:100;background:#0b0c0a;display:flex;align-items:center;justify-content:center;padding:20px}
-#login[hidden]{display:none}
+#login[hidden],#newpw[hidden]{display:none}
+#newpw{position:fixed;inset:0;z-index:101;background:#0b0c0a;display:flex;align-items:center;justify-content:center;padding:20px}
+#newpw form{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);padding:26px}
+#newpw h2{font:900 26px Orbitron;margin:6px 0 16px;text-transform:uppercase}
+#newpw label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+#newpw input{width:100%;box-sizing:border-box;font:500 17px Rajdhani;padding:11px 12px;background:#11130f;color:var(--ink);border:1px solid #4a5143}
+#newpw .err{color:#f0a37b;min-height:20px;font-size:15px;margin:8px 0 0}
 #login form{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);padding:26px}
 #login h2{font:900 26px Orbitron;margin:6px 0 16px;text-transform:uppercase}
 #login label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
@@ -373,6 +387,11 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
     </form>
     <p class="note">Uppgifterna sparas bara i den här webbläsaren. Homey skickar mätvärden var 5:e minut via flödet "Stugkoll insamling".</p>
   </div></details>
+  <details open><summary>Ditt konto</summary><div class="in fl">
+    <p class="note" id="acct">Inte inloggad.</p>
+    <div class="row"><button class="btn g" type="button" id="chpw">Byt lösenord</button><button class="btn g" type="button" id="logout2">Logga ut</button></div>
+    <p class="note">Ny person: skapa ett konto i Supabase (Authentication → Users → Add user → Create new user) med ett tillfälligt lösenord och bocka i Auto Confirm User. Personen loggar in och byter lösenord här.</p>
+  </div></details>
   <details><summary>Inloggning och styrning</summary><div class="in">
     <p class="note">Så låser du sidan och slår på knapparna för elementen. Görs en gång i Supabase:</p>
     <ol class="note" style="line-height:1.6;padding-left:20px">
@@ -603,7 +622,7 @@ async function authToken(u,k){const a=authGet();if(!a)return null;if(a.expires_a
 async function signIn(email,password,rem){const r=await fetch(`${sbU()}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:sbK(),'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_code==='invalid_credentials'||r.status===400?'Fel e-post eller lösenord.':(j.msg||j.error_description||'Kunde inte logga in ('+r.status+').'));authSave(sess(j,rem),rem)}
 function showLogin(on){$('#login').hidden=!on;if(on)setTimeout(()=>$('#lE').focus(),50)}
-function authUI(){const a=authGet();$('#who').textContent=a?(a.email||'Inloggad'):'';$('#logout').hidden=!a;$('#loginBtn').hidden=!!a}
+function authUI(){const a=authGet();const ac=$('#acct');if(ac&&!/bytt/.test(ac.textContent))ac.textContent=a?'Inloggad som '+(a.email||'okänd')+(a.rem?' · håller dig inloggad på den här enheten':' · loggas ut när sidan stängs')+'.':'Inte inloggad.';$('#who').textContent=a?(a.email||'Inloggad'):'';$('#logout').hidden=!a;$('#loginBtn').hidden=!!a}
 
 // ---- styra element ----
 const ELS_K={kok:'Kök',matrum:'Matplats',barn:'Barnens rum'};
@@ -874,7 +893,7 @@ async function load(){
 }
 
 // ---- händelser ----
-window.addEventListener('hashchange',route);
+window.addEventListener('hashchange',()=>{if(authFromLink()){route();load();return}route()});
 document.addEventListener('click',e=>{
   const rb=e.target.closest('[data-room]');if(rb){selRoom=+rb.dataset.room;render();return}
   const ib=e.target.closest('.info');if(ib){const o=ib.classList.contains('open');$$('.info.open').forEach(x=>x.classList.remove('open'));if(!o)ib.classList.add('open');return}
@@ -889,6 +908,21 @@ $('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').t
   try{await signIn($('#lE').value.trim(),$('#lP').value,$('#lR').checked);$('#lP').value='';$('#lErr').textContent='';showLogin(false);load()}catch(err){$('#lErr').textContent=err.message}});
 $('#logout').addEventListener('click',async()=>{const a=authGet();authClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.reload()});
 $('#loginBtn').addEventListener('click',()=>showLogin(true));
+const HOME=location.origin+location.pathname;
+$('#forgot').addEventListener('click',async()=>{const em=$('#lE').value.trim();if(!em){$('#lErr').textContent='Skriv din e-post först, tryck sedan på Glömt lösenordet.';$('#lE').focus();return}
+  $('#lErr').textContent='Skickar…';
+  try{const r=await fetch(`${sbU()}/auth/v1/recover?redirect_to=${encodeURIComponent(HOME)}`,{method:'POST',headers:{apikey:sbK(),'Content-Type':'application/json'},body:JSON.stringify({email:em})});
+    $('#lErr').textContent=r.ok?'Om e-posten finns skickas en länk för att välja nytt lösenord. Kolla även skräpposten.':'Kunde inte skicka ('+r.status+'). Försök igen om en stund.'}catch(e){$('#lErr').textContent='Kunde inte skicka.'}});
+function newPw(on){$('#newpw').hidden=!on;if(on){showLogin(false);setTimeout(()=>$('#np1').focus(),50)}}
+$('#newpwF').addEventListener('submit',async e=>{e.preventDefault();const a=$('#np1').value,b=$('#np2').value;
+  if(a!==b){$('#npErr').textContent='Lösenorden är inte lika.';return}
+  const tok=await authToken(sbU(),sbK());if(!tok){$('#npErr').textContent='Länken har gått ut. Logga in eller begär en ny.';return}
+  const r=await fetch(`${sbU()}/auth/v1/user`,{method:'PUT',headers:{apikey:sbK(),Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({password:a})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){$('#npErr').textContent=j.msg||j.error_description||('Kunde inte spara ('+r.status+').');return}
+  $('#np1').value=$('#np2').value='';newPw(false);$('#acct').textContent='Lösenordet är bytt.';load()});
+$('#chpw').addEventListener('click',()=>{if(!authGet()){showLogin(true);return}newPw(true)});
+$('#logout2').addEventListener('click',()=>$('#logout').click());
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.info.open').forEach(x=>x.classList.remove('open'))}});
 $('#grpBtn').addEventListener('click',()=>{const b=$('#grpBtn'),o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);$('#grpSub').hidden=o});
 $('#upl').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
@@ -902,6 +936,12 @@ $('#demo').addEventListener('click',()=>{set('sb_demo')('1');$('#msg').textConte
 $$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#'+b.dataset.copy).textContent);b.textContent='Kopierat!'}catch(e){b.textContent='Markera och kopiera'}setTimeout(()=>b.textContent='Kopiera',2000)}));
 const ro=new ResizeObserver(()=>render());ro.observe(document.querySelector('main'));
 
+function authFromLink(){const h=location.hash.slice(1);if(!/access_token=|error_code=/.test(h))return false;
+  const q=new URLSearchParams(h);history.replaceState(null,'',location.pathname+'#oversikt');
+  if(q.get('error_code')){setTimeout(()=>{showLogin(true);$('#lErr').textContent=q.get('error_code')==='otp_expired'?'Länken har gått ut. Tryck på Glömt lösenordet för en ny.':'Länken fungerade inte ('+q.get('error_description')+').'},0);return}
+  authSave({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_at:+q.get('expires_at')||Math.floor(Date.now()/1000)+(+q.get('expires_in')||3600),email:'',rem:true},true);
+  if(/recovery|invite|signup/.test(q.get('type')||''))setTimeout(()=>newPw(true),0);return true}
+authFromLink();
 setPic();route();load();setInterval(load,3e5);
 }
 </script>
