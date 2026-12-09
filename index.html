@@ -92,6 +92,8 @@ h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;lette
 .periods button{font:700 16px Rajdhani;background:none;color:var(--mute);border:0;min-height:42px;padding:0 18px;cursor:pointer}
 .periods button.on{background:var(--olive);color:var(--ink);box-shadow:inset 0 -2px var(--acc)}
 .periods button:focus-visible{outline:2px solid var(--gold)}
+.pnote{flex-basis:100%;text-align:right;margin:0;font-size:11px;color:var(--gold)}
+.pnote:empty{display:none}
 .warn{display:none;margin:0 0 16px;padding:11px 14px;border:1px solid #8d6a43;background:#3a2f1e;color:#f0cf9b}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--panel);border:1px solid var(--line);padding:16px 18px 14px;position:relative}
@@ -122,21 +124,12 @@ h2{font:700 22px Rajdhani;margin:0}
 .stage img{width:100%;height:auto;display:block}
 .stage.edit{cursor:crosshair;outline:2px dashed var(--gold);outline-offset:-2px}
 .night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,18,.55),rgba(6,8,18,.3));pointer-events:none;opacity:0;transition:opacity 2s}
-.oc{position:absolute;line-height:1.2;background:rgba(30,33,28,.9);border:1px solid #59604f;padding:8px 11px 9px;min-width:118px;color:var(--ink);font:inherit;line-height:1.25;text-align:left;cursor:pointer;transform:translate(-50%,-50%);backdrop-filter:blur(2px)}
-.oc:hover,.oc:focus-visible{border-color:var(--acc);outline:none}
-.oc .mono{font-size:10px;color:var(--acc);display:block}
-.oc b{display:block;font:700 22px Orbitron;margin-top:3px}.oc b small{font:600 13px Rajdhani;color:var(--mute);margin-left:4px}
-.oc em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
-.oc.stale{opacity:.7}.oc.stale .mono{color:var(--mute)}
-.oc.warmon{box-shadow:0 0 calc(var(--g,0)*26px) rgba(242,107,46,calc(var(--g,0)*.55))}
-.oc.sel{outline:2px solid var(--gold)}
 .stagefoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;line-height:1.4}
 .stagefoot p{margin:0;font-size:12px;color:var(--mute)}
 .btn{font:700 16px Rajdhani;background:var(--acc);color:#1a1c19;border:0;min-height:44px;padding:0 16px;cursor:pointer}
 .btn.g{background:var(--olive);color:var(--ink);border:1px solid #5f6853}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.ocgrid{display:none}
-@media(max-width:760px){.stage .oc{display:none}.ocgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ocgrid .oc{position:static;transform:none;width:100%}}
+
 </style>
 <style>
 .ovx{position:absolute;background:rgba(18,20,17,.9);border:1px solid #4a5143;padding:12px 14px;line-height:1.3;backdrop-filter:blur(2px)}
@@ -144,6 +137,16 @@ h2{font:700 22px Rajdhani;margin:0}
 .ovx .bg{font:700 26px Orbitron;display:block;margin:4px 0 2px}.ovx .bg small{font:600 14px Rajdhani;color:var(--mute);margin-left:5px}
 .ovx .kv{padding:4px 0;font-size:13px;border-color:#2d3129}
 #ovW{right:1.6%;top:2.5%;width:min(250px,27%)}
+.tops{position:absolute;left:31%;right:31%;top:2.5%;display:grid;grid-template-columns:1fr 1fr;gap:6px;line-height:1.25}
+.tb{background:rgba(18,20,17,.9);border:1px solid #4a5143;padding:9px 12px;color:var(--ink);font:inherit;line-height:1.25;text-align:left;cursor:pointer;text-decoration:none;display:block;backdrop-filter:blur(2px)}
+.tb:hover,.tb:focus-visible{border-color:var(--acc);outline:none}
+.tb .mono{font-size:10px;color:var(--acc);display:flex;justify-content:space-between}
+.tb b{display:block;font:700 22px Orbitron;margin-top:3px}.tb b small{font:600 13px Rajdhani;color:var(--mute);margin-left:4px}
+.tb em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.tb.wide{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr) 44px;gap:8px;align-items:center}
+.tb.wide .mono{grid-column:1/-1}
+.tb.wide div{font-size:11px;color:var(--mute)}.tb.wide div strong{display:block;font:700 14px Rajdhani;color:var(--ink)}
+.tb.stale b{color:var(--mute)}
 #ovP{left:1.6%;bottom:2.5%;width:min(360px,36%)}
 #ovC{right:1.6%;bottom:2.5%;width:min(330px,34%)}
 #ovP .fig{min-height:110px}
@@ -151,7 +154,7 @@ h2{font:700 22px Rajdhani;margin:0}
 .pt{font:900 clamp(18px,2vw,26px) Orbitron;margin:2px 0 0;text-transform:uppercase}
 .ptl{position:absolute;left:1.6%;top:2.5%;line-height:1.2;pointer-events:none}
 .ptl .mono{font-size:10px;color:var(--mute)}
-@media(max-width:1100px){#ovW,#ovP,#ovC{position:static;width:auto;margin-top:10px}.ptl{position:static;margin-bottom:10px}}
+@media(max-width:1100px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{position:static;margin-bottom:10px}}
 </style>
 <section data-view="oversikt">
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
@@ -160,12 +163,12 @@ h2{font:700 22px Rajdhani;margin:0}
   <div class="hero">
     <div class="stage" id="stage"><img id="pic" alt="Bild på stugan"><div class="night" id="night"></div>
       <div class="ptl" id="ptl"><span class="mono">Stugkoll / Ert hus</span><p class="pt">Stugis / Status.</p><span class="mono">Live telemetry</span></div>
+      <div class="tops" id="tops"></div>
       <div class="ovx" id="ovW"></div>
       <div class="ovx" id="ovP"><span class="mono">Idag / Elpris</span><span class="bg num" id="ovPnow"></span><div class="fig"><svg id="ovPrice"></svg><div class="tip"></div></div><span class="mono" id="ovPlh" style="margin-top:4px"></span></div>
       <div class="ovx" id="ovC"></div>
     </div>
-    <div class="ocgrid" id="ocgrid"></div>
-    <div class="stagefoot"><p class="mono">Tryck på huset för planlösningen · <span id="sun"></span></p><button class="btn g" id="editBtn" type="button">Flytta kort</button></div>
+    <div class="stagefoot"><p class="mono">Tryck på huset för planlösningen · <span id="sun"></span></p></div>
   </div>
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Ert hus</span><h3>Stugan / Rum.</h3><p>Tryck på ett rum för detaljer.</p></div><a class="back" href="#rum">Öppna planlösning →</a></div>
     <div class="planwrap"><div class="plan" id="plan2"></div><div class="side" id="roomSide2"></div></div></div>
@@ -184,8 +187,6 @@ h2{font:700 22px Rajdhani;margin:0}
 .sech h3{font:900 clamp(18px,2.2vw,26px) Orbitron;text-transform:uppercase;margin:4px 0 2px}
 .sech p{margin:0;color:var(--mute);font-size:15px}
 .stage{cursor:pointer}.stage.edit{cursor:crosshair}
-.stage::after{content:"Öppna planlösning →";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 14px Rajdhani;background:rgba(18,20,17,.85);border:1px solid var(--acc);padding:6px 12px;line-height:1.2;opacity:0;transition:opacity .2s;pointer-events:none}
-.stage:hover::after{opacity:1}.stage.edit::after{display:none}
 </style>
 
 <!-- ============ VARDAGSRUM ============ -->
@@ -313,11 +314,6 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
     <p class="note">Bäst är en drönarbild eller ett foto snett ovanifrån. För alla enheter: lägg bilden som <code>stugan.jpg</code> i GitHub-repot.</p>
     <p class="msg" id="nMsg" role="status"></p>
   </div></details>
-  <details><summary>Kortens placering</summary><div class="in">
-    <p class="note">Tryck "Flytta kort" på översikten, tryck på ett kort och sedan där det ska ligga. Spara permanent genom att klistra in nedan i <code>CONFIG.cards</code>.</p>
-    <div class="row"><button class="btn g" type="button" data-copy="cfgOut">Kopiera</button><button class="btn g" type="button" id="resetCards">Återställ placering</button></div>
-    <pre id="cfgOut"></pre>
-  </div></details>
 </section>
 
 </main>
@@ -389,8 +385,8 @@ function demo(){
 }
 async function live(u,k){
   const H=k.startsWith('sb_')?{apikey:k}:{apikey:k,Authorization:'Bearer '+k};
-  const since=new Date(Date.now()-7*864e5).toISOString();let rows=[];
-  for(let off=0;off<6000;off+=1000){
+  const since=new Date(Date.now()-31*864e5).toISOString();let rows=[];
+  for(let off=0;off<10000;off+=1000){
     const r=await fetch(`${u}/rest/v1/readings?select=*&ts=gte.${since}&order=ts.asc&offset=${off}&limit=1000`,{headers:H});
     if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.json();rows=rows.concat(b);if(b.length<1000)break}
   if(!rows.length)throw new Error('inga värden ännu');
@@ -468,7 +464,9 @@ function priceBars(svg){const pr=hourlyPrice(),mx=Math.max(...pr.map(p=>p.p),0),
 
 // ---- vyer ----
 const stat=(l,v,u,n,hot)=>`<div class="stat${hot?' hot':''}"><div class="l mono">${l}</div><div class="big num">${v}<small>${u}</small></div><div class="n">${esc(n)}</div></div>`;
-function periodsUI(){$$('[data-periods]').forEach(el=>{el.innerHTML=PERIODS.map(([k,t])=>`<button type="button" data-p="${k}" class="${k===period?'on':''}">${t}</button>`).join('')})}
+function periodsUI(){const f=st.pts[0],short=f&&+f.t>since(period)+36e5,txt=short?'Mätningen startade '+f.t.toLocaleString('sv-SE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Perioden fylls på efterhand.':'';
+  $$('[data-periods]').forEach(el=>{el.innerHTML=PERIODS.map(([k,t])=>`<button type="button" data-p="${k}" class="${k===period?'on':''}" aria-pressed="${k===period}">${t}</button>`).join('');
+    let n=el.nextElementSibling;if(!n||!n.classList.contains('pnote')){n=document.createElement('p');n.className='pnote mono';el.after(n)}n.textContent=txt})}
 function common(){
   const p=lastP(),fresh=Date.now()-p.t<20*6e4;
   $('#src').textContent=fresh?st.src:st.src+' (gammalt)';$('#upd').textContent=hm(p.t);
@@ -484,18 +482,13 @@ const cloud='<svg viewBox="0 0 48 48"><path d="M14 36h22a8 8 0 0 0 0-16 11 11 0 
 function renderOverview(){
   const p=lastP(),T=energy(['kok','matrum','barn','homey'],'today'),d0=new Date(),dim=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),fixed=CONFIG.fixedPerMonth/dim,hw=heatW(p);
   const state=p.temp_in<10?'Element på':p.temp_in>11?'Element av':'Håller läget';
-  const C={
-    stugan:{lbl:'Stugan',val:fmt(hw/1000,2),u:'kW',sub:'3 element · tryck för rum',href:'#rum',w:hw},
-    kok:{lbl:'Kök',val:fmt(p.kok_w,0),u:'W',sub:'Element',href:'#kok',w:p.kok_w,stale:isStale('Element kök')},
-    matrum:{lbl:'Matrum',val:fmt(p.matrum_w,0),u:'W',sub:'Element',href:'#matrum',w:p.matrum_w,stale:isStale('Element Matrum')},
-    barn:{lbl:'Barnens rum',val:fmt(p.barn_w,0),u:'W',sub:'Element',href:'#barnens-rum',w:p.barn_w,stale:isStale('Barnens rum')},
-    vardagsrum:{lbl:'Vardagsrum',val:fmt(p.temp_in,1),u:'°C',sub:state,href:'#vardagsrum',stale:isStale('Hue-sensorn')}};
-  let pos;try{pos=JSON.parse(get('cards'))}catch(e){}pos=Object.assign({},CONFIG.cards,pos||{});
-  const html=(k,c,abs)=>`<button type="button" class="oc${c.stale?' stale':''}${c.w!=null?' warmon':''}${selCard===k?' sel':''}" data-k="${k}" data-href="${c.href}"${abs&&pos[k]?` style="left:${pos[k].x}%;top:${pos[k].y}%;${c.w!=null?'--g:'+Math.min(1,(c.w||0)/1100).toFixed(2):''}"`:''}><span class="mono">${esc(c.lbl)}</span><b class="num">${c.val}<small>${c.u}</small></b><em>${esc(c.stale?'Inga nya värden':c.sub)}</em></button>`;
-  const stage=$('#stage');stage.querySelectorAll('.oc').forEach(e=>e.remove());
-  stage.insertAdjacentHTML('beforeend',Object.keys(C).map(k=>html(k,C[k],true)).join(''));
-  $('#ocgrid').innerHTML=Object.keys(C).map(k=>html(k,C[k],false)).join('');
-  $('#cfgOut').textContent='cards:'+JSON.stringify(pos);
+  const kw=w=>fmt((w||0)/1000,2),sK=energy(['kok','matrum'],'today'),sB=energy(['barn'],'today'),sS=(p.kok_w||0)+(p.matrum_w||0);
+  const stS=isStale('Element kök')&&isStale('Element Matrum'),stB=isStale('Barnens rum'),tot=sK.kwh+sB.kwh,frac=tot?sK.kwh/tot:.5;
+  const ring=`<svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#c98aa2" stroke-width="5"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#f26b2e" stroke-width="5" stroke-dasharray="${(frac*100).toFixed(1)} 100" transform="rotate(-90 18 18)" pathLength="100"/></svg>`;
+  $('#tops').innerHTML=
+    `<a class="tb${stS?' stale':''}" href="#rum"><span class="mono">Stugan <span>${esc(state)}</span></span><b class="num">${kw(sS)}<small>kW</small></b><em>${stS?'Inga nya värden':'Kök + matrum · '+fmt(p.temp_in,1)+' °C inne'}</em></a>`+
+    `<a class="tb${stB?' stale':''}" href="#barnens-rum"><span class="mono">Barnens hus</span><b class="num">${kw(p.barn_w)}<small>kW</small></b><em>${stB?'Inga nya värden':'Eget element'}</em></a>`+
+    `<a class="tb wide" href="#manad"><span class="mono">Idag / Totalt</span><div>Totalt<strong class="num">${fmt(tot,2)} kWh</strong></div><div>Stugan<strong class="num">${fmt(sK.kwh,2)} kWh</strong></div><div>Barnens hus<strong class="num">${fmt(sB.kwh,2)} kWh</strong></div>${ring}</a>`;
   // väder
   const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat,CONFIG.lon)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
@@ -549,7 +542,7 @@ function renderCams(sel='#camPanel'){
   tick();clearInterval(camTimer);camTimer=setInterval(()=>{if(view==='kameror')tick()},3000);
 }
 function renderRoom(){
-  const p=lastP(),P=ptsIn(period==='30d'?'7d':period),ins=P.map(x=>x.temp_in).filter(v=>v!=null);
+  const p=lastP(),P=ptsIn(period),ins=P.map(x=>x.temp_in).filter(v=>v!=null);
   const state=p.temp_in<10?'PÅ':p.temp_in>11?'AV':'HÅLLER';
   $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn')+stat('Ute nu · Höör',fmt(p.temp_out,1),'°C','Open-Meteo')+stat('Elementen',state,'',p.temp_in<10?'Under 10 °C – alla på':p.temp_in>11?'Över 11 °C – alla av':'Mellan 10 och 11 °C',state==='PÅ')+stat('Lägst i perioden',fmt(ins.length?Math.min(...ins):null,1),'°C',p.temp_in<7?'Larmgräns 7 °C':'Larm under 7 °C');
   line('#vrChart',P,[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11]});
@@ -619,19 +612,13 @@ window.addEventListener('hashchange',route);
 document.addEventListener('click',e=>{
   const rb=e.target.closest('[data-room]');if(rb){selRoom=+rb.dataset.room;render();return}
   const pb=e.target.closest('[data-p]');if(pb){period=pb.dataset.p;set('period')(period);render();return}
-  const oc=e.target.closest('.oc');
-  if(oc){if(editing){selCard=oc.dataset.k;renderOverview();return}location.hash=oc.dataset.href;return}
-  if(!editing&&e.target.closest('#stage')&&!e.target.closest('.ovx')){location.hash='#rum';return}
-  if(editing&&selCard&&e.target.closest('#stage')){const r=$('#pic').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
-    if(x>=0&&x<=100&&y>=0&&y<=100){let pos;try{pos=JSON.parse(get('cards'))}catch(er){}pos=Object.assign({},CONFIG.cards,pos||{});pos[selCard]={x:+x.toFixed(1),y:+y.toFixed(1)};set('cards')(JSON.stringify(pos));selCard=null;renderOverview()}}
+  if(e.target.closest('#stage')&&!e.target.closest('.ovx,.tb')){location.hash='#rum';return}
 });
 $('#grpBtn').addEventListener('click',()=>{const b=$('#grpBtn'),o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);$('#grpSub').hidden=o});
-$('#editBtn').addEventListener('click',()=>{editing=!editing;selCard=null;$('#stage').classList.toggle('edit',editing);$('#editBtn').textContent=editing?'Klar':'Flytta kort';renderOverview()});
-$('#resetCards').addEventListener('click',()=>{set('cards')('');renderOverview()});
 $('#upl').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.82);$('#pic').src=url;
-    $('#nMsg').textContent=set('pic')(url)?'Bilden är sparad i den här webbläsaren. Flytta korten på översikten.':'Bilden visas men kunde inte sparas.'};im.src=r.result};r.readAsDataURL(f)});
+    $('#nMsg').textContent=set('pic')(url)?'Bilden är sparad i den här webbläsaren.':'Bilden visas men kunde inte sparas.'};im.src=r.result};r.readAsDataURL(f)});
 $('#resetPic').addEventListener('click',()=>{set('pic')('');$('#pic').src=SVGURL;$('#nMsg').textContent='Tecknad bild återställd.'});
 $('#u').value=get('sb_url')||CONFIG.supabaseUrl;$('#k').value=get('sb_key')||CONFIG.supabaseKey;
 $('#cfg').addEventListener('submit',e=>{e.preventDefault();set('sb_demo')('');set('sb_url')($('#u').value.trim());set('sb_key')($('#k').value.trim());$('#msg').textContent='Hämtar…';load()});
