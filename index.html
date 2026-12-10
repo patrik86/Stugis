@@ -256,7 +256,7 @@ h2{font:700 22px Rajdhani;margin:0}
 #hov .hl{fill:#f3f1e6;font:600 22px Rajdhani,sans-serif;letter-spacing:.08em;opacity:0;transition:opacity .2s;pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:4px}
 #hov a:hover .hl,#hov a:focus-visible .hl{opacity:1}
 /* toppraden: Stugan, Barnens stuga, Idag */
-.tops{position:absolute;left:27%;right:30.5%;top:2.5%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr);gap:6px;line-height:1.2}
+.tops{position:absolute;left:27%;right:30.5%;top:2.5%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.45fr) minmax(0,1fr);gap:6px;line-height:1.2}
 .tb{position:relative;background:rgba(16,18,15,.88);border:1px solid #454c3e;padding:9px 12px 10px;color:var(--ink);font:inherit;line-height:1.25;text-align:left;cursor:pointer;text-decoration:none;display:block;backdrop-filter:blur(3px);transition:border-color .2s}
 .tb::before{content:"";position:absolute;left:-1px;top:-1px;width:10px;height:10px;border-left:2px solid var(--acc);border-top:2px solid var(--acc)}
 .tb:hover,.tb:focus-visible{border-color:var(--acc);outline:none}
@@ -310,8 +310,8 @@ h2{font:700 22px Rajdhani;margin:0}
  .hero{padding:10px}
  .media{aspect-ratio:4/3}
  .mz{width:150%;margin-left:-25%;margin-top:-3%}
- .ptl,.stagefoot,#ovP .fig,#ovW .kv,#ovW>span:nth-of-type(2),#ovC .det,#ovC .lb,#ovC .su+.ro.sum,.tops .tb:nth-child(2){display:none}
- .tops{grid-template-columns:1fr 1.5fr;margin-top:8px;gap:8px}
+ .ptl,.stagefoot,#ovP .fig,#ovW .kv,#ovW>span:nth-of-type(2),#ovC .det,#ovC .lb,#ovC .su+.ro.sum,.tops .tb:nth-child(3){display:none}
+ .tops{grid-template-columns:1fr 1.4fr;margin-top:8px;gap:8px}
  .tops .tb:last-child{grid-column:auto}
  .tb{padding:9px 11px}.tb b{font-size:20px}
  #ovW,#ovP,#ovC{margin-top:8px}
@@ -891,13 +891,16 @@ function renderOverview(){
   let acc=0;const seg=[[eK.kwh,'#f26b2e'],[eM.kwh,'#d9b96a'],[eB.kwh,'#c98aa2']].map(([v,c])=>{const f=tot?v/tot*100:33.3,o=`<circle cx="18" cy="18" r="15.9" fill="none" stroke="${c}" stroke-width="5" pathLength="100" stroke-dasharray="${f.toFixed(1)} 100" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 18 18)"/>`;acc+=f;return o}).join('');
   const mt=(st.meter||[]).slice(-1)[0],mFresh=mt&&Date.now()-mt.t<15*6e4,kwNow=mFresh&&mt.kw!=null?mt.kw:hw/1000;
   const sg=espSig();
+  // Elmätaren (ESP:n vid huvudsäkringarna i Barnens stuga) mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.
+  const d0m=new Date();d0m.setHours(0,0,0,0);const mT=(st.meter||[]).filter(m=>m.t>=d0m&&m.kwh!=null),mKwh=mT.length>1?mT[mT.length-1].kwh-mT[0].kwh:null;
+  const fastEm=sg?(sg.off?`<em style="color:#e0705a">Elmätaren: ingen kontakt</em>`:`<em>${mKwh!=null?'Idag '+fmt(mKwh,1)+' kWh · ':''}Wifi ${sg.r==null?'–':sg.r+' dBm'} · ${sg.q}</em>`):`<em>Väntar på elmätaren</em>`;
   $('#tops').innerHTML=
-    `<a class="tb${stS?' stale':''}" href="#rum"${sg?` title="Elmätarens wifi: ${esc(sg.txt)}"`:''}><span class="mono">Stugan${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${stS?'–':kw(hw)}<small>kW</small></b><em>${stS?'Inga nya värden':esc(state)+' · '+fmt(p.temp_in,1)+' °C'}</em>${sg?`<em style="font-size:11px;${sg.off?'color:#e0705a':''}">${sg.off?'Elmätaren: ingen kontakt':'Wifi '+(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q}</em>`:''}</a>`+
-    `<a class="tb stale" href="#barnstuga"><span class="mono">Barnens stuga<i></i></span><b class="num">–<small>kW</small></b><em>Ingen mätare ännu</em></a>`+
-    `<a class="tb" href="#manad" title="Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh"><span class="mono">Idag / Stugan<i></i></span><div class="tw">`+
-      `<div><em>Elementen</em><strong class="num">${stS?'–':fmt(tot,1)}<small>kWh</small></strong></div>`+
-      `<div><em>Kostnad</em><strong class="num">${TD?(TD.meas?'':'≈ ')+fmt(TD.kr,0):fmt(T.kr+fixed,0)}<small>kr</small></strong></div>`+
-      `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2b2f27" stroke-width="5"/>${seg}</svg></div></a>`;
+    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}</a>`+
+    `<a class="tb${stS?' stale':''}" href="#rum" title="Elementen i stugan, mätta med Shelly-pluggarna. Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh idag"><span class="mono">Stugan · elementen<i></i></span><div class="tw">`+
+      `<div><em>Nu</em><strong class="num">${stS?'–':kw(hw)}<small>kW</small></strong></div>`+
+      `<div><em>Idag</em><strong class="num">${stS?'–':fmt(tot,1)}<small>kWh</small></strong></div>`+
+      `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2b2f27" stroke-width="5"/>${seg}</svg></div><em>${stS?'Inga nya värden från pluggarna':esc(state)+' · '+fmt(p.temp_in,1)+' °C inne'}</em></a>`+
+    `<a class="tb stale" href="#barnstuga" title="Får egna värden när det sitter mätande pluggar eller brytare där."><span class="mono">Barnens stuga<i></i></span><b class="num">–<small>kW</small></b><em>Ingen egen mätare ännu</em></a>`;
   renderFlow(kwNow,stS&&!mFresh);elLit();
   const sh=scene().flow&&scene().flow.shapes,useSh=!!sh&&!get('pic')&&!!PRIV[scene().day],hv=$('#hov');hv.toggleAttribute('hidden',!useSh);
   if(useSh&&!hv.dataset.done){const H=[['stugan','Stugan','#rum'],['barn','Barnens stuga','#barnstuga'],['vedbod','Vedboden','#vedbod']].filter(h=>sh[h[0]]);
