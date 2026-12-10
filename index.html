@@ -106,7 +106,7 @@ main{padding:26px clamp(16px,3.2vw,44px) 60px}
 .back:focus-visible{outline:2px solid var(--gold)}
 .crumb{font-size:13px;color:var(--mute)}
 .eyebrow{font-size:12px;color:var(--ink);margin:0 0 12px}.eyebrow::before{content:"// ";color:var(--acc);font-weight:700}
-h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase}
+h1{font-weight:900;font-size:clamp(28px,3.6vw,48px);line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase}
 .lede{color:var(--mute);margin:10px 0 0;font-size:18px}
 .hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px;margin-bottom:20px}
 /* klockan på samma rad som rubriken (svensk tid, följer sommar- och vintertid): samma storlek och baslinje som rubriken, datumet i linje med ingressen */
@@ -479,7 +479,7 @@ th:first-child,td:first-child,#devTab th:nth-child(2){text-align:left}th{color:v
 <style>
 .planwrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}
 @media(max-width:1000px){.planwrap{grid-template-columns:1fr}}
-.plan svg{width:100%;height:auto;display:block}
+.plan svg{width:100%;height:auto;max-height:calc(68vh / var(--uiz,1));display:block}
 .plan .rm{cursor:pointer}.plan .rm rect{fill:#191c17;transition:fill .2s}.plan .rm:hover rect{fill:#22261f}.plan .rm.sel rect{fill:#2b2a1f}
 .plan .rm:focus-visible{outline:none}.plan .rm:focus-visible rect{stroke:var(--gold);stroke-width:4}
 .room{border:3px solid #6d7461 !important}.room.void{visibility:hidden}
@@ -611,6 +611,8 @@ grant select, insert on public.commands to authenticated;</pre>
     <p class="note">Välj drönarvyn (ritad efter kartan) eller ert foto. Båda byter till nattversion när solen gått ner. En egen uppladdad bild sparas bara i den här webbläsaren.</p>
     <p class="msg" id="nMsg" role="status"></p>
   </div></details>
+  <details open><summary>Sidans storlek</summary><div class="in"><p class="note" style="margin:0 0 10px">Hur stort allt visas på datorn. Auto anpassar efter skärmens bredd. Sparas på den här enheten.</p>
+    <div class="seg" role="group" aria-label="Sidans storlek" id="uizSeg"><button type="button" data-uiz="auto">Auto</button><button type="button" data-uiz=".6">60 %</button><button type="button" data-uiz=".7">70 %</button><button type="button" data-uiz=".8">80 %</button><button type="button" data-uiz=".9">90 %</button><button type="button" data-uiz="1">100 %</button></div></div></details>
   <p class="note" id="verNote" style="margin-top:14px">Version <span id="ver"></span>. Sidan hämtar själv nya versioner när den öppnas.</p>
 </section>
 
@@ -620,7 +622,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:06';
+const BUILD='2026-12-10 15:10';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1531,14 +1533,14 @@ function elZoom(b,dim,f,px,py){const v=elVB(b,dim);const Z=ELZ[zkey(b,dim)]||{z:
 function elZApply(box){const svg=box.querySelector('.elsvg svg');if(!svg)return;const b=box.dataset.elp,dim=elUI.mode==='vaggar';svg.setAttribute('viewBox',elVBz(b,dim).join(' '));
   const Z=ELZ[zkey(b,dim)];box.querySelector('.elsvg').classList.toggle('zoomed',!!Z&&Z.z>1.001);const zl=box.querySelector('.zl');if(zl)zl.textContent=Math.round((Z?Z.z:1)*100)+' %'}
 // ---- ritningen (byggritning: golv, rum, väggar, fönster, dörrar, måttkedjor) ----
-function elVB(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),m=dim?150:b==='stugan'?50:70;return[Math.min(...xs)-m,Math.min(...ys)-m-20,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m+40]}
+function elVB(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),m=dim?150:Math.max(b==='stugan'?50:70,doorOut(b)+20);return[Math.min(...xs)-m,Math.min(...ys)-m-20,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m+40]}
 function elBase(b,clickWalls){const o=bOutline(b),wc='#8d947f';let g=`<polygon points="${o.map(q=>q.join(',')).join(' ')}" fill="#191c17"/>`;
   if(b==='stugan')g+=`<g opacity=".6">${furnSVG(false)}</g>`;
   const rs=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);
-  const RF=b==='stugan'?16:19;roomRects(b).forEach(r=>{const lx=r.lx+8,ly=r.ly+RF+4;
+  const RF=b==='stugan'?16:19;roomRects(b).forEach(r=>{const A=roomsAuto(b),cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,inC=A.at(cx,cy)===r.id,lx=inC?cx:r.lx+8,ly=inC?cy-2:r.ly+RF+4,anc=inC?'middle':'start';
     if(rs&&rs.id===r.id){const A=roomsAuto(b);g+=`<rect x="${r.x0}" y="${r.y0}" width="${r.x1-r.x0}" height="${r.y1-r.y0}" fill="#f26b2e" opacity=".08" pointer-events="none"/>`}
-    g+=`<text x="${lx}" y="${ly}" fill="#a4a898" opacity=".85" font-size="${RF}" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
-      `<text x="${lx}" y="${ly+RF+3}" fill="#d9b96a" opacity=".85" font-size="${RF-2}" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${m2(r.m2)} · ${roomDims(r)}</text>`});
+    g+=`<text x="${lx}" y="${ly}" text-anchor="${anc}" fill="#a4a898" opacity=".85" font-size="${RF}" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
+      `<text x="${lx}" y="${ly+RF+2}" text-anchor="${anc}" fill="#d9b96a" opacity=".85" font-size="${RF-1}" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${m2(r.m2)}</text>`});
   const EW=effWalls(b);
   EW.forEach((w,wi)=>{const sel=clickWalls&&w.key===elUI.wsel;let a=w.a0,segs=[];const x0=wEndExt(EW,w,0),x1=wEndExt(EW,w,1);w.ops.forEach(op=>{if(op.m0>a)segs.push([a,op.m0]);a=Math.max(a,op.m1)});if(w.a1>a)segs.push([a,w.a1]);
     const ln=(s0,s1,st,sw,ex='')=>{const q=wseg(w,s0,s1);return`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="${st}" stroke-width="${sw}" ${ex}/>`};
@@ -1598,7 +1600,8 @@ function dimSVG(b){const E=effWalls(b),o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(
           `<text x="${tp[0]}" y="${tp[1]}" transform="rotate(-90 ${tp[0]} ${tp[1]})" text-anchor="middle" fill="#d6d8cc" font-size="${fs}" font-weight="600" font-family="Rajdhani">${L}</text>`}})});
   return`<g pointer-events="none">${g}</g>`}
 // totala ytor, utanför huset
-function areaSVG(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),d=yttreTh(b)/2,a=areas(b),y=Math.max(...ys)+d+(dim?150:34);
+function doorOut(b){let m=0;effWalls(b).forEach(w=>{if(w.extra||!isExt(b,w.base))return;w.ops.forEach(o=>{if(o.t==='dorr'&&opSide(b,w,o)!==inSide(b,w))m=Math.max(m,o.m1-o.m0)})});return m}
+function areaSVG(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),d=yttreTh(b)/2,a=areas(b),y=Math.max(...ys)+d+(dim?150:Math.max(34,doorOut(b)+14));
   return`<text x="${Math.min(...xs)-d}" y="${y}" fill="#d9b96a" font-size="${dim?17:16}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(EL_B[b].name)}: golvyta invändigt ca ${m2(a.inne)} · byggnadsarea ${m2(a.bya)}</text>`}
 function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,dim),its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
   let g=`<defs><radialGradient id="elglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
@@ -1958,7 +1961,7 @@ function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`
     c.strokeStyle=BTN_COL[k];c.globalAlpha=l.on?.9:.45;c.lineWidth=1.4;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.lineTo(m3[0],m3[1]);c.lineTo(z[0],z[1]);c.stroke()})));
   c.setLineDash([]);c.globalAlpha=1;
   c.textAlign='center';roomRects(b).forEach(r=>{const p=P([(r.x0+r.x1)/2,(r.y0+r.y1)/2,1]);c.font='600 13px Rajdhani,sans-serif';c.fillStyle='rgba(236,235,226,.75)';c.fillText(r.name,p[0],p[1]);
-    c.font='600 11px Rajdhani,sans-serif';c.fillStyle='rgba(217,185,106,.85)';c.fillText(m2(r.m2)+' · '+roomDims(r),p[0],p[1]+13)})}
+    c.font='600 11px Rajdhani,sans-serif';c.fillStyle='rgba(217,185,106,.85)';c.fillText(m2(r.m2),p[0],p[1]+13)})}
 function shade(hex,k){const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,bl=n&255,f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return`rgb(${f(r)},${f(g)},${f(bl)})`}
 // snurra: dra åt sidan; luta: dra upp/ner; zooma: knappar eller två fingrar
 document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('canvas.e3');if(!cv)return;cv.setPointerCapture(e.pointerId);E3.ptr.set(e.pointerId,[e.clientX,e.clientY]);E3.drag={x:e.clientX,y:e.clientY,az:E3.az,el:E3.el,moved:false,d:null,z:E3.zoom}});
@@ -1980,11 +1983,14 @@ function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLoca
   const T=$('#clkT'),D=$('#clkD');if(T)T.innerHTML=hm[0]+'<i>:</i>'+hm[1];if(D)D.textContent=d}
 clock();setInterval(clock,1e4);
 // hela sidan skalas efter skärmen (som en stor skärm, utan att man behöver zooma ut i webbläsaren); översikten ryms i höjd och bredd
-function fitUI(){const W=innerWidth,z=W>900?Math.max(.7,Math.min(1,W/1600)):1;document.documentElement.style.setProperty('--uiz',z);
+function uiZ(){const W=innerWidth;if(W<=900)return 1;const v=get('uiz');if(v&&v!=='auto')return+v;return Math.max(.7,Math.min(1,W/2300))}
+function fitUI(){const W=innerWidth,z=uiZ();document.documentElement.style.setProperty('--uiz',z);
   const st=document.querySelector('.hero .stage');if(!st||!st.offsetParent)return;if(W<=700){document.documentElement.style.setProperty('--stz',1);return}
   const hero=st.parentElement,r=hero.getBoundingClientRect(),cs=getComputedStyle(hero),padV=(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight))*z,
-    availW=r.width-padV,availH=innerHeight-24,dh=781,s=Math.min(availW/1250,availH/dh);document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
+    top=r.top+scrollY,availW=r.width-padV,availH=Math.max(innerHeight*.6,innerHeight-Math.min(top,innerHeight*.4)-20),dh=781,s=Math.min(availW/1250,availH/dh);document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
 addEventListener('resize',fitUI);addEventListener('load',fitUI);fitUI();
+function uizMark(){const v=get('uiz')||'auto';document.querySelectorAll('[data-uiz]').forEach(b=>{b.classList.toggle('on',b.dataset.uiz===v);b.setAttribute('aria-pressed',b.dataset.uiz===v)})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-uiz]');if(!b)return;set('uiz',b.dataset.uiz);uizMark();fitUI();if(view==='installningar')elRender(elUI.b)});uizMark();
 privFromCache();setPic();route();load();setInterval(load,3e5);setTimeout(fitUI,300);
 }
 </script>
