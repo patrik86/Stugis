@@ -31,8 +31,8 @@ h1,.brand,.big{font-family:Orbitron,Rajdhani,sans-serif}
 </head>
 <body>
 <style>
-.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-nav{background:var(--side);border-right:1px solid var(--line);padding:30px 18px;position:sticky;top:0;height:100vh;overflow:auto}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:calc(100vh / var(--uiz,1));zoom:var(--uiz,1)}
+nav{background:var(--side);border-right:1px solid var(--line);padding:30px 18px;position:sticky;top:0;height:calc(100vh / var(--uiz,1));overflow:auto}
 .brand{font-weight:900;font-size:22px;letter-spacing:.32em;margin:0}
 .sys{border-left:3px solid var(--acc);padding-left:10px;margin:10px 0 34px;font-size:12px;color:var(--mute);line-height:1.6}
 .navlbl{font-size:11px;color:var(--mute);margin:0 0 10px 6px}
@@ -119,7 +119,8 @@ h1{font-weight:900;font-size:clamp(30px,5.4vw,58px);line-height:1;margin:0;lette
 @keyframes clkblink{50%{opacity:.25}}
 @media(max-width:700px){.hclk{display:block;margin-bottom:14px}.hclk>.clk{display:flex;align-items:baseline;gap:10px;margin-top:8px}.hclk #clkT{font-size:22px}}
 /* översiktsbilden lite mindre på datorn */
-@media(min-width:701px){.hero .stage{width:min(94%,calc((100vh - 200px) * 1.6),1500px);margin:0 auto}}
+/* datorn: översiktsbilden och rutorna skalas som en enhet (designbredd 1250 px), så rutorna aldrig täcker bilden och allt ryms på skärmen */
+@media(min-width:701px){.hero .stage{width:1250px;zoom:var(--stz,1);margin:0 auto}}
 .tag{font-size:12px;color:#e9d892;background:#3a3824;border:1px solid #6b6441;padding:5px 10px}
 .periods{display:inline-flex;border:1px solid var(--line);background:var(--panel)}
 .periods button{font:700 16px Rajdhani;background:none;color:var(--mute);border:0;min-height:42px;padding:0 18px;cursor:pointer}
@@ -224,12 +225,12 @@ h2{font:700 22px Rajdhani;margin:0}
 .elwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
 @media(max-width:1000px){.elwrap{grid-template-columns:1fr}}
 .elsvg{position:relative;overflow:hidden;background:#141612;border:1px solid var(--line)}
-.elsvg svg{width:100%;height:auto;max-height:72vh;display:block;touch-action:pan-x pan-y}
+.elsvg svg{width:100%;height:auto;max-height:calc(72vh / var(--uiz,1));display:block;touch-action:pan-x pan-y}
 .elsvg.zoomed svg{touch-action:none;cursor:grab}
 .elzc .zl{display:inline-flex;align-items:center;padding:0 8px;font-size:12px;color:var(--mute);min-width:52px;justify-content:center}
 [data-elp].nopanel .elwrap{grid-template-columns:1fr}[data-elp].nopanel .elside{display:none}
 [data-elp].elfull{position:fixed;inset:0;z-index:300;background:var(--bg);overflow:auto;padding:12px 16px;max-width:none;margin:0}
-[data-elp].elfull .elsvg svg{max-height:calc(100vh - 150px)}[data-elp].elfull .e3{height:calc(100vh - 170px)}
+[data-elp].elfull .elsvg svg{max-height:calc(100vh / var(--uiz,1) - 150px)}[data-elp].elfull .e3{height:calc(100vh / var(--uiz,1) - 170px)}
 body.noscroll{overflow:hidden}
 .elsvg.edit svg{cursor:crosshair}
 .elsvg .rmx rect{fill:#191c17}
@@ -322,7 +323,7 @@ body.noscroll{overflow:hidden}
 .flw.idle .c1,.flw.idle .c2,.flw.idle .c3{opacity:.4}
 .flw .nd{fill:#11130f;stroke:#f3f1e6;stroke-width:1.6}.flw .ndi{fill:#f3f1e6}
 @media(prefers-reduced-motion:reduce){.flw .fb{stroke:rgba(236,246,206,.4)}}
-@media(max-width:1100px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{left:3%;top:4%;max-width:60%}#ovC{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{left:3%;top:4%;max-width:60%}#ovC{grid-template-columns:1fr 1fr}}
 /* bilden: på datorn hela, på mobil inzoomad på husen */
 .media{position:relative;overflow:hidden}
 .mz{position:relative}
@@ -617,7 +618,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 14:55';
+const BUILD='2026-12-10 15:01';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1269,7 +1270,7 @@ function route(){
   render();window.scrollTo(0,0);
 }
 function render(){common();periodsUI();
-  if(view==='oversikt')renderOverview();else if(view==='vardagsrum')renderRoom();else if(ELS[view])renderElement(view);else if(view==='elpris')renderPrice();else if(view==='manad')renderMonth();else if(view==='jamfor')renderCompare();else if(view==='rum')renderRooms();else if(view==='installningar')elRender(elUI.b);else if(view==='barnstuga'||view==='vedbod')bplanRender(view==='barnstuga'?'barn':'vedbod');else if(view==='kameror')renderCams();else if(view==='enheter')renderDevices();}
+  if(view==='oversikt'){renderOverview();requestAnimationFrame(fitUI)}else if(view==='vardagsrum')renderRoom();else if(ELS[view])renderElement(view);else if(view==='elpris')renderPrice();else if(view==='manad')renderMonth();else if(view==='jamfor')renderCompare();else if(view==='rum')renderRooms();else if(view==='installningar')elRender(elUI.b);else if(view==='barnstuga'||view==='vedbod')bplanRender(view==='barnstuga'?'barn':'vedbod');else if(view==='kameror')renderCams();else if(view==='enheter')renderDevices();}
 
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
@@ -1943,7 +1944,7 @@ document.addEventListener('pointermove',e=>{if(!E3.drag||!E3.ptr.has(e.pointerId
   if(E3.ptr.size===2){const[a,c2]=[...E3.ptr.values()],d=Math.hypot(a[0]-c2[0],a[1]-c2[1]);if(E3.drag.d==null)E3.drag.d=d;E3.zoom=Math.max(.5,Math.min(3,E3.drag.z*d/E3.drag.d));E3.drag.moved=true;e3Draw(b);return}
   const dx=e.clientX-E3.drag.x,dy=e.clientY-E3.drag.y;if(Math.abs(dx)+Math.abs(dy)>4)E3.drag.moved=true;E3.az=E3.drag.az+dx*.008;E3.el=Math.max(.2,Math.min(1.5,E3.drag.el-dy*.006));e3Draw(b)});
 document.addEventListener('pointerup',e=>{if(!E3.ptr.has(e.pointerId))return;E3.ptr.delete(e.pointerId);const cv=e.target.closest&&e.target.closest('canvas.e3'),dr=E3.drag;if(E3.ptr.size)return;E3.drag=null;if(!cv||!dr||dr.moved)return;
-  const b=cv.closest('[data-elp]').dataset.elp,r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;
+  const b=cv.closest('[data-elp]').dataset.elp,r=cv.getBoundingClientRect(),k=cv.clientWidth/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;let best=null;
   E3.pts.forEach(p=>{const d=Math.hypot(p.x-x,p.y-y);if(d<p.r&&(!best||d<best.d))best={...p,d}});if(!best)return;const it=elFind(b,best.id);if(!it)return;
   if(EL_T[it.t].lamp)elSet(b,[it.id],!it.on);else if(EL_T[it.t].btns){const k=EL_T[it.t].btns>1&&x>best.x?1:0,Lk=(it.links&&it.links[k])||[];if(Lk.length)elSet(b,Lk,!elBtnOn(it,k))}});
 document.addEventListener('pointercancel',e=>{E3.ptr.delete(e.pointerId);if(!E3.ptr.size)E3.drag=null});
@@ -1956,7 +1957,13 @@ function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLoca
   d=n.toLocaleDateString('sv-SE',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const T=$('#clkT'),D=$('#clkD');if(T)T.innerHTML=hm[0]+'<i>:</i>'+hm[1];if(D)D.textContent=d}
 clock();setInterval(clock,1e4);
-privFromCache();setPic();route();load();setInterval(load,3e5);
+// hela sidan skalas efter skärmen (som en stor skärm, utan att man behöver zooma ut i webbläsaren); översikten ryms i höjd och bredd
+function fitUI(){const W=innerWidth,z=W>900?Math.max(.7,Math.min(1,W/1600)):1;document.documentElement.style.setProperty('--uiz',z);
+  const st=document.querySelector('.hero .stage');if(!st||!st.offsetParent)return;if(W<=700){document.documentElement.style.setProperty('--stz',1);return}
+  const hero=st.parentElement,r=hero.getBoundingClientRect(),cs=getComputedStyle(hero),padV=(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight))*z,
+    availW=r.width-padV,availH=innerHeight-24,dh=781,s=Math.min(availW/1250,availH/dh);document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
+addEventListener('resize',fitUI);addEventListener('load',fitUI);fitUI();
+privFromCache();setPic();route();load();setInterval(load,3e5);setTimeout(fitUI,300);
 }
 </script>
 </body>
