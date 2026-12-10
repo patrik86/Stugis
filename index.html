@@ -623,7 +623,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:37';
+const BUILD='2026-12-10 15:43';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1456,7 +1456,7 @@ function itRoom(it){const b=itB(it);if(!b)return null;const o=EL[b].items.find(x
 function effGrp(it){if(it.grp)return it.grp;const rk=itRoom(it);if(!rk)return null;const x=allGroups().find(q=>(q.g.rooms||[]).includes(rk));return x?x.ref:null}
 const itOut=it=>{const g=effGrp(it);return!!g&&grpOut(g)};
 const GRP_COL=['#e2553a','#7fa6d6','#a9b98f','#c98aa2','#e0a24f','#8fb2b4','#b49ad6','#d9d06a'];
-function grpCol(ref){if(!ref)return'#8d947f';const i=allGroups().findIndex(x=>x.ref===ref);return i<0?'#8d947f':GRP_COL[i%GRP_COL.length]}
+function grpCol(ref){if(!ref)return'#ecebe2';const i=allGroups().findIndex(x=>x.ref===ref);return i<0?'#8d947f':GRP_COL[i%GRP_COL.length]}
 // ledningarnas väg: elcentralen i samma hus → närmaste uttag/brytare i gruppen → nästa … (lamporna får ström via brytaren)
 function feedChains(b,its){const C=its.find(i=>i.t==='elcentral');if(!C)return[];const F=its.filter(i=>i.t==='uttag'||i.t==='brytare1'||i.t==='brytare2'),G={};
   F.forEach(i=>{const k=effGrp(i)||'';(G[k]=G[k]||[]).push(i)});
@@ -1629,7 +1629,7 @@ function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,d
     its.forEach(s=>(s.links||[]).forEach((L,k)=>L.forEach(id=>{const l=byId[id];if(!l)return;const lit=l.on&&elBtnOn(s,k);
       const d=`M${s.x} ${s.y}L${l.x} ${s.y}L${l.x} ${l.y}`,pu=elUI.pulse&&elUI.pulse.id===s.id&&elUI.pulse.k===k&&Date.now()-elUI.pulse.t<1500;
       g+=`<path d="${d}" fill="none" stroke="${BTN_COL[k]}" stroke-width="${lit?2.4:1.4}" stroke-dasharray="6 5" opacity="${lit?.9:.45}" pointer-events="none"/>`+(pu?`<path class="wp" d="${d}" pathLength="100" stroke="${elUI.pulse.on?'#fff3c4':BTN_COL[k]}" pointer-events="none"/>`:'')})));
-    feedChains(b,its).forEach(ch=>{if(ch.pts.length<2)return;g+=`<path d="${feedPath(ch.pts)}" fill="none" stroke="${ch.col}" stroke-width="${ch.ref?2.2:1.4}" ${ch.ref?'':'stroke-dasharray="2 4"'} opacity="${ch.out?.3:.75}" stroke-linejoin="round" pointer-events="none"/>`});
+    feedChains(b,its).forEach(ch=>{if(ch.pts.length<2)return;g+=`<path d="${feedPath(ch.pts)}" fill="none" stroke="#11130f" stroke-width="5" opacity=".55" stroke-linejoin="round" pointer-events="none"/><path d="${feedPath(ch.pts)}" fill="none" stroke="${ch.col}" stroke-width="2.4" ${ch.ref?'':'stroke-dasharray="7 5"'} opacity="${ch.out?.35:.9}" stroke-linejoin="round" pointer-events="none"/>`});
     const sel=mode==='el'&&byId[elUI.sel];
     if(sel){(EL_T[sel.t].wall?[sel.ori==='h'?'x':'y']:['x','y']).forEach(a=>{const m=elMeasure(b,sel,a);if(m.lo==null)return;
       const L=Math.round(m.s-m.lo),p1=a==='x'?[m.lo,sel.y+20]:[sel.x+20,m.lo],p2=a==='x'?[m.s,sel.y+20]:[sel.x+20,m.s];
@@ -1649,12 +1649,14 @@ function elPalIcon(t){const it={t,x:0,y:0,ori:'h',side:-1,on:!!EL_T[t].lamp,link
 function elSide(b){const mode=elUI.mode;
   if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on&&!itOut(l)).length,dp=deadPhases(),outG=allGroups().filter(x=>grpOut(x.ref));
     const C=elUI.csel&&elFind(b,elUI.csel);if(C)return cSide(b,C);
+    const feedN=EL[b].items.filter(i=>i.t==='uttag'||i.t==='brytare1'||i.t==='brytare2'),hasC=EL[b].items.some(i=>i.t==='elcentral'),noG=feedN.filter(i=>!effGrp(i)).length;
+    const feedHint=feedN.length&&!hasC?`<p class="elhint">Det finns ingen elcentral i ${esc(EL_B[b].name)} än, så inga ledningar dras till uttagen. Lägg in elcentralen under El.</p>`:hasC&&noG?`<p class="note">${noG} uttag/brytare har ingen säkringsgrupp. Deras ledning är vit och streckad. Välj rum på en grupp i elcentralen, eller säkringsgrupp på saken.</p>`:'';
     const RS=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(RS)return roomSide(b,RS,false);
     const warn=(dp.length?`<p class="elwarn">Fas ${dp.join(' och ')} saknar spänning. ${outG.length?'Påverkade grupper: '+outG.map(x=>esc(grpLabel(x))).join(', ')+'.':'Koppla uttag och lampor till grupper för att se vad som påverkas.'}</p>`:'')+
       (!dp.length&&outG.length?`<p class="elwarn">Säkring löst: ${outG.map(x=>{const n=grpItems(x.ref).length;return esc(grpLabel(x))+(n?` (${n} saker utan ström, överkryssade)`:' – inget är kopplat till gruppen ännu. Välj rum på gruppen i elcentralen under El, eller säkringsgrupp på varje sak.')}).join('; ')}</p>`:'');
-    return warn+`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu. Lägg in dem under El.'} Tryck på en lampa eller strömbrytare för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
+    return warn+feedHint+`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu. Lägg in dem under El.'} Tryck på en lampa eller strömbrytare för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
       (L.length?`<div class="row">${L.map(l=>`<button class="btn g" type="button" data-eltoggle="${l.id}" aria-pressed="${!!l.on&&!itOut(l)}" style="${l.on&&!itOut(l)?'box-shadow:inset 0 -2px #ffcf7a':''}">${esc(l.name||EL_T[l.t].n)} ${itOut(l)?'· ingen ström':l.on?'· tänd':'· släckt'}</button>`).join('')}</div>`:'')+
-      `<p class="note">Lampor med en Homey-enhet tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden.</p><p class="note">Tryck på ett rum för att se vad som finns där och vilken säkring det sitter på. Tryck på elcentralen för alla säkringar.</p><p class="note"><b>Ledningar:</b> heldragen = matning från elcentralen till uttag och strömbrytare, en färg per säkringsgrupp (grå prickad = ingen säkring vald). Streckad = från strömbrytaren till lampan.</p>`}
+      `<p class="note">Lampor med en Homey-enhet tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden.</p><p class="note">Tryck på ett rum för att se vad som finns där och vilken säkring det sitter på. Tryck på elcentralen för alla säkringar.</p><p class="note"><b>Ledningar:</b> heldragen = matning från elcentralen till uttag och strömbrytare, en färg per säkringsgrupp (vit streckad = ingen säkring vald). Streckad = från strömbrytaren till lampan.</p>`}
   if(mode==='vaggar')return wSide(b);
   const sel=elFind(b,elUI.sel);
   if(!sel)return`<h3>El</h3><p class="note" style="margin-top:0">${elUI.tool?`Tryck på ritningen där <b>${esc(EL_T[elUI.tool].n.toLowerCase())}</b> sitter. ${EL_T[elUI.tool].wall?'Den fästs på närmaste vägg.':'Den hamnar där du trycker.'}`:'Välj vad du vill lägga in ovanför ritningen och tryck sedan där det sitter. Tryck på något som redan finns för att ändra det.'}</p><p class="note">Mät med lasern från väggens insida och skriv in måttet när saken är vald. Brytare kopplas till lampor under "Styr".</p>`;
@@ -1978,8 +1980,8 @@ function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`
     else if(T.btns===2){c.strokeStyle='rgba(40,42,36,.6)';c.beginPath();c.moveTo((q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2);c.lineTo((q[3][0]+q[2][0])/2,(q[3][1]+q[2][1])/2);c.stroke()}
     if(out){c.strokeStyle='#e2553a';c.lineWidth=1.5;c.beginPath();c.moveTo(q[0][0],q[0][1]);c.lineTo(q[2][0],q[2][1]);c.moveTo(q[1][0],q[1][1]);c.lineTo(q[3][0],q[3][1]);c.stroke()}
     E3.pts.push({id:it.id,x:cp[0],y:cp[1],r:Math.max(10,Math.hypot(q[2][0]-q[0][0],q[2][1]-q[0][1])/2+4)})});
-  c.setLineDash([]);feedChains(b,its).forEach(ch=>{if(ch.pts.length<2)return;const top=(E3.cut?130:E3H[b])-6;c.strokeStyle=ch.col;c.globalAlpha=ch.out?.3:.75;c.lineWidth=ch.ref?1.8:1.2;c.beginPath();
-    ch.pts.forEach((q,i)=>{const z=q.h??EL_T[q.t].h,zz=E3.cut&&q.t!=='utelampa'?Math.min(z,top-30):z,a=P([q.x,q.y,zz]),u=P([q.x,q.y,top]);if(!i){c.moveTo(a[0],a[1]);c.lineTo(u[0],u[1]);return}const pr=ch.pts[i-1],m=Math.abs(q.x-pr.x)>=Math.abs(q.y-pr.y)?P([q.x,pr.y,top]):P([pr.x,q.y,top]);c.lineTo(m[0],m[1]);c.lineTo(u[0],u[1]);c.lineTo(a[0],a[1]);c.moveTo(u[0],u[1])});c.stroke()});c.globalAlpha=1;
+  c.setLineDash([]);feedChains(b,its).forEach(ch=>{if(ch.pts.length<2)return;const top=(E3.cut?130:E3H[b])-6;c.strokeStyle=ch.col;c.globalAlpha=ch.out?.3:.75;c.lineWidth=1.8;if(!ch.ref)c.setLineDash([6,4]);c.beginPath();
+    ch.pts.forEach((q,i)=>{const z=q.h??EL_T[q.t].h,zz=E3.cut&&q.t!=='utelampa'?Math.min(z,top-30):z,a=P([q.x,q.y,zz]),u=P([q.x,q.y,top]);if(!i){c.moveTo(a[0],a[1]);c.lineTo(u[0],u[1]);return}const pr=ch.pts[i-1],m=Math.abs(q.x-pr.x)>=Math.abs(q.y-pr.y)?P([q.x,pr.y,top]):P([pr.x,q.y,top]);c.lineTo(m[0],m[1]);c.lineTo(u[0],u[1]);c.lineTo(a[0],a[1]);c.moveTo(u[0],u[1])});c.stroke();c.setLineDash([])});c.globalAlpha=1;
   c.setLineDash([5,4]);its.forEach(sw=>(sw.links||[]).forEach((Lk,k)=>Lk.forEach(id=>{const l=byId[id];if(!l)return;const top=E3H[b]-5,a=P([sw.x,sw.y,sw.h??110]),m1=P([sw.x,sw.y,top]),m2=P([l.x,sw.y,top]),m3=P([l.x,l.y,top]),z=P([l.x,l.y,l.h??240]);
     c.strokeStyle=BTN_COL[k];c.globalAlpha=l.on?.9:.45;c.lineWidth=1.4;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.lineTo(m3[0],m3[1]);c.lineTo(z[0],z[1]);c.stroke()})));
   c.setLineDash([]);c.globalAlpha=1;
