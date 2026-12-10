@@ -623,7 +623,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:43';
+const BUILD='2026-12-10 15:46';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1765,7 +1765,11 @@ async function elHue(dev,on){const tok=await authToken(sbU(),sbK());if(!tok)retu
 // utebelysning som lyser på drönarbilden. Bilden är ritad efter grundmåtten, så lamporna placeras med grundkoordinaterna.
 function elLit(){const L=$('#lit');if(!L)return;const f=scene().flow,pr=f&&f.proj;if(!pr||get('pic')||!PRIV[scene().day]){L.innerHTML='';return}
   let g='<defs><radialGradient id="litg"><stop offset="0" stop-color="#fff1c8" stop-opacity=".95"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>';
-  Object.keys(EL_B).forEach(b=>{const M=pr[b];if(!M)return;EL[b].items.filter(i=>i.t==='utelampa'&&i.on&&!itOut(i)).forEach(i=>{const z=i.h??200,X=i.x*M[0][0]+i.y*M[1][0]+z*M[2][0]+M[3][0],Y=i.x*M[0][1]+i.y*M[1][1]+z*M[2][1]+M[3][1];
+  Object.keys(EL_B).forEach(b=>{const M=pr[b];if(!M)return;
+    // syns väggen från drönaren? Kamerans riktning är den som projektionen plattar ut; taket (uppåt) syns alltid
+    const A0=[M[0][0],M[1][0],M[2][0]],A1=[M[0][1],M[1][1],M[2][1]],d=[A0[1]*A1[2]-A0[2]*A1[1],A0[2]*A1[0]-A0[0]*A1[2],A0[0]*A1[1]-A0[1]*A1[0]],sg=d[2]>=0?1:-1;
+    const seen=i=>{const sd=i.side||1,n=i.ori==='v'?[sd,0,0]:[0,sd,0];return(n[0]*d[0]+n[1]*d[1])*sg>0};
+    EL[b].items.filter(i=>i.t==='utelampa'&&i.on&&!itOut(i)&&seen(i)).forEach(i=>{const z=i.h??200,X=i.x*M[0][0]+i.y*M[1][0]+z*M[2][0]+M[3][0],Y=i.x*M[0][1]+i.y*M[1][1]+z*M[2][1]+M[3][1];
     g+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="46" fill="url(#litg)"/><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#fff6dc"/>`})});
   L.innerHTML=g}
 function elPulse(p){elUI.pulse={...p,t:Date.now()};clearTimeout(elPulse.t);elPulse.t=setTimeout(()=>{elUI.pulse=null;if(view==='installningar')elRender(elUI.b)},1600)}
