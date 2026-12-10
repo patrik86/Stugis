@@ -699,10 +699,16 @@ async function live(u,k){
     if(le.ok){const l=(await le.json())[0];if(l)esp={t:new Date(l.ts),rssi:l.rssi==null?null:+l.rssi}}
   }catch(e){}
   let cmds=null;try{const c=await fetch(`${u}/rest/v1/commands?select=*&order=id.desc&limit=40`,{headers:H});if(c.ok)cmds=await c.json()}catch(e){}
-  return{pts:rows.map(r=>({...r,t:new Date(r.ts)})),days,extra,cmds,meter,esp,src:'Homey (live)'};
+  let phase=null;try{const ph=await fetch(`${u}/rest/v1/meter?select=ts,u1,u2,u3,i1,i2,i3&u1=not.is.null&order=ts.desc&limit=1`,{headers:H});
+    if(ph.ok){const l=(await ph.json())[0];if(l)phase={t:new Date(l.ts),u:[l.u1,l.u2,l.u3].map(v=>v==null?null:+v),i:[l.i1,l.i2,l.i3].map(v=>v==null?null:+v)}}}catch(e){}
+  return{pts:rows.map(r=>({...r,t:new Date(r.ts)})),days,extra,cmds,meter,esp,phase,src:'Homey (live)'};
 }
 const lastP=()=>st.pts[st.pts.length-1]||{t:new Date()};
 // Elmätarens (ESP:ns) wifi-signal: staplar 0–4, och om den har slutat höra av sig
+// Fasvakt: elmätaren skickar spänning och ström per fas. Saknas spänning på en eller två faser har en huvudsäkring troligen gått.
+function phaseState(){const f=st.phase;if(!f||Date.now()-f.t>10*6e4)return null;const dead=f.u.map((v,i)=>v!=null&&v<100?'L'+(i+1):null).filter(Boolean);
+  if(dead.length&&dead.length<3)return{warn:true,text:`Fas ${dead.join(' och ')} saknar spänning. En huvudsäkring (glassäkringarna i Barnens stuga) har troligen gått. Övriga faser fungerar.`,f};
+  return{warn:false,f}}
 function espSig(){const e=st.esp;if(!e)return null;const age=(Date.now()-e.t)/6e4,r=e.rssi,
   bars=r==null?0:r>=-60?4:r>=-67?3:r>=-75?2:r>=-85?1:0,off=age>5,
   q=r==null?'okänd':r>=-60?'Mycket bra':r>=-67?'Bra':r>=-75?'Okej':r>=-85?'Svag':'Mycket svag',
@@ -857,7 +863,8 @@ function common(){applyName();
   $('#src').textContent=fresh?st.src:st.src+' (gammalt)';$('#upd').textContent=hm(p.t);
   $$('[data-demo]').forEach(e=>e.hidden=st.src!=='demodata');
   const ageMin=(Date.now()-p.t)/6e4;
-  $$('[data-warn]').forEach(w=>{if(st.src!=='demodata'&&ageMin>15){w.style.display='block';w.textContent='Stugan har inte rapporterat sedan '+p.t.toLocaleString('sv-SE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' ('+(ageMin<120?Math.round(ageMin)+' min':Math.round(ageMin/60)+' tim')+'). Troligen är internet (wifi-dongeln) eller strömmen borta. Värmen fortsätter ändå att styras av Homey i stugan.'}else if(p.stale){w.style.display='block';w.textContent='Homey får inga nya värden från: '+p.stale+'. Starta om Shelly-appen i Homey (Inställningar → Appar → Shelly) eller kontrollera wifi i stugan.'}else w.style.display='none'});
+  const PH=phaseState();
+  $$('[data-warn]').forEach(w=>{if(PH&&PH.warn){w.style.display='block';w.textContent=PH.text;return}if(st.src!=='demodata'&&ageMin>15){w.style.display='block';w.textContent='Stugan har inte rapporterat sedan '+p.t.toLocaleString('sv-SE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' ('+(ageMin<120?Math.round(ageMin)+' min':Math.round(ageMin/60)+' tim')+'). Troligen är internet (wifi-dongeln) eller strömmen borta. Värmen fortsätter ändå att styras av Homey i stugan.'}else if(p.stale){w.style.display='block';w.textContent='Homey får inga nya värden från: '+p.stale+'. Starta om Shelly-appen i Homey (Inställningar → Appar → Shelly) eller kontrollera wifi i stugan.'}else w.style.display='none'});
 }
 const WX={0:'Klart',1:'Mest klart',2:'Halvklart',3:'Mulet',45:'Dimma',48:'Rimfrost',51:'Duggregn',53:'Duggregn',55:'Duggregn',56:'Underkylt duggregn',57:'Underkylt duggregn',61:'Lätt regn',63:'Regn',65:'Kraftigt regn',66:'Underkylt regn',67:'Underkylt regn',71:'Lätt snö',73:'Snö',75:'Kraftig snö',77:'Snökorn',80:'Regnskurar',81:'Regnskurar',82:'Kraftiga skurar',85:'Snöbyar',86:'Snöbyar',95:'Åska',96:'Åska med hagel',99:'Åska med hagel'};
 let wx=null,wxAt=0;
@@ -985,8 +992,9 @@ function renderDevices(){
     ['SE4 – Malmö','Spotpris (Happy Spot Price)',fmt(p.spot_ore,1)+' öre/kWh',false],
     ['Elpris totalt','Homey-variabel',fmt((p.total_ore||0)/100,2)+' kr/kWh',false],
     ['Ute vid stugan','Open-Meteo',fmt(p.temp_out,1)+' °C',false]];
+  {const PH=phaseState();if(PH)R.splice(5,0,['Elmätare, faser','Spänning och ström per fas',PH.f.u.map((v,i)=>'L'+(i+1)+' '+(v==null?'–':fmt(v,0)+' V')+' '+(PH.f.i[i]==null?'':fmt(PH.f.i[i],1)+' A')).join(' · '),PH.warn?'Fas saknas':false])}
   const sg=espSig();if(sg)R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);
-  $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
+  $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${typeof r[3]==='string'?esc(r[3]):r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
   $('#devFoot').textContent='Senaste mätpunkt '+p.t.toLocaleString('sv-SE')+'. Homey skickar var 5:e minut via flödet "Stugkoll insamling".';
 }
 let camTimer=null;
