@@ -655,7 +655,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 16:53';
+const BUILD='2026-12-10 17:02';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -853,7 +853,7 @@ function line(svg,P,series,o={}){
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
   s.onpointermove=e=>{const b=s.getBoundingClientRect(),m=(e.clientX-b.left)*s.clientWidth/b.width,t=t0+(m-L)/(W-L-R)*(t1-t0),p=P.reduce((a,c)=>Math.abs(c.t-t)<Math.abs(a.t-t)?c:a);if(Math.abs(p.t-t)>3*36e5){tip.style.display='none';return}
     const c=s.querySelector('.cur');c.setAttribute('x1',x(+p.t));c.setAttribute('x2',x(+p.t));c.style.display='';tip.style.display='block';
-    const my=e.clientY-b.top;let best=-1,bd=1e9;series.forEach((se,i)=>{const v=p[se.key];if(v==null)return;const d=Math.abs(y(v)-my);if(d<bd){bd=d;best=i}});
+    const my=(e.clientY-b.top)*s.clientHeight/b.height;let best=-1,bd=1e9;series.forEach((se,i)=>{const v=p[se.key];if(v==null)return;const d=Math.abs(y(v)-my);if(d<bd){bd=d;best=i}});
     s.querySelectorAll('path.ser').forEach(q=>{const on=series.length<2||+q.dataset.s===best;q.style.opacity=on?'1':'.25';q.setAttribute('stroke-width',on?'3':'2')});
     s.querySelectorAll('circle.dot').forEach(q=>{const se=series[+q.dataset.s],v=p[se.key];if(v==null){q.style.display='none';return}q.setAttribute('cx',x(+p.t));q.setAttribute('cy',y(v));q.style.display='';q.setAttribute('r',+q.dataset.s===best?6:4)});
     const ord=series.map((se,i)=>i).sort((a,b2)=>(b2===best)-(a===best));
@@ -1298,7 +1298,7 @@ function renderCompare(){archive();
       g+=`<text x="${L+6}" y="${Tp}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">${C.u}</text><line class="cur" y1="${Tp}" y2="${H-B}" stroke="#ecebe2" stroke-opacity=".35" style="display:none"/><circle class="dot" r="8" fill="none" stroke-width="2.5" style="display:none"/>`;
       s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
       s.onpointermove=e=>{const r=s.getBoundingClientRect(),mm=(e.clientX-r.left)*s.clientWidth/r.width,m=Math.max(0,Math.min(11,Math.floor((mm-L)/(W-L-R)*12)));const cl=s.querySelector('.cur');cl.setAttribute('x1',x(m));cl.setAttribute('x2',x(m));cl.style.display='';
-        const my=e.clientY-r.top;let best=-1,bd=1e9;years.forEach((yr,i)=>{const v=val(yr,m);if(v==null)return;const dd=Math.abs(y(v)-my);if(dd<bd){bd=dd;best=i}});
+        const my=(e.clientY-r.top)*s.clientHeight/r.height;let best=-1,bd=1e9;years.forEach((yr,i)=>{const v=val(yr,m);if(v==null)return;const dd=Math.abs(y(v)-my);if(dd<bd){bd=dd;best=i}});
         s.querySelectorAll('g.yr').forEach(q=>q.style.opacity=years.length<2||+q.dataset.y===best?'1':'.25');
         const dt=s.querySelector('circle.dot');if(dt&&best>=0){dt.setAttribute('cx',x(m));dt.setAttribute('cy',y(val(years[best],m)));dt.setAttribute('stroke',cols[best]);dt.style.display=''}
         const ord=years.map((yr,i)=>i).sort((a,b2)=>(b2===best)-(a===best));
