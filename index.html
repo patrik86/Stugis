@@ -327,6 +327,37 @@ body.noscroll{overflow:hidden}
 .flw .nd{fill:#11130f;stroke:#f3f1e6;stroke-width:1.6}.flw .ndi{fill:#f3f1e6}
 @media(prefers-reduced-motion:reduce){.flw .fb{stroke:rgba(236,246,206,.4)}}
 @media(max-width:700px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{left:3%;top:4%;max-width:60%}#ovC{grid-template-columns:1fr 1fr}}
+/* kompakt sidhuvud och rutor (10 dec) */
+@media(min-width:701px){
+.top{padding-bottom:8px;margin-bottom:12px}
+.eyebrow{font-size:10px;margin:0 0 4px}
+h1{font-size:clamp(20px,2vw,28px)}
+.lede{font-size:14px;margin-top:4px}
+.hrow{margin-bottom:12px}
+.hclk #clkT{font-size:clamp(22px,2.4vw,34px)}
+.hclk #clkD{font-size:10px}
+.hero{padding:10px}
+.tb{padding:6px 9px 7px}
+.tb .mono{font-size:9px}
+.tb b{font-size:18px;margin-top:3px}.tb b small{font-size:11px}
+.tb em{font-size:11px}
+.tb .tw{margin-top:4px;gap:8px}.tb .tw strong{font-size:14px}.tb .tw svg{width:28px;height:28px}
+.ovx{padding:8px 11px}
+.ovx .mono{font-size:9px}
+.ovx .bg{font-size:21px;margin:2px 0 1px}.ovx .bg small{font-size:12px}
+.ovx .kv{padding:2px 0;font-size:12px}
+#ovC .cc{padding:8px 11px}
+#ovC .bg{font-size:22px}
+#ovC .lb{font-size:12.5px}
+#ovC .ro{font-size:11.5px}
+#ovC .su{font-size:11.5px;margin:-1px 0 4px}
+#ovC .ft{padding:5px 11px}
+.wx svg{width:34px;height:34px}.wxwhy{font-size:11px;margin-bottom:5px}
+.ptl .mono{font-size:9px}
+.pt{font-size:clamp(15px,1.6vw,22px);margin:4px 0 5px}
+.sech h3{font-size:clamp(16px,1.7vw,21px)}
+.sech p{font-size:13px}
+}
 /* bilden: på datorn hela, på mobil inzoomad på husen */
 .media{position:relative;overflow:hidden}
 .mz{position:relative}
@@ -623,7 +654,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:56';
+const BUILD='2026-12-10 16:00';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
