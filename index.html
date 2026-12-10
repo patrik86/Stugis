@@ -206,6 +206,16 @@ h2{font:700 22px Rajdhani;margin:0}
 #ovW{right:1.6%;top:2.5%;width:min(250px,27%)}
 .hit{position:absolute;display:block;border-radius:6px}
 .hit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hit:hover{background:rgba(255,236,190,.08);box-shadow:inset 0 0 0 1px var(--acc)}
+/* husen på drönarbilden: markeras när musen är över, öppnas bara vid klick på själva huset */
+#hov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hov[hidden]{display:none}
+#hov a{pointer-events:visiblePainted;cursor:pointer}
+#hov polygon{fill:rgba(255,236,190,0);stroke:transparent;stroke-width:3;stroke-linejoin:round;transition:fill .2s,stroke .2s}
+#hov a:hover polygon,#hov a:focus-visible polygon{fill:rgba(255,236,190,.10);stroke:var(--acc);filter:drop-shadow(0 0 6px rgba(242,107,46,.7))}
+#hov a:focus{outline:none}
+#hov .hl{fill:#f3f1e6;font:600 22px Rajdhani,sans-serif;letter-spacing:.08em;opacity:0;transition:opacity .2s;pointer-events:none;paint-order:stroke;stroke:#000;stroke-width:4px}
+#hov a:hover .hl,#hov a:focus-visible .hl{opacity:1}
 /* toppraden: Stugan, Barnens stuga, Idag */
 .tops{position:absolute;left:27%;right:30.5%;top:2.5%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr);gap:6px;line-height:1.2}
 .tb{position:relative;background:rgba(16,18,15,.88);border:1px solid #454c3e;padding:9px 12px 10px;color:var(--ink);font:inherit;line-height:1.25;text-align:left;cursor:pointer;text-decoration:none;display:block;backdrop-filter:blur(3px);transition:border-color .2s}
@@ -290,13 +300,13 @@ h2{font:700 22px Rajdhani;margin:0}
     <div class="stage" id="stage"><div class="media"><div class="mz"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
       <div class="flw" id="flw" hidden><svg id="flow" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div>
       <div class="ptl"><span class="mono">Stugkoll / Er stuga</span><div class="pt"><span data-name>Stugis</span> / Status.</div><span class="mono">Live-telemetri</span></div>
-      <div id="pins"></div></div></div>
+      <div id="pins"></div><svg id="hov" viewBox="0 0 1600 1000" preserveAspectRatio="none" hidden></svg></div></div>
       <div class="tops" id="tops"></div>
       <div class="ovx" id="ovW"></div>
       <div class="ovx" id="ovP"><span class="mono">Idag / Elpris</span><span class="bg num" id="ovPnow"></span><div class="fig"><svg id="ovPrice"></svg><div class="tip"></div></div><span class="mono" id="ovPlh" style="margin-top:4px"></span></div>
       <div class="ovx" id="ovC"></div>
     </div>
-    <div class="stagefoot"><p class="mono">Tryck på huset för planlösningen · <span id="sun"></span></p><details class="exp"><summary class="btn g">Exportera till Excel ↓</summary><div class="expm"><button type="button" data-exp="manader">Månader</button><button type="button" data-exp="dygn">Dygn (all historik)</button><button type="button" data-exp="matvarden">Mätvärden var 5:e min</button><button type="button" data-exp="elmatare">Elmätaren, 15 min</button></div></details></div>
+    <div class="stagefoot"><p class="mono">Tryck på ett hus för att öppna det · <span id="sun"></span></p><details class="exp"><summary class="btn g">Exportera till Excel ↓</summary><div class="expm"><button type="button" data-exp="manader">Månader</button><button type="button" data-exp="dygn">Dygn (all historik)</button><button type="button" data-exp="matvarden">Mätvärden var 5:e min</button><button type="button" data-exp="elmatare">Elmätaren, 15 min</button></div></details></div>
   </div>
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Ert hus</span><h3>Stugan / Rum.</h3><p>Tryck på ett rum för detaljer.</p></div><a class="back" href="#rum">Öppna planlösning →</a></div>
     <div class="planwrap"><div class="plan" id="plan2"></div><div class="side" id="roomSide2"></div></div></div>
@@ -540,7 +550,7 @@ const CONFIG={
   scenes:{
     dron:{day:'stugan-dag.svg',night:'stugan-natt.svg',hits:[{name:'Stugan',r:[46.7,26.9,34.2,37.1],href:'#rum'},{name:'Barnens stuga',r:[20.1,40.8,21.2,29.1],href:'#barnstuga'}],
       // elslingan från elcentralen i Barnens stuga (koordinater i bildens 1600×1000, från tools/drone.py)
-      flow:{"trunk":"M595.2 1060.0 L596.5 1040.5 L598.0 1021.2 L599.9 1002.1 L601.9 983.3 L604.2 964.7 L606.6 946.4 L609.2 928.3 L612.0 910.6 L614.8 893.1 L617.8 876.0 L620.8 859.2 L623.8 842.8 L626.9 826.7 L630.0 811.1 L633.0 795.8 L636.0 781.0 L638.9 766.6 L641.6 752.7 L644.3 739.2 L646.8 726.2 L649.1 713.7 L651.2 701.8 L653.1 690.3 L654.7 679.5 L656.1 669.1 L657.2 659.4 L657.9 650.3 L658.3 641.8 L658.3 633.9 L657.9 626.6 L657.1 620.1 L655.8 614.1 L654.1 608.9 L651.9 604.4 L649.2 600.7 L645.9 597.6 L642.0 595.3 L637.6 593.8 L632.5 593.1 L626.8 593.2 L613.0 591.2 L605.7 590.1 L598.4 589.1 L591.0 588.0 L583.7 586.9 L576.4 585.9 L569.0 584.8 L561.7 583.7 L554.4 582.7 L547.0 581.6 L539.7 580.5 L532.4 579.4 L538.9 574.2 L543.7 572.5 L548.5 570.9 L553.3 569.3 L558.0 567.7 L562.7 566.2 L567.4 564.7 L572.1 563.2 L576.7 561.8 L581.3 560.4 L585.9 559.1 L590.4 557.8 L594.9 556.5 L599.4 555.2 L603.9 554.0 L608.3 552.9 L612.7 551.7 L617.1 550.6 L621.4 549.5 L625.8 548.5 L630.1 547.5 L634.3 546.5 L638.6 545.6 L642.8 544.7 L647.0 543.8 L651.1 543.0 L655.2 542.2 L659.3 541.5 L663.4 540.7 L667.5 540.1 L671.5 539.4 L675.5 538.8 L679.4 538.2 L683.3 537.7 L687.2 537.2 L691.1 536.7 L695.0 536.2 L698.8 535.8 L702.6 535.5 L706.3 535.1 L710.1 534.8 L713.8 534.6 L717.5 534.3 L721.1 534.1 L724.7 534.0 L728.3 533.8 L731.9 533.7 L735.4 533.7 L738.9 533.7 L742.4 533.7 L745.9 533.7 L749.3 533.8 L752.7 533.9 L756.1 534.1 L759.4 534.3 L762.7 534.5 L766.0 534.8 L769.3 535.0 L772.5 535.4 L775.7 535.7 L1012.3 597.6 L1030.7 594.1 L1042.6 585.3","box":[626.8,593.2],"mask":["532,516 504,579 504,516 532,453","619,596 582,676 582,613 600,554 619,533","582,676 342,641 342,578 582,613","328,583 399,427 472,418 423,528","590,621 328,583 423,528 611,555","423,528 472,418 555,452 529,510","423,528 529,510 632,528 611,555","530,601 570,607 561,636 521,630"],"trees":["591,882,63 604,911,51 627,884,59 612,889,47 616,862,59 602,880,53 619,889,43 615,891,60 603,916,62"],"pole":"646.2,764.2 651.2,764.2 654.7,660.4 642.7,660.4"}},
+      flow:{"trunk":"M595.2 1060.0 L596.5 1040.5 L598.0 1021.2 L599.9 1002.1 L601.9 983.3 L604.2 964.7 L606.6 946.4 L609.2 928.3 L612.0 910.6 L614.8 893.1 L617.8 876.0 L620.8 859.2 L623.8 842.8 L626.9 826.7 L630.0 811.1 L633.0 795.8 L636.0 781.0 L638.9 766.6 L641.6 752.7 L644.3 739.2 L646.8 726.2 L649.1 713.7 L651.2 701.8 L653.1 690.3 L654.7 679.5 L656.1 669.1 L657.2 659.4 L657.9 650.3 L658.3 641.8 L658.3 633.9 L657.9 626.6 L657.1 620.1 L655.8 614.1 L654.1 608.9 L651.9 604.4 L649.2 600.7 L645.9 597.6 L642.0 595.3 L637.6 593.8 L632.5 593.1 L626.8 593.2 L613.0 591.2 L605.7 590.1 L598.4 589.1 L591.0 588.0 L583.7 586.9 L576.4 585.9 L569.0 584.8 L561.7 583.7 L554.4 582.7 L547.0 581.6 L539.7 580.5 L532.4 579.4 L538.9 574.2 L543.7 572.5 L548.5 570.9 L553.3 569.3 L558.0 567.7 L562.7 566.2 L567.4 564.7 L572.1 563.2 L576.7 561.8 L581.3 560.4 L585.9 559.1 L590.4 557.8 L594.9 556.5 L599.4 555.2 L603.9 554.0 L608.3 552.9 L612.7 551.7 L617.1 550.6 L621.4 549.5 L625.8 548.5 L630.1 547.5 L634.3 546.5 L638.6 545.6 L642.8 544.7 L647.0 543.8 L651.1 543.0 L655.2 542.2 L659.3 541.5 L663.4 540.7 L667.5 540.1 L671.5 539.4 L675.5 538.8 L679.4 538.2 L683.3 537.7 L687.2 537.2 L691.1 536.7 L695.0 536.2 L698.8 535.8 L702.6 535.5 L706.3 535.1 L710.1 534.8 L713.8 534.6 L717.5 534.3 L721.1 534.1 L724.7 534.0 L728.3 533.8 L731.9 533.7 L735.4 533.7 L738.9 533.7 L742.4 533.7 L745.9 533.7 L749.3 533.8 L752.7 533.9 L756.1 534.1 L759.4 534.3 L762.7 534.5 L766.0 534.8 L769.3 535.0 L772.5 535.4 L775.7 535.7 L1012.3 597.6 L1030.7 594.1 L1042.6 585.3","box":[626.8,593.2],"mask":["532,516 504,579 504,516 532,453","619,596 582,676 582,613 600,554 619,533","582,676 342,641 342,578 582,613","328,583 399,427 472,418 423,528","590,621 328,583 423,528 611,555","423,528 472,418 555,452 529,510","423,528 529,510 632,528 611,555","530,601 570,607 561,636 521,630"],"trees":["591,882,63 604,911,51 627,884,59 612,889,47 616,862,59 602,880,53 619,889,43 615,891,60 603,916,62"],"pole":"646.2,764.2 651.2,764.2 654.7,660.4 642.7,660.4","shapes":{"stugan":["737,450 788,326 839,323 1209,420 1288,503 1288,516 1201,625 1099,599 760,510"],"barn":["328,583 399,427 472,418 555,452 632,528 619,596 582,676 342,641"]}}},
     foto:{day:'stugan-foto.jpg',night:'stugan-foto-natt.jpg',hits:[{name:'Stugan',r:[48,36,34,20],href:'#rum'},{name:'Barnens stuga',r:[15,38,18,16],href:'#barnstuga'}]}},
   // databasen: den publika nyckeln får bara läsa
   name:'Stugis',            // stugans namn (kan ändras under Inställningar)
@@ -834,7 +844,11 @@ function renderOverview(){
       `<div><em>Kostnad</em><strong class="num">${TD?(TD.meas?'':'≈ ')+fmt(TD.kr,0):fmt(T.kr+fixed,0)}<small>kr</small></strong></div>`+
       `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#2b2f27" stroke-width="5"/>${seg}</svg></div></a>`;
   renderFlow(kwNow,stS&&!mFresh);
-  $('#pins').innerHTML=(get('pic')?[]:scene().hits).map(q=>`<a class="hit" href="${q.href}" aria-label="${esc(q.name)}" title="${esc(q.name)}" style="left:${q.r[0]}%;top:${q.r[1]}%;width:${q.r[2]}%;height:${q.r[3]}%"></a>`).join('');
+  const sh=scene().flow&&scene().flow.shapes,useSh=!!sh&&!get('pic')&&!!PRIV[scene().day],hv=$('#hov');hv.toggleAttribute('hidden',!useSh);
+  if(useSh&&!hv.dataset.done){const H=[['stugan','Stugan','#rum'],['barn','Barnens stuga','#barnstuga']];
+    hv.innerHTML=H.map(([k,n,h])=>{const P=sh[k].join(' ').split(' ').map(q=>q.split(',').map(Number)),cx=P.reduce((a,q)=>a+q[0],0)/P.length,cy=Math.min(...P.map(q=>q[1]))-12;
+      return`<a href="${h}" aria-label="${n}"><title>${n}</title>${sh[k].map(pt=>`<polygon points="${pt}"/>`).join('')}<text class="hl" x="${cx.toFixed(0)}" y="${cy.toFixed(0)}" text-anchor="middle">${n.toUpperCase()}</text></a>`}).join('');hv.dataset.done='1'}
+  $('#pins').innerHTML=(get('pic')||useSh?[]:scene().hits).map(q=>`<a class="hit" href="${q.href}" aria-label="${esc(q.name)}" title="${esc(q.name)}" style="left:${q.r[0]}%;top:${q.r[1]}%;width:${q.r[2]}%;height:${q.r[3]}%"></a>`).join('');
   // väder
   const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat??56,CONFIG.lon??13.5)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
@@ -900,7 +914,7 @@ function planSVG(){const p=lastP(),R=CONFIG.rooms,wc='#8d947f',fu='stroke="#5c63
       (I.none?'':`<text x="${cx}" y="${cy+20}" text-anchor="middle" fill="${I.heat?'#f26b2e':'#ecebe2'}" font-size="${small?20:24}" font-weight="700" font-family="Orbitron,sans-serif" pointer-events="none">${esc(I.val)}</text>`)+
       (I.stale?`<text x="${cx}" y="${cy+40}" text-anchor="middle" fill="#d9b96a" font-size="11" letter-spacing="1.5" font-family="'Share Tech Mono',monospace" pointer-events="none">INGA NYA VÄRDEN</text>`:'')+'</g>'}).join('');
   // möbler från ritningen
-  g+=`<g pointer-events="none"><rect x="545" y="150" width="50" height="63" ${fu}/><text x="570" y="190" text-anchor="middle" fill="#d9b96a" font-size="18" font-weight="700" font-family="Rajdhani">K</text>
+  g+=`<g pointer-events="none"><g transform="translate(568 162) rotate(45)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#2a2e27" stroke="#d9b96a" stroke-width="2"/><circle r="7" fill="none" stroke="#d9b96a" stroke-width="1.5"/></g><text x="540" y="196" text-anchor="middle" fill="#d9b96a" font-size="13" font-weight="700" font-family="Rajdhani">Kamin</text>
     <path d="M595 140V305H680V140" ${fu}/><rect x="602" y="150" width="72" height="60" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>${[[621,169,9],[650,166,10],[621,194,8],[652,194,6]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" ${fu}/>`).join('')}
     <rect x="605" y="262" width="68" height="38" ${fu}/><path d="M639 262v38" ${fu}/>
     <rect x="768" y="150" width="82" height="62" ${fu}/><text x="809" y="188" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">K/F</text><rect x="768" y="212" width="82" height="88" ${fu}/>
@@ -1182,7 +1196,6 @@ document.addEventListener('click',e=>{
   const kb=e.target.closest('[data-cmd]');if(kb){const[d,a]=kb.dataset.cmd.split(':');sendCmd(d,a);return}
   const cb=e.target.closest('[data-cmp]');if(cb){cmpKey=cb.dataset.cmp;set('cmp')(cmpKey);render();return}
   const pb=e.target.closest('[data-p]');if(pb){period=pb.dataset.p;set('period')(period);render();return}
-  if(e.target.closest('#stage')&&!e.target.closest('.ovx,.tb,.hit')){location.hash='#rum';return}
 });
 document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selRoom=+rb.dataset.room;render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Loggar in…';
