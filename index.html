@@ -238,6 +238,8 @@ h2{font:700 22px Rajdhani;margin:0}
 .elside .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 .elside fieldset{border:1px solid #2f342a;margin:10px 0 0;padding:6px 10px 8px}.elside legend{font-size:13px;color:var(--mute);padding:0 4px}
 .elmsg{font-size:13px;color:var(--mute);margin:8px 0 0}
+.e3w canvas{display:block;width:100%;aspect-ratio:16/10;background:radial-gradient(ellipse at 50% 60%,#1d2119,#0f110e);border:1px solid var(--line);touch-action:none;cursor:grab}.e3w canvas:active{cursor:grabbing}
+.e3w .note{font-size:13px;color:var(--mute);margin:6px 0 0}
 .elmsg.w{color:#d9b96a}
 /* husen på drönarbilden: markeras när musen är över, öppnas bara vid klick på själva huset */
 #hov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1313,7 +1315,7 @@ const EL_B={
   vedbod:{name:'Vedboden',vb:[-70,-80,690,420],th:12,outline:[[0,0],[550,0],[550,250],[0,250]],doors:[[70,195],[330,460]]}};
 let EL=(()=>{try{return JSON.parse(localStorage.getItem('elplan_v1')||'null')||{}}catch(e){return{}}})();
 ['stugan','barn','vedbod'].forEach(b=>{EL[b]=EL[b]||{items:[]}});
-const elUI={mode:'visa',tool:null,sel:null,remote:null,msg:''};
+const elUI={mode:'visa',tool:null,sel:null,remote:null,msg:'',dim:'2d'};
 // väggar: [x1,y1,x2,y2,tjocklek], alltid med x1<=x2 och y1<=y2 (vågräta eller lodräta)
 function elWalls(b){let W;
   if(b==='stugan')W=PLAN_WALLS.map(w=>w.slice());
@@ -1387,12 +1389,17 @@ function elSide(b){const it=EL[b].items,edit=elUI.mode==='redigera',sel=edit&&el
 function elRender(b){const box=document.querySelector(`[data-elp="${b}"]`);if(!box)return;const edit=elUI.mode==='redigera';
   if(!box.dataset.init){box.innerHTML=`<div class="ph"><div><h2 style="font-size:24px">El &amp; belysning</h2><p>Uttag, strömbrytare, elcentral och lampor${b==='stugan'?' i stugan':b==='barn'?' i Barnens stuga':' i vedboden'}.</p></div></div>
     <div class="eltools"><div class="seg" role="group" aria-label="Läge"><button type="button" data-elmode="visa">Visa</button><button type="button" data-elmode="redigera">Redigera</button></div>
-    <div class="seg" role="group" aria-label="Vy"><button type="button" class="on" aria-pressed="true">2D</button><button type="button" disabled title="3D kommer i nästa steg">3D</button></div></div>
+    <div class="seg" role="group" aria-label="Vy"><button type="button" data-eldim="2d">2D</button><button type="button" data-eldim="3d">3D</button></div>
+    <div class="seg e3c" role="group" aria-label="Snurra och zooma" hidden><button type="button" data-e3="left" aria-label="Snurra åt vänster">↺</button><button type="button" data-e3="right" aria-label="Snurra åt höger">↻</button><button type="button" data-e3="out" aria-label="Zooma ut">−</button><button type="button" data-e3="in" aria-label="Zooma in">+</button><button type="button" data-e3="top">Uppifrån</button><button type="button" data-e3="cut">Hela väggar</button><button type="button" data-e3="reset">Återställ</button></div></div>
     <div class="elpal" hidden>${Object.keys(EL_T).map(t=>`<button type="button" data-eltool="${t}">${elPalIcon(t)}${esc(EL_T[t].n)}</button>`).join('')}</div>
-    <div class="elwrap"><div class="elsvg"></div><div class="elside"></div></div><p class="elmsg"></p>`;box.dataset.init='1'}
+    <div class="elwrap"><div><div class="elsvg"></div><div class="e3w" hidden><canvas class="e3" aria-label="3D-vy. Dra för att snurra och luta, tryck på en lampa för att tända."></canvas><p class="note e3n">Dra för att snurra och luta. Tryck på en lampa eller brytare för att tända och släcka. Prototyp – måtten följer ritningen.</p></div></div><div class="elside"></div></div><p class="elmsg"></p>`;box.dataset.init='1'}
+  if(edit&&elUI.dim==='3d')elUI.dim='2d';const d3=elUI.dim==='3d';
+  box.querySelectorAll('[data-eldim]').forEach(x=>{x.classList.toggle('on',x.dataset.eldim===elUI.dim);x.setAttribute('aria-pressed',x.dataset.eldim===elUI.dim)});
+  box.querySelector('.e3c').hidden=!d3;box.querySelector('.elsvg').hidden=d3;box.querySelector('.e3w').hidden=!d3;
   box.querySelectorAll('[data-elmode]').forEach(x=>{x.classList.toggle('on',x.dataset.elmode===elUI.mode);x.setAttribute('aria-pressed',x.dataset.elmode===elUI.mode)});
   box.querySelector('.elpal').hidden=!edit;box.querySelectorAll('[data-eltool]').forEach(x=>x.classList.toggle('on',x.dataset.eltool===elUI.tool));
   const sv=box.querySelector('.elsvg');sv.classList.toggle('edit',edit&&!!elUI.tool);sv.innerHTML=elSVG(b);box.querySelector('.elside').innerHTML=elSide(b);
+  if(d3)requestAnimationFrame(()=>e3Draw(b));
   const m=box.querySelector('.elmsg');m.textContent=elUI.remote===false?'Sparas bara på den här enheten tills tabellen el_plan finns i Supabase.':elUI.msg||'';m.classList.toggle('w',elUI.remote===false)}
 // spara: lokalt direkt, till Supabase efter en kort paus
 let elSaveT=null;
@@ -1417,6 +1424,7 @@ function elLit(){const L=$('#lit');if(!L)return;const f=scene().flow,pr=f&&f.pro
 // händelser
 document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp;elUI.b=b;
   const md=e.target.closest('[data-elmode]');if(md){elUI.mode=md.dataset.elmode;elUI.tool=null;elUI.sel=null;elRender(b);return}
+  const dm=e.target.closest('[data-eldim]');if(dm){elUI.dim=dm.dataset.eldim;if(elUI.dim==='3d')elUI.mode='visa';elRender(b);return}
   const tl=e.target.closest('[data-eltool]');if(tl){elUI.tool=elUI.tool===tl.dataset.eltool?null:tl.dataset.eltool;elUI.sel=null;elRender(b);return}
   const tg=e.target.closest('[data-eltoggle]');if(tg){const l=elFind(b,tg.dataset.eltoggle);if(l)elSet(b,[l.id],!l.on);return}
   const ac=e.target.closest('[data-elact]');if(ac){if(ac.dataset.elact==='del'){EL[b].items=EL[b].items.filter(i=>i.id!==elUI.sel);EL[b].items.forEach(i=>(i.links||[]).forEach((L,k)=>i.links[k]=L.filter(id=>id!==elUI.sel)));elSave(b);elLit()}elUI.sel=null;elRender(b);return}
@@ -1442,6 +1450,77 @@ document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');
   else if(x.dataset.link!=null){const k=+x.dataset.link;sel.links=sel.links||[];sel.links[k]=sel.links[k]||[];sel.links[k]=x.checked?[...new Set([...sel.links[k],x.value])]:sel.links[k].filter(id=>id!==x.value)}
   else return;
   elSave(b);elRender(b);elLit()});
+
+// ============ 3D-vy av ritningarna (prototyp) ============
+// Byggs direkt från samma data som 2D-ritningen (väggar, fönster, uttag, lampor), så ändrade mått syns direkt.
+// Egen enkel 3D-motor på canvas: väggarna delas i korta bitar och ritas bakifrån och fram.
+const E3={az:-.55,el:.62,zoom:1,drag:null,pts:[],ptr:new Map(),cut:true};
+const E3H={stugan:245,barn:240,vedbod:190};
+function e3Scene(b){const H=E3.cut?Math.min(130,E3H[b]):E3H[b],F=[],add=(q,col,kind)=>F.push({q,col,kind});
+  const box=(x1,y1,x2,y2,th,z0,z1,col)=>{const hz=Math.abs(y2-y1)<Math.abs(x2-x1),L=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(L/70));
+    for(let i=0;i<n;i++){const a=i/n,c=(i+1)/n,ax=x1+(x2-x1)*a,ay=y1+(y2-y1)*a,cx=x1+(x2-x1)*c,cy=y1+(y2-y1)*c,ox=hz?0:th/2,oy=hz?th/2:0;
+      const p=[[ax-ox,ay-oy],[cx-ox,cy-oy],[cx+ox,cy+oy],[ax+ox,ay+oy]];
+      for(let k=0;k<4;k++){const u=p[k],v=p[(k+1)%4];if((k===1&&i<n-1)||(k===3&&i>0))continue;add([[u[0],u[1],z0],[v[0],v[1],z0],[v[0],v[1],z1],[u[0],u[1],z1]],col,'side')}
+      add(p.map(q=>[q[0],q[1],z1]),col,'top')}};
+  const o=EL_B[b].outline;add(o.map(q=>[q[0],q[1],0]),'#20241d','floor');
+  if(b==='stugan')CONFIG.rooms.forEach(r=>add([[r.r[0],r.r[1],.5],[r.r[2],r.r[1],.5],[r.r[2],r.r[3],.5],[r.r[0],r.r[3],.5]],'#262a22','floor'));
+  elWalls(b).forEach(w=>box(w[0],w[1],w[2],w[3],w[4],0,H,'#9aa08c'));
+  // fönster: bröstning, överstycke och glas
+  if(b==='stugan'){PLAN_WIN.forEach(w=>{box(w[0],w[1],w[2],w[3],20,0,90,'#9aa08c');if(!E3.cut)box(w[0],w[1],w[2],w[3],20,205,H,'#9aa08c');
+      const zt=Math.min(205,H);add([[w[0],w[1],90],[w[2],w[3],90],[w[2],w[3],zt],[w[0],w[1],zt]],'rgba(143,178,180,.35)','glass')});
+    if(!E3.cut)box(960,325,960,410,20,205,H,'#9aa08c')}
+  if(b==='vedbod'&&!E3.cut)EL_B.vedbod.doors.forEach(d=>box(d[0],250,d[1],250,EL_B.vedbod.th,180,H,'#9aa08c'));
+  return F}
+function e3Proj(b,W,Hh){const o=EL_B[b].outline,xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,
+    ca=Math.cos(E3.az),sa=Math.sin(E3.az),se=Math.sin(E3.el),ce=Math.cos(E3.el),raw=p=>{const dx=p[0]-cx,dy=p[1]-cy,rx=dx*ca-dy*sa,ry=dx*sa+dy*ca;return[rx,ry*se-p[2]*ce,ry*ce+p[2]*se]};
+  // skala så att hela byggnaden (golv till lampor, plus lite utomhus) får plats
+  const m=60,c=[];o.forEach(q=>[0,E3H[b]].forEach(z=>{c.push(raw([q[0]-m,q[1]-m,z]),raw([q[0]+m,q[1]+m,z]))}));
+  const x0=Math.min(...c.map(q=>q[0])),x1=Math.max(...c.map(q=>q[0])),y0=Math.min(...c.map(q=>q[1])),y1=Math.max(...c.map(q=>q[1])),s=Math.min(W*.92/(x1-x0),Hh*.9/(y1-y0))*E3.zoom,ox=W/2-(x0+x1)/2*s,oy=Hh/2-(y0+y1)/2*s;
+  return p=>{const r=raw(p);return[ox+r[0]*s,oy+r[1]*s,r[2],s]}}
+function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`);if(!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
+  const P=e3Proj(b,W,Hh),F=e3Scene(b),light=[.45,-.6,.66];
+  const L=elLamps(b).filter(l=>l.on);
+  // golv först, sedan ljuset på golvet, sedan väggar bakifrån och fram
+  F.filter(f=>f.kind==='floor').forEach(f=>{const q=f.q.map(P);c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=f.col;c.fill()});
+  L.forEach(l=>{const g=P([l.x,l.y,0]),R=(l.t==='taklampa'?260:l.t==='utelampa'?200:170)*g[3],gr=c.createRadialGradient(g[0],g[1],0,g[0],g[1],R);gr.addColorStop(0,'rgba(255,214,130,.45)');gr.addColorStop(1,'rgba(255,190,90,0)');
+    c.save();if(l.t!=='utelampa'){const o=EL_B[b].outline.map(q=>P([q[0],q[1],0]));c.beginPath();o.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip()}   // ljuset inne stannar innanför väggarna
+    c.save();c.translate(g[0],g[1]);c.scale(1,Math.sin(E3.el));c.beginPath();c.arc(0,0,R,0,7);c.restore();c.fillStyle=gr;c.fill();c.restore()});
+  const rest=F.filter(f=>f.kind!=='floor').map(f=>{const q=f.q.map(P);return{f,q,d:q.reduce((a,p)=>a+p[2],0)/q.length}});
+  // sakerna (uttag, brytare, lampor) sorteras in bland väggbitarna
+  const items=EL[b].items.filter(i=>EL_T[i.t]).map(i=>{const p=P([i.x,i.y,i.h??EL_T[i.t].h]);return{it:i,p,d:p[2]+1}});
+  const all=[...rest,...items].sort((a,b2)=>a.d-b2.d);E3.pts=[];
+  all.forEach(e=>{if(e.f){const{f,q}=e;
+      c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();
+      if(f.kind==='glass'){c.fillStyle=f.col;c.fill();return}
+      const u=[f.q[1][0]-f.q[0][0],f.q[1][1]-f.q[0][1],f.q[1][2]-f.q[0][2]],v=[f.q[3][0]-f.q[0][0],f.q[3][1]-f.q[0][1],f.q[3][2]-f.q[0][2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],nl=Math.hypot(...n)||1;
+      const k=f.kind==='top'?1:.55+.4*Math.abs((n[0]*light[0]+n[1]*light[1])/nl);c.fillStyle=f.kind==='top'?'#c9cdb8':shade(f.col,k);c.fill();
+      if(f.kind==='top'){c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=.5;c.stroke()}return}
+    const{it,p}=e,T=EL_T[it.t],s=p[3],on=!!it.on;
+    if(T.lamp){const r=Math.max(4,(it.t==='taklampa'?14:10)*s);if(on){const g=c.createRadialGradient(p[0],p[1],0,p[0],p[1],r*6);g.addColorStop(0,'rgba(255,236,180,.9)');g.addColorStop(1,'rgba(255,200,100,0)');c.fillStyle=g;c.beginPath();c.arc(p[0],p[1],r*6,0,7);c.fill()}
+      c.beginPath();c.arc(p[0],p[1],r,0,7);c.fillStyle=on?'#fff0c0':'#3a3d35';c.fill();c.strokeStyle=on?'#ffcf7a':'#cfd2c4';c.lineWidth=1.5;c.stroke()}
+    else{const w=(it.t==='elcentral'?30:it.t==='brytare2'?14:9)*s,h=(it.t==='elcentral'?40:9)*s;c.fillStyle=it.t==='elcentral'?'#2a2418':'#e9e7dc';c.strokeStyle=it.t==='elcentral'?'#d9b96a':(T.btns&&elBtnOn(it,0)?BTN_COL[0]:'#6d7262');c.lineWidth=1.5;
+      c.fillRect(p[0]-w/2,p[1]-h/2,w,h);c.strokeRect(p[0]-w/2,p[1]-h/2,w,h);if(T.btns===2){c.beginPath();c.moveTo(p[0],p[1]-h/2);c.lineTo(p[0],p[1]+h/2);c.stroke()}}
+    E3.pts.push({id:it.id,x:p[0],y:p[1],r:Math.max(12,14*s)})});
+  // ledningar i taket: från brytare till lampa
+  c.setLineDash([5,4]);EL[b].items.forEach(sw=>(sw.links||[]).forEach((Lk,k)=>Lk.forEach(id=>{const l=elFind(b,id);if(!l)return;const a=P([sw.x,sw.y,sw.h??110]),m1=P([sw.x,sw.y,E3H[b]-5]),m2=P([l.x,sw.y,E3H[b]-5]),m3=P([l.x,l.y,E3H[b]-5]),z=P([l.x,l.y,l.h??240]);
+    c.strokeStyle=BTN_COL[k];c.globalAlpha=l.on?.9:.45;c.lineWidth=1.4;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.lineTo(m3[0],m3[1]);c.lineTo(z[0],z[1]);c.stroke()})));
+  c.setLineDash([]);c.globalAlpha=1;
+  if(b==='stugan'){c.font='600 12px Rajdhani,sans-serif';c.fillStyle='rgba(236,235,226,.6)';c.textAlign='center';CONFIG.rooms.forEach(r=>{const p=P([(r.r[0]+r.r[2])/2,(r.r[1]+r.r[3])/2,1]);c.fillText(r.name,p[0],p[1])})}}
+function shade(hex,k){const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,bl=n&255,f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return`rgb(${f(r)},${f(g)},${f(bl)})`}
+// snurra: dra åt sidan; luta: dra upp/ner; zooma: knappar eller två fingrar
+document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('canvas.e3');if(!cv)return;cv.setPointerCapture(e.pointerId);E3.ptr.set(e.pointerId,[e.clientX,e.clientY]);E3.drag={x:e.clientX,y:e.clientY,az:E3.az,el:E3.el,moved:false,d:null,z:E3.zoom}});
+document.addEventListener('pointermove',e=>{if(!E3.drag||!E3.ptr.has(e.pointerId))return;E3.ptr.set(e.pointerId,[e.clientX,e.clientY]);const cv=e.target.closest&&e.target.closest('canvas.e3');const b=cv&&cv.closest('[data-elp]').dataset.elp;if(!b)return;
+  if(E3.ptr.size===2){const[a,c2]=[...E3.ptr.values()],d=Math.hypot(a[0]-c2[0],a[1]-c2[1]);if(E3.drag.d==null)E3.drag.d=d;E3.zoom=Math.max(.5,Math.min(3,E3.drag.z*d/E3.drag.d));E3.drag.moved=true;e3Draw(b);return}
+  const dx=e.clientX-E3.drag.x,dy=e.clientY-E3.drag.y;if(Math.abs(dx)+Math.abs(dy)>4)E3.drag.moved=true;E3.az=E3.drag.az+dx*.008;E3.el=Math.max(.2,Math.min(1.5,E3.drag.el-dy*.006));e3Draw(b)});
+document.addEventListener('pointerup',e=>{if(!E3.ptr.has(e.pointerId))return;E3.ptr.delete(e.pointerId);const cv=e.target.closest&&e.target.closest('canvas.e3'),dr=E3.drag;if(E3.ptr.size)return;E3.drag=null;if(!cv||!dr||dr.moved)return;
+  const b=cv.closest('[data-elp]').dataset.elp,r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;
+  E3.pts.forEach(p=>{const d=Math.hypot(p.x-x,p.y-y);if(d<p.r&&(!best||d<best.d))best={...p,d}});if(!best)return;const it=elFind(b,best.id);if(!it)return;
+  if(EL_T[it.t].lamp)elSet(b,[it.id],!it.on);else if(EL_T[it.t].btns){const k=EL_T[it.t].btns>1&&x>best.x?1:0,Lk=(it.links&&it.links[k])||[];if(Lk.length)elSet(b,Lk,!elBtnOn(it,k))}});
+document.addEventListener('pointercancel',e=>{E3.ptr.delete(e.pointerId);if(!E3.ptr.size)E3.drag=null});
+document.addEventListener('click',e=>{const z=e.target.closest('[data-e3]');if(!z)return;const b=z.closest('[data-elp]').dataset.elp,a=z.dataset.e3;
+  if(a==='in')E3.zoom=Math.min(3,E3.zoom*1.25);else if(a==='out')E3.zoom=Math.max(.5,E3.zoom/1.25);else if(a==='left')E3.az-=Math.PI/8;else if(a==='right')E3.az+=Math.PI/8;else if(a==='top'){E3.el=1.5;E3.az=0}else if(a==='cut'){E3.cut=!E3.cut;z.textContent=E3.cut?'Hela väggar':'Låga väggar'}else if(a==='reset'){E3.az=-.55;E3.el=.62;E3.zoom=1}e3Draw(b)});
+addEventListener('resize',()=>{if(elUI.dim==='3d'&&elUI.b)e3Draw(elUI.b)});
 
 // klockan: alltid svensk tid (Europe/Stockholm), så sommar- och vintertid sköts automatiskt
 function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}).split(':'),
