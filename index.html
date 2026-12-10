@@ -283,6 +283,7 @@ h2{font:700 22px Rajdhani;margin:0}
 #ovC .ft{grid-column:1/-1;border-top:1px solid #343a2f;padding:7px 14px;display:flex;justify-content:space-between;gap:10px}
 #ovC .ft a{color:var(--mute);text-decoration:none}#ovC .ft a:hover{color:var(--acc)}
 #ovP .fig{min-height:110px}
+.wxwhy{margin:0 0 8px;font-size:12px;color:#e0b070}
 .wx{display:flex;align-items:center;gap:12px}.wx svg{width:44px;height:44px;stroke:var(--ink);fill:none;stroke-width:1.5}
 /* namnet uppe till vänster, direkt på bilden */
 .ptl{position:absolute;left:1.8%;top:3%;max-width:24%;line-height:1.15;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(0,0,0,.6)}
@@ -874,9 +875,10 @@ function common(){applyName();
 }
 const WX={0:'Klart',1:'Mest klart',2:'Halvklart',3:'Mulet',45:'Dimma',48:'Rimfrost',51:'Duggregn',53:'Duggregn',55:'Duggregn',56:'Underkylt duggregn',57:'Underkylt duggregn',61:'Lätt regn',63:'Regn',65:'Kraftigt regn',66:'Underkylt regn',67:'Underkylt regn',71:'Lätt snö',73:'Snö',75:'Kraftig snö',77:'Snökorn',80:'Regnskurar',81:'Regnskurar',82:'Kraftiga skurar',85:'Snöbyar',86:'Snöbyar',95:'Åska',96:'Åska med hagel',99:'Åska med hagel'};
 let wx=null,wxAt=0;
+let wxErr='';
 async function weather(){if(CONFIG.lat==null||Date.now()-wxAt<10*6e4)return;wxAt=Date.now();   // utan plats: försök igen när platsen har laddats
-  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=2`);
-    if(r.ok){wx=await r.json();if(view==='oversikt')renderOverview()}}catch(e){}}
+  try{wxErr='';const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=sunrise,sunset&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=2`);
+    if(r.ok){wx=await r.json();if(view==='oversikt')renderOverview()}else{wxErr='Vädertjänsten svarade inte ('+r.status+'). Försöker igen om 10 min.';wxAt=Date.now()-8*6e4}}catch(e){wxErr='Kunde inte nå vädertjänsten. Försöker igen strax.';wxAt=Date.now()-9*6e4}}
 function fcast(){const h=wx&&wx.hourly;if(!h||!h.time)return'';const now=Date.now(),out=[];
   for(let i=0;i<h.time.length&&out.length<4;i++){const t=new Date(h.time[i]);if(+t<now)continue;if(out.length&&t.getHours()%3)continue;out.push(i)}
   return'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;text-align:center;font-size:12px">'+out.map(i=>{const t=new Date(h.time[i]),pp=h.precipitation_probability[i];
@@ -910,7 +912,8 @@ function renderOverview(){
   // väder
   const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat??56,CONFIG.lon??13.5)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
-  $('#ovW').innerHTML=`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
+  const wxWhy=wx?'':CONFIG.lat==null?(st.src==='demodata'?'':'Saknar stugans position: plats.json hittas inte i Supabase.'):wxErr;
+  $('#ovW').innerHTML=(wxWhy?`<p class="wxwhy">${esc(wxWhy)}</p>`:'')+`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
     [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',c?fmt(c.relative_humidity_2m,0)+' %':'–'],['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
   // pris
   const pr=hourlyPrice();$('#ovPnow').innerHTML=fmt((p.total_ore||0)/100,2)+'<small>kr/kWh nu</small>';
