@@ -189,6 +189,10 @@ h2{font:700 22px Rajdhani;margin:0}
 .night{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,18,.55),rgba(6,8,18,.3));pointer-events:none;opacity:0;transition:opacity 2s}
 .stagefoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;line-height:1.4}
 .stagefoot p{margin:0;font-size:12px;color:var(--mute)}
+.exp{position:relative}.exp summary{list-style:none;min-height:36px;display:inline-flex;align-items:center;font-size:14px}.exp summary::-webkit-details-marker{display:none}
+.expm{position:absolute;right:0;bottom:calc(100% + 6px);z-index:30;background:#151713;border:1px solid #454c3e;display:flex;flex-direction:column;min-width:220px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.expm button{font:600 15px Rajdhani;color:var(--ink);background:none;border:0;border-bottom:1px solid #2b2f27;text-align:left;padding:10px 14px;cursor:pointer}.expm button:hover,.expm button:focus-visible{background:var(--olive);outline:none}
+.expb{flex-wrap:wrap}
 .btn{font:700 16px Rajdhani;background:var(--acc);color:#1a1c19;border:0;min-height:44px;padding:0 16px;cursor:pointer}
 .btn.g{background:var(--olive);color:var(--ink);border:1px solid #5f6853}
 .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -292,7 +296,7 @@ h2{font:700 22px Rajdhani;margin:0}
       <div class="ovx" id="ovP"><span class="mono">Idag / Elpris</span><span class="bg num" id="ovPnow"></span><div class="fig"><svg id="ovPrice"></svg><div class="tip"></div></div><span class="mono" id="ovPlh" style="margin-top:4px"></span></div>
       <div class="ovx" id="ovC"></div>
     </div>
-    <div class="stagefoot"><p class="mono">Tryck på huset för planlösningen · <span id="sun"></span></p></div>
+    <div class="stagefoot"><p class="mono">Tryck på huset för planlösningen · <span id="sun"></span></p><details class="exp"><summary class="btn g">Exportera till Excel ↓</summary><div class="expm"><button type="button" data-exp="manader">Månader</button><button type="button" data-exp="dygn">Dygn (all historik)</button><button type="button" data-exp="matvarden">Mätvärden var 5:e min</button><button type="button" data-exp="elmatare">Elmätaren, 15 min</button></div></details></div>
   </div>
   <div class="panel sec"><div class="sech"><div><span class="mono">Stugkoll / Ert hus</span><h3>Stugan / Rum.</h3><p>Tryck på ett rum för detaljer.</p></div><a class="back" href="#rum">Öppna planlösning →</a></div>
     <div class="planwrap"><div class="plan" id="plan2"></div><div class="side" id="roomSide2"></div></div></div>
@@ -473,6 +477,10 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
     <div class="row"><button class="btn g" type="button" id="nmSave">Spara namn</button></div>
     <div class="row"><button class="btn g" type="button" id="chpw">Byt lösenord</button><button class="btn g" type="button" id="logout2">Logga ut</button></div>
     <p class="note">Ny person: skapa ett konto i Supabase (Authentication → Users → Add user → Create new user) med ett tillfälligt lösenord och bocka i Auto Confirm User. Personen loggar in och byter lösenord här.</p>
+  </div></details>
+  <details open><summary>Exportera till Excel</summary><div class="in fl">
+    <p class="note">Laddar ner en fil (.csv) som öppnas direkt i Excel, med svenska decimaler. Mätvärdena gäller det som sidan har hämtat: förra och den här månaden.</p>
+    <div class="row expb"><button class="btn g" type="button" data-exp="manader">Månader</button><button class="btn g" type="button" data-exp="dygn">Dygn (all historik)</button><button class="btn g" type="button" data-exp="matvarden">Mätvärden var 5:e min</button><button class="btn g" type="button" data-exp="elmatare">Elmätaren, 15 min</button></div>
   </div></details>
   <details><summary>Inloggning och styrning</summary><div class="in">
     <p class="note">Så låser du sidan och slår på knapparna för elementen. Görs en gång i Supabase:</p>
@@ -1217,6 +1225,22 @@ function authFromLink(){const h=location.hash.slice(1);if(!/access_token=|error_
   authSave({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_at:+q.get('expires_at')||Math.floor(Date.now()/1000)+(+q.get('expires_in')||3600),email:'',rem:true},true);
   if(/recovery|invite|signup/.test(q.get('type')||''))setTimeout(()=>newPw(true),0);return true}
 authFromLink();
+// Export till Excel: CSV med semikolon, decimalkomma och BOM så att svenska Excel öppnar den rätt
+function csvDl(name,head,rows){const c=v=>{if(v==null||v==='')return'';if(v instanceof Date){const z=n=>String(n).padStart(2,'0');return v.getFullYear()+'-'+z(v.getMonth()+1)+'-'+z(v.getDate())+(v.getHours()||v.getMinutes()?' '+z(v.getHours())+':'+z(v.getMinutes()):'')}
+    if(typeof v==='number')return Number.isFinite(v)?String(Math.round(v*1e3)/1e3).replace('.',','):'';const t=String(v);return /[;"\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  const txt='\ufeff'+[head,...rows].map(r=>r.map(c).join(';')).join('\r\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const LBL_P={kok_w:'Kök W',matrum_w:'Matplats W',barn_w:'Barnens rum W',kok_kwh:'Kök mätarställning kWh',matrum_kwh:'Matplats mätarställning kWh',barn_kwh:'Barnens rum mätarställning kWh',homey_w:'Homey W',temp_in:'Inne °C',temp_out:'Ute °C',spot_ore:'Spotpris öre/kWh',total_ore:'Totalpris öre/kWh',stale:'Rapporterar inte'},
+  LBL_D={kok_kwh:'Kök kWh',matrum_kwh:'Matplats kWh',barn_kwh:'Barnens rum kWh',homey_kwh:'Homey kWh',kr_el:'Elementen kr',temp_in:'Inne snitt °C',temp_out:'Ute snitt °C'};
+const numv=v=>v==null||v===''?null:(typeof v==='number'||(typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)))?+v:v;
+function exportData(kind){if(!st){alert('Inga värden hämtade ännu.');return}const d=new Date().toISOString().slice(0,10),nm=(get('namn')||'stugis').toLowerCase().replace(/[^a-z0-9åäö]+/g,'-');
+  if(kind==='manader'){const M=months();csvDl(`${nm}-manader-${d}.csv`,['Månad','kWh','Elhandel kr','Elnät kr','Fast avgift kr','Rörligt kr','Totalt kr','Ute snitt °C','Inne snitt °C','Källa'],
+      M.map(m=>[m.y+'-'+String(m.m+1).padStart(2,'0'),m.kwh,m.elhandel,m.elnat,m.fixed,m.var,m.total,m.tout,m.tin,m.inv?(m.est?'räkning, elhandel uppskattad':'räkning'):m.src]));return}
+  if(kind==='dygn'){const D=st.days||[],X={};(st.extra||[]).forEach(e=>X[e.day.toDateString()]=e);const K=[...new Set(D.flatMap(r=>Object.keys(r)))].filter(k=>k!=='day');const KX=[...new Set((st.extra||[]).flatMap(r=>Object.keys(r)))].filter(k=>k!=='day'&&!K.includes(k));
+    csvDl(`${nm}-dygn-${d}.csv`,['Datum',...K.map(k=>LBL_D[k]||k),...KX],D.map(r=>{const e=X[r.day.toDateString()]||{};return[new Date(r.day.getFullYear(),r.day.getMonth(),r.day.getDate()),...K.map(k=>numv(r[k])),...KX.map(k=>numv(e[k]))]}));return}
+  if(kind==='matvarden'){const P=st.pts||[],K=[...new Set(P.flatMap(r=>Object.keys(r)))].filter(k=>!['t','ts','id'].includes(k));csvDl(`${nm}-matvarden-${d}.csv`,['Tid',...K.map(k=>LBL_P[k]||k)],P.map(r=>[r.t,...K.map(k=>numv(r[k]))]));return}
+  if(kind==='elmatare'){const M=st.meter||[];if(!M.length){alert('Elmätaren har inga värden ännu.');return}csvDl(`${nm}-elmatare-${d}.csv`,['Tid','Mätarställning kWh','Effekt kW'],M.map(r=>[r.t,r.kwh,r.kw]))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-exp]');if(!b)return;exportData(b.dataset.exp);const dt=b.closest('details.exp');if(dt)dt.open=false});
 // klockan: alltid svensk tid (Europe/Stockholm), så sommar- och vintertid sköts automatiskt
 function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}).split(':'),
   d=n.toLocaleDateString('sv-SE',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'});
