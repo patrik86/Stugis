@@ -245,6 +245,14 @@ h2{font:700 22px Rajdhani;margin:0}
 .elsvg.walls .wl{cursor:pointer}.elsvg.walls .wl:hover line:not([stroke=transparent]){stroke-opacity:.75}
 .elside .op{border-bottom:1px solid #2f342a;padding:4px 0 10px;margin-bottom:6px}
 .elgo{margin:12px 0 0}
+.elwarn{background:#3a1f18;border:1px solid #7a3a2a;color:#f3c2b2;font-size:14px;padding:8px 10px;margin:0 0 10px}
+.elside .grp{display:block;border-bottom:1px solid #2f342a;padding:8px 0}.elside .grp.out b{color:#e2553a}
+.elsvg .it.out{opacity:.75}
+.elsvg .wp{fill:none;stroke-width:5;stroke-linecap:round;stroke-dasharray:14 200;animation:wpulse .9s ease-out forwards;filter:drop-shadow(0 0 5px #fff6d0)}
+@keyframes wpulse{from{stroke-dashoffset:14}to{stroke-dashoffset:-100}}
+.elsvg .it.flash>g{animation:lflash .9s ease-out}
+@keyframes lflash{0%{filter:drop-shadow(0 0 0 #ffe7a0)}40%{filter:drop-shadow(0 0 14px #ffe7a0)}100%{filter:drop-shadow(0 0 0 #ffe7a0)}}
+@media(prefers-reduced-motion:reduce){.elsvg .wp,.elsvg .it.flash>g{animation:none}}
 .elp{max-width:none}
 /* husen på drönarbilden: markeras när musen är över, öppnas bara vid klick på själva huset */
 #hov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1365,8 +1373,8 @@ function baseWalls(b){if(BW_CACHE[b])return BW_CACHE[b];const W=[];
   else{const o=EL_B[b].outline,th=EL_B[b].th;o.forEach((q,i)=>{const r=o[(i+1)%o.length],h=q[1]===r[1];W.push({ori:h?'h':'v',c:h?q[1]:q[0],a0:Math.min(h?q[0]:q[1],h?r[0]:r[1]),a1:Math.max(h?q[0]:q[1],h?r[0]:r[1]),th,ops:[]})});
     if(EL_B[b].doors)W.forEach(w=>{if(w.ori==='h'&&w.c===250)w.ops=EL_B[b].doors.map(d=>({o0:d[0],o1:d[1],t:'dorr',sill:0,h:180}))})}
   W.forEach(w=>w.key=w.ori+':'+w.c+':'+w.a0+'-'+w.a1);return BW_CACHE[b]=W}
-function effWalls(b){const M=mdl(b);return baseWalls(b).map(w=>{const ov=M.walls[w.key]||{},ax=w.ori==='h'?'x':'y',cx=w.ori==='h'?'y':'x',own=M.moves[w.key]||0;
-  return{key:w.key,ori:w.ori,th:w.th,c:fmap(b,cx,w.c)+own,a0:fmap(b,ax,w.a0)+mvSum(b,ax,w.a0,w.c,w.c,2),a1:fmap(b,ax,w.a1)+mvSum(b,ax,w.a1,w.c,w.c,2),h:ov.h||E3H[b],base:w,
+function effWalls(b){const M=mdl(b),X=(M.extra||[]).map(x=>({...x,key:'x:'+x.id,ops:[],extra:true}));return[...baseWalls(b),...X].map(w=>{const ov=M.walls[w.key]||{},ax=w.ori==='h'?'x':'y',cx=w.ori==='h'?'y':'x',own=M.moves[w.key]||0;
+  return{key:w.key,extra:!!w.extra,ori:w.ori,th:w.th,c:fmap(b,cx,w.c)+own,a0:fmap(b,ax,w.a0)+mvSum(b,ax,w.a0,w.c,w.c,2),a1:fmap(b,ax,w.a1)+mvSum(b,ax,w.a1,w.c,w.c,2),h:ov.h||E3H[b],base:w,
     ops:(ov.ops||w.ops).map(o=>({...o,m0:fmap(b,ax,o.o0),m1:fmap(b,ax,o.o0)+(o.o1-o.o0)})).sort((p,q)=>p.m0-q.m0)}})}
 const wseg=(w,a,c)=>w.ori==='h'?[a,w.c,c,w.c,w.th]:[w.c,a,w.c,c,w.th];
 // väggbitar utan öppningar: [x1,y1,x2,y2,tjocklek]
@@ -1395,6 +1403,14 @@ function elMeasure(b,it,axis){const W=elWalls(b),s=axis==='x'?it.x:it.y,o=axis==
   return{lo:lo>-1e9?lo:null,hi:hi<1e9?hi:null,s}}
 const elLamps=b=>EL[b].items.filter(i=>EL_T[i.t]&&EL_T[i.t].lamp);
 const elFind=(b,id)=>EL[b].items.find(i=>i.id===id);
+// säkringsgrupper: elcentraler har grupper (nr, ampere, namn, fas, jordfelsbrytare). Uttag och lampor kopplas till en grupp.
+const FUSE_A=[6,10,13,16,20,25,35],PHASES=['L1','L2','L3','3-fas'];
+function allGroups(){const G=[];Object.keys(EL_B).forEach(b=>EL[b].items.filter(i=>i.t==='elcentral').forEach(c=>(c.groups||[]).forEach(g=>G.push({b,c,g,ref:c.id+':'+g.id}))));return G}
+const grpOf=ref=>allGroups().find(x=>x.ref===ref);
+function deadPhases(){const P=phaseState();return P&&P.warn?P.f.u.map((v,i)=>v!=null&&v<100?'L'+(i+1):null).filter(Boolean):[]}
+function grpOut(ref){const x=grpOf(ref);if(!x)return false;if(x.g.out)return true;const d=deadPhases();return d.length>0&&(d.includes(x.g.fas)||x.g.fas==='3-fas')}
+const itOut=it=>!!it.grp&&grpOut(it.grp);
+const grpLabel=x=>`${EL_B[x.b].name}: grupp ${x.g.n||'?'}${x.g.a?' ('+x.g.a+' A)':''}${x.g.name?' – '+x.g.name:''}`;
 const elBtnOn=(it,k)=>{const L=(it.links&&it.links[k])||[];return L.length>0&&L.every(id=>{const l=elFind(elUI.b,id);return l&&l.on})};
 function elIcon(it){const on=!!it.on,c='#cfd2c4',bg='#151713',rot=it.ori==='v'?90:0;
   switch(it.t){
@@ -1421,30 +1437,44 @@ function elSVG(b){elUI.b=b;const vb=elVB(b),mode=elUI.mode,its=EL[b].items.filte
   let g=`<defs><radialGradient id="elglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
   g+=mode==='vaggar'?elBase(b,true):`<g pointer-events="none">${elBase(b,false)}</g>`;
   if(mode!=='vaggar'){
-    g+=its.filter(i=>EL_T[i.t].lamp&&i.on).map(i=>`<circle cx="${i.x}" cy="${i.y}" r="${i.t==='taklampa'?160:i.t==='utelampa'?100:80}" fill="url(#elglow)" pointer-events="none"/>`).join('');
+    g+=its.filter(i=>EL_T[i.t].lamp&&i.on&&!itOut(i)).map(i=>`<circle cx="${i.x}" cy="${i.y}" r="${i.t==='taklampa'?160:i.t==='utelampa'?100:80}" fill="url(#elglow)" pointer-events="none"/>`).join('');
     its.forEach(s=>(s.links||[]).forEach((L,k)=>L.forEach(id=>{const l=byId[id];if(!l)return;const lit=l.on&&elBtnOn(s,k);
-      g+=`<path d="M${s.x} ${s.y}L${l.x} ${s.y}L${l.x} ${l.y}" fill="none" stroke="${BTN_COL[k]}" stroke-width="${lit?2.4:1.4}" stroke-dasharray="${lit?'none':'6 5'}" opacity="${lit?.9:.45}" pointer-events="none"/>`})));
+      const d=`M${s.x} ${s.y}L${l.x} ${s.y}L${l.x} ${l.y}`,pu=elUI.pulse&&elUI.pulse.id===s.id&&elUI.pulse.k===k&&Date.now()-elUI.pulse.t<1500;
+      g+=`<path d="${d}" fill="none" stroke="${BTN_COL[k]}" stroke-width="${lit?2.4:1.4}" stroke-dasharray="${lit?'none':'6 5'}" opacity="${lit?.9:.45}" pointer-events="none"/>`+(pu?`<path class="wp" d="${d}" pathLength="100" stroke="${elUI.pulse.on?'#fff3c4':BTN_COL[k]}" pointer-events="none"/>`:'')})));
     const sel=mode==='el'&&byId[elUI.sel];
     if(sel){(EL_T[sel.t].wall?[sel.ori==='h'?'x':'y']:['x','y']).forEach(a=>{const m=elMeasure(b,sel,a);if(m.lo==null)return;
       const L=Math.round(m.s-m.lo),p1=a==='x'?[m.lo,sel.y+20]:[sel.x+20,m.lo],p2=a==='x'?[m.s,sel.y+20]:[sel.x+20,m.s];
       g+=`<g pointer-events="none"><line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#f26b2e" stroke-width="1.5"/><text x="${(p1[0]+p2[0])/2+(a==='y'?6:0)}" y="${(p1[1]+p2[1])/2+(a==='x'?16:4)}" text-anchor="${a==='x'?'middle':'start'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${L} cm</text></g>`})}
-    g+=its.map(i=>`<g class="it${i.id===elUI.sel&&mode==='el'?' sel':''}" data-id="${i.id}" transform="translate(${i.x} ${i.y})" role="button" tabindex="0" aria-label="${esc(i.name||EL_T[i.t].n)}"><title>${esc(i.name||EL_T[i.t].n)}</title><circle r="16" fill="transparent"/>${elIcon(i)}</g>`).join('')}
+    g+=its.map(i=>{const out=itOut(i),hl=elUI.hlGrp&&i.grp===elUI.hlGrp,fl=elUI.pulse&&elUI.pulse.lamps&&elUI.pulse.lamps.includes(i.id)&&Date.now()-elUI.pulse.t<1500;
+      return`<g class="it${i.id===elUI.sel&&mode==='el'?' sel':''}${out?' out':''}${fl?' flash':''}" data-id="${i.id}" transform="translate(${i.x} ${i.y})" role="button" tabindex="0" aria-label="${esc(i.name||EL_T[i.t].n)}${out?' – ingen ström':''}"><title>${esc(i.name||EL_T[i.t].n)}${i.grp&&grpOf(i.grp)?' · '+esc(grpLabel(grpOf(i.grp))):''}${out?' · INGEN STRÖM':''}</title><circle r="16" fill="transparent"/>`+
+        (hl?`<circle r="19" fill="none" stroke="#f26b2e" stroke-width="2.5"/>`:'')+`<g transform="rotate(${i.rot||0})">${elIcon(i)}${i.mount==='utanpa'?`<rect x="-15" y="-13" width="30" height="26" rx="3" fill="none" stroke="#cfd2c4" stroke-width="1" stroke-dasharray="3 2"/>`:''}</g>`+
+        (out?`<path d="M-12 -12L12 12M12 -12L-12 12" stroke="#e2553a" stroke-width="3"/>`:'')+`</g>`}).join('')}
   else{const w=effWalls(b).find(x=>x.key===elUI.wsel);if(w){const n=w.ori==='h'?[0,1]:[1,0],off=w.th/2+26,side=elInside(b,w.ori==='h'?(w.a0+w.a1)/2:w.c+off,w.ori==='h'?w.c+off:(w.a0+w.a1)/2)?1:-1;
     wParts(b,w).forEach(p=>{const q=wseg(w,p.s,p.e),dx=n[0]*off*side,dy=n[1]*off*side,mx=(q[0]+q[2])/2+dx,my=(q[1]+q[3])/2+dy;
       g+=`<g pointer-events="none"><line x1="${q[0]+dx}" y1="${q[1]+dy}" x2="${q[2]+dx}" y2="${q[3]+dy}" stroke="#f26b2e" stroke-width="1.5"/>`+[[q[0],q[1]],[q[2],q[3]]].map(e=>`<line x1="${e[0]+dx-n[1]*6}" y1="${e[1]+dy-n[0]*6}" x2="${e[0]+dx+n[1]*6}" y2="${e[1]+dy+n[0]*6}" stroke="#f26b2e" stroke-width="1.5" transform="rotate(0)"/>`).join('')+
         `<text x="${mx+(w.ori==='v'?8*side:0)}" y="${my+(w.ori==='h'?(side>0?16:-6):4)}" text-anchor="${w.ori==='h'?'middle':side>0?'start':'end'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${Math.round(p.L)} cm</text></g>`})}}
+  if(mode==='vaggar'&&elUI.draw&&elUI.draw.p0)g+=`<circle cx="${elUI.draw.p0[0]}" cy="${elUI.draw.p0[1]}" r="7" fill="#f26b2e"/><circle cx="${elUI.draw.p0[0]}" cy="${elUI.draw.p0[1]}" r="14" fill="none" stroke="#f26b2e" stroke-width="1.5"/>`;
   return`<svg viewBox="${vb.join(' ')}" role="group" aria-label="Ritning, ${esc(EL_B[b].name)}">${g}</svg>`}
 function elPalIcon(t){const it={t,x:0,y:0,ori:'h',side:-1,on:!!EL_T[t].lamp,links:[[],[]]};return`<svg viewBox="-18 -18 36 36">${elIcon(it)}</svg>`}
 function elSide(b){const mode=elUI.mode;
-  if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on).length;
-    return`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu. Lägg in dem under El.'} Tryck på en lampa eller strömbrytare för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
+  if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on).length,dp=deadPhases(),outG=allGroups().filter(x=>grpOut(x.ref));
+    const C=elUI.csel&&elFind(b,elUI.csel);if(C)return cSide(b,C);
+    const warn=(dp.length?`<p class="elwarn">Fas ${dp.join(' och ')} saknar spänning. ${outG.length?'Påverkade grupper: '+outG.map(x=>esc(grpLabel(x))).join(', ')+'.':'Koppla uttag och lampor till grupper för att se vad som påverkas.'}</p>`:'')+
+      (!dp.length&&outG.length?`<p class="elwarn">Säkring löst: ${outG.map(x=>esc(grpLabel(x))).join(', ')}. Det som saknar ström är överkryssat.</p>`:'');
+    return warn+`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu. Lägg in dem under El.'} Tryck på en lampa eller strömbrytare för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
       (L.length?`<div class="row">${L.map(l=>`<button class="btn g" type="button" data-eltoggle="${l.id}" aria-pressed="${!!l.on}" style="${l.on?'box-shadow:inset 0 -2px #ffcf7a':''}">${esc(l.name||EL_T[l.t].n)} ${l.on?'· tänd':'· släckt'}</button>`).join('')}</div>`:'')+
-      `<p class="note">Lampor med en Homey-enhet tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden.</p>`}
+      `<p class="note">Lampor med en Homey-enhet tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden. Tryck på elcentralen för att se säkringarna.</p>`}
   if(mode==='vaggar')return wSide(b);
   const sel=elFind(b,elUI.sel);
   if(!sel)return`<h3>El</h3><p class="note" style="margin-top:0">${elUI.tool?`Tryck på ritningen där <b>${esc(EL_T[elUI.tool].n.toLowerCase())}</b> sitter. ${EL_T[elUI.tool].wall?'Den fästs på närmaste vägg.':'Den hamnar där du trycker.'}`:'Välj vad du vill lägga in ovanför ritningen och tryck sedan där det sitter. Tryck på något som redan finns för att ändra det.'}</p><p class="note">Mät med lasern från väggens insida och skriv in måttet när saken är vald. Brytare kopplas till lampor under "Styr".</p>`;
   const T=EL_T[sel.t],sm=elMap(b,sel),ax=T.wall?[sel.ori==='h'?'x':'y']:['x','y'],AXN={x:['vänster','höger'],y:['övre','nedre']};
-  let h=`<h3>${esc(T.n)}</h3><label for="elName">Namn</label><input type="text" id="elName" maxlength="40" value="${esc(sel.name||'')}" placeholder="${esc(T.n)}">`;
+  let h=`<h3>${esc(T.n)}</h3><label for="elName">Namn</label><input type="text" id="elName" maxlength="40" value="${esc(sel.name||'')}" placeholder="${esc(T.n)}">`+
+    `<div class="row" style="margin-top:8px"><button class="btn g" type="button" data-elrot="-90" aria-label="Vrid 90 grader moturs">↺ Vrid</button><button class="btn g" type="button" data-elrot="90" aria-label="Vrid 90 grader medurs">↻ Vrid</button><button class="btn g" type="button" data-elrot="180">Vänd</button></div>`;
+  if(sel.t==='uttag')h+=`<label for="elVar">Typ av uttag</label><select id="elVar">${[['enkel','Enkelt, jordat'],['dubbel','Dubbelt, jordat'],['ip44','Utomhus, IP44'],['ojordat','Ojordat (äldre)']].map(([v,n])=>`<option value="${v}" ${(sel.v||'enkel')===v?'selected':''}>${n}</option>`).join('')}</select>`;
+  if(T.wall&&sel.t!=='utelampa')h+=`<label for="elMount">Montering</label><select id="elMount"><option value="infalld" ${sel.mount!=='utanpa'?'selected':''}>Infälld (dosa i väggen)</option><option value="utanpa" ${sel.mount==='utanpa'?'selected':''}>Utanpåliggande</option></select>`;
+  if(sel.t!=='elcentral'){h+=`<label for="elCable">Kabeldragning</label><select id="elCable">${[['vagg','I vägg'],['utanpa','Utanpå vägg (kabelkanal eller rör)'],['tak','I tak'],['okand','Vet inte']].map(([v,n])=>`<option value="${v}" ${(sel.cable||'okand')===v?'selected':''}>${n}</option>`).join('')}</select>`;
+    const G=allGroups();h+=`<label for="elGrp">Säkringsgrupp</label><select id="elGrp"><option value="">Inte kopplad</option>${G.map(x=>`<option value="${x.ref}" ${sel.grp===x.ref?'selected':''}>${esc(grpLabel(x))}</option>`).join('')}</select>${G.length?'':'<p class="note" style="margin:4px 0 0">Lägg in elcentralen och dess grupper först.</p>'}`}
+  if(sel.t==='elcentral')h+=cEdit(sel);
   ax.forEach(a=>{const m=elMeasure(b,sm,a),dl=m.lo==null?'':Math.round(m.s-m.lo),dr=m.hi==null?'':Math.round(m.hi-m.s);
     h+=`<div class="two"><div><label for="elD-${a}-lo">Från ${AXN[a][0]} vägg, cm</label><input type="number" inputmode="numeric" id="elD-${a}-lo" data-ax="${a}" data-end="lo" value="${dl}" ${m.lo==null?'disabled':''}></div><div><label for="elD-${a}-hi">Från ${AXN[a][1]} vägg, cm</label><input type="number" inputmode="numeric" id="elD-${a}-hi" data-ax="${a}" data-end="hi" value="${dr}" ${m.hi==null?'disabled':''}></div></div>`});
   h+=`<label for="elH">Höjd över golvet, cm</label><input type="number" inputmode="numeric" id="elH" value="${sel.h??T.h}">`;
@@ -1452,8 +1482,24 @@ function elSide(b){const mode=elUI.mode;
   if(T.btns){const L=elLamps(b);for(let k=0;k<T.btns;k++)h+=`<fieldset><legend style="color:${BTN_COL[k]}">Styr${T.btns>1?(k?' – höger knapp':' – vänster knapp'):''}</legend>${L.length?L.map(l=>`<label class="chk"><input type="checkbox" data-link="${k}" value="${l.id}" ${(sel.links&&sel.links[k]||[]).includes(l.id)?'checked':''}>${esc(l.name||EL_T[l.t].n)}</label>`).join(''):'<p class="note" style="margin:2px 0">Lägg in lampor först.</p>'}</fieldset>`}
   h+=`<div class="row"><button class="btn g" type="button" data-elact="done">Klar</button><button class="btn g" type="button" data-elact="del" style="border-color:#7a3a2a">Ta bort</button></div>`;
   return h}
+// elcentralens grupper (redigering)
+function cEdit(c){c.groups=c.groups||[];
+  return`<label for="cType">Typ av central</label><select id="cType"><option value="automat" ${c.ctype!=='propp'?'selected':''}>Automatsäkringar</option><option value="propp" ${c.ctype==='propp'?'selected':''}>Proppar (glassäkringar)</option></select>
+  <fieldset><legend>Grupper</legend>${c.groups.length?c.groups.map((g,i)=>`<div class="op"><div class="two"><div><label for="gn${i}">Nr</label><input type="text" id="gn${i}" data-g="${i}" data-gf="n" value="${esc(g.n||'')}" maxlength="6"></div><div><label for="ga${i}">Ampere</label><select id="ga${i}" data-g="${i}" data-gf="a"><option value="">?</option>${FUSE_A.map(a=>`<option ${+g.a===a?'selected':''}>${a}</option>`).join('')}</select></div></div>
+    <label for="gm${i}">Vad gruppen matar</label><input type="text" id="gm${i}" data-g="${i}" data-gf="name" value="${esc(g.name||'')}" maxlength="40" placeholder="t.ex. Kök och hall">
+    <div class="two"><div><label for="gf${i}">Fas</label><select id="gf${i}" data-g="${i}" data-gf="fas"><option value="">?</option>${PHASES.map(f=>`<option ${g.fas===f?'selected':''}>${f}</option>`).join('')}</select></div><div><label class="chk" style="margin-top:28px"><input type="checkbox" data-g="${i}" data-gf="jfb" ${g.jfb?'checked':''}>Jordfelsbrytare</label></div></div>
+    <div class="row" style="margin-top:6px"><button class="btn g" type="button" data-gdel="${i}" style="border-color:#7a3a2a;min-height:34px">Ta bort grupp</button></div></div>`).join(''):'<p class="note" style="margin:2px 0">Inga grupper inlagda. Elektrikern kan hjälpa dig kartlägga dem.</p>'}
+  <div class="row"><button class="btn g" type="button" data-gadd>+ Grupp</button></div></fieldset>`}
+// elcentralen i Visa: grupperna, vad som sitter på dem, och vad som saknar ström
+function cSide(b,c){const dp=deadPhases(),G=(c.groups||[]).map(g=>({g,ref:c.id+':'+g.id}));
+  const cnt=ref=>Object.keys(EL_B).reduce((a,bb)=>a+EL[bb].items.filter(i=>i.grp===ref).length,0);
+  return`<h3>${esc(c.name||'Elcentral')}</h3><p class="note" style="margin-top:0">${c.ctype==='propp'?'Proppar (glassäkringar)':'Automatsäkringar'}. ${dp.length?`<b style="color:#e2553a">Fas ${dp.join(' och ')} saknar spänning.</b>`:'Alla faser har spänning (om elmätaren rapporterar).'}</p>`+
+    (G.length?G.map(({g,ref})=>{const o=grpOut(ref),ph=!g.out&&o;return`<div class="grp${o?' out':''}"><div><b>Grupp ${esc(g.n||'?')}</b>${g.a?' · '+g.a+' A':''}${g.fas?' · '+g.fas:''}${g.jfb?' · JFB':''}<br><span class="note">${esc(g.name||'Ingen beskrivning')} · ${cnt(ref)} saker${ph?' · ingen ström (fasen)':g.out?' · markerad som löst':''}</span></div>
+      <div class="row" style="margin:6px 0 0"><button class="btn g" type="button" data-ghl="${ref}" aria-pressed="${elUI.hlGrp===ref}">${elUI.hlGrp===ref?'Dölj':'Visa på ritningen'}</button><button class="btn g" type="button" data-gout="${ref}">${g.out?'Säkringen är på igen':'Säkringen har löst'}</button></div></div>`}).join(''):'<p class="note">Inga grupper inlagda. Lägg in dem under El genom att trycka på elcentralen.</p>')+
+    `<div class="row"><button class="btn g" type="button" data-elact="cclose">Tillbaka</button></div>`}
 function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel);
-  if(!w)return`<h3>Väggar, fönster och dörrar</h3><p class="note" style="margin-top:0">Tryck på en vägg på ritningen. Då visas väggens delar mellan de tvärgående väggarna, mätta från insida till insida, som du mäter med lasern.</p><p class="note">Skriv in rätt mått, så flyttas väggen och allt bortom den. Uttag och lampor följer med. Där lägger du också till fönster och dörrar med bredd och höjd.</p><p class="note">Översiktsbilden ritas om för hand när måtten är klara.</p>`;
+  const nb=`<div class="row" style="margin:0 0 10px"><button class="btn${elUI.draw?'':' g'}" type="button" data-elact="wdraw">${elUI.draw?(elUI.draw.p0?'Tryck där väggen slutar':'Tryck där väggen börjar'):'+ Ny innervägg'}</button>${elUI.draw?'<button class="btn g" type="button" data-elact="wdrawx">Avbryt</button>':''}</div>`;
+  if(!w)return nb+`<h3>Väggar, fönster och dörrar</h3><p class="note" style="margin-top:0">Tryck på en vägg på ritningen. Då visas väggens delar mellan de tvärgående väggarna, mätta från insida till insida, som du mäter med lasern.</p><p class="note">Skriv in rätt mått, så flyttas väggen och allt bortom den. Uttag och lampor följer med. Där lägger du också till fönster och dörrar med bredd och höjd.</p><p class="note">Översiktsbilden ritas om för hand när måtten är klara.</p>`;
   const P=wParts(b,w),dir=w.ori==='h'?['vänster','vågrät']:['övre','lodrät'];
   let h=`<h3>Vägg, ${dir[1]}</h3><p class="note" style="margin-top:0">${w.th} cm tjock. Delarna räknas från ${dir[0]} till ${w.ori==='h'?'höger':'nedre'}.</p>`;
   h+=P.map((p,i)=>`<label for="wp${i}">Del ${i+1}, invändigt mått, cm</label><input type="number" inputmode="numeric" id="wp${i}" data-wpart="${i}" value="${Math.round(p.L)}">`).join('');
@@ -1464,11 +1510,15 @@ function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel);
       ${o.t==='fonster'?`<label for="os${i}">Bröstningshöjd (golv till fönster), cm</label><input type="number" inputmode="numeric" id="os${i}" data-op="${i}" data-f="sill" value="${o.sill}">`:''}
       <div class="row" style="margin-top:6px"><button class="btn g" type="button" data-opdel="${i}" style="border-color:#7a3a2a;min-height:34px">Ta bort ${OP_N[o.t].toLowerCase()}</button></div></div>`}).join(''):'<p class="note" style="margin:2px 0">Inga på den här väggen.</p>')+
     `<div class="row"><button class="btn g" type="button" data-opadd="fonster">+ Fönster</button><button class="btn g" type="button" data-opadd="dorr">+ Dörr</button></div></fieldset>`;
-  h+=`<div class="row"><button class="btn g" type="button" data-elact="wdone">Klar</button><button class="btn g" type="button" data-elact="wreset">Återställ väggen</button></div>`;
+  if(w.extra){const ax=w.ori==='h'?'y':'x',m=elMeasure(b,w.ori==='h'?{x:(w.a0+w.a1)/2,y:w.c}:{x:w.c,y:(w.a0+w.a1)/2},ax),lo=m.lo==null?'':Math.round(w.c-w.th/2-m.lo),hi=m.hi==null?'':Math.round(m.hi-(w.c+w.th/2)),N=w.ori==='h'?['övre','nedre']:['vänster','höger'];
+    h+=`<div class="two"><div><label for="wpl">Från ${N[0]} vägg, cm</label><input type="number" inputmode="numeric" id="wpl" data-wpos="lo" value="${lo}" ${m.lo==null?'disabled':''}></div><div><label for="wph">Från ${N[1]} vägg, cm</label><input type="number" inputmode="numeric" id="wph" data-wpos="hi" value="${hi}" ${m.hi==null?'disabled':''}></div></div>`+
+      `<label for="wth">Väggens tjocklek, cm</label><input type="number" inputmode="numeric" id="wth" value="${w.th}">`}
+  h+=`<div class="row"><button class="btn g" type="button" data-elact="wdone">Klar</button>${w.extra?'<button class="btn g" type="button" data-elact="wdel" style="border-color:#7a3a2a">Ta bort väggen</button>':'<button class="btn g" type="button" data-elact="wreset">Återställ väggen</button>'}</div>`;
   return h}
 // ändra ett mått: sträck ritningen vid väggen där delen slutar
 // innervägg i slutet: bara den väggen flyttas (rummen bredvid ändras). Yttervägg eller fri ände: huset sträcks, allt bortom följer med.
 function wSetPart(b,w,i,val){const p=wParts(b,w)[i];if(!p||!Number.isFinite(val)||val<10)return;const d=Math.round(val-p.L);if(!d)return;const M=mdl(b);
+  if(w.extra&&p.end.free){const X=(M.extra||[]).find(q=>'x:'+q.id===w.key);if(X)X.a1+=d;return}   // egen vägg med fri ände: bara den blir längre eller kortare
   if(!p.end.free&&!p.end.ext&&p.end.key){M.moves[p.end.key]=(M.moves[p.end.key]||0)+d;return}
   const at=p.end.free?p.end.base-.5:p.end.base-p.end.th/2-.5;M.stretch.push({ax:p.ax,at,d})}
 function wOps(b,w){const M=mdl(b);M.walls[w.key]=M.walls[w.key]||{};const ov=M.walls[w.key];if(!ov.ops)ov.ops=w.base.ops.map(o=>({...o}));return ov}
@@ -1498,7 +1548,7 @@ async function elLoadRemote(u,k){const tok=await authToken(u,k);if(!tok)return;
     if(!r.ok){elUI.remote=false;return}elUI.remote=true;const rows=await r.json();rows.forEach(x=>{if(EL[x.building]&&x.data&&Array.isArray(x.data.items))EL[x.building]=x.data});
     try{localStorage.setItem('elplan_v1',JSON.stringify(EL))}catch(e){}}catch(e){}}
 // tänd/släck: på ritningen, på översiktsbilden och via Homey (Hue) när lampan har en Homey-enhet
-function elSet(b,ids,on){ids.forEach(id=>{const l=elFind(b,id);if(!l||!!l.on===on)return;l.on=on;if(l.hue)elHue(l.hue,on)});elSave(b);elRender(b);elLit()}
+function elSet(b,ids,on){if(on&&ids.some(id=>{const l=elFind(b,id);return l&&itOut(l)}))elUI.msg='Någon lampa sitter på en grupp utan ström och kan inte tändas.';ids.forEach(id=>{const l=elFind(b,id);if(!l||!!l.on===on||(on&&itOut(l)))return;l.on=on;if(l.hue)elHue(l.hue,on)});elSave(b);elRender(b);elLit()}
 async function elHue(dev,on){const tok=await authToken(sbU(),sbK());if(!tok)return;
   try{await fetch(`${sbU()}/rest/v1/commands`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({device:dev,action:on?'on':'off'})})}catch(e){}}
 // utebelysning som lyser på drönarbilden. Bilden är ritad efter grundmåtten, så lamporna placeras med grundkoordinaterna.
@@ -1507,30 +1557,46 @@ function elLit(){const L=$('#lit');if(!L)return;const f=scene().flow,pr=f&&f.pro
   Object.keys(EL_B).forEach(b=>{const M=pr[b];if(!M)return;EL[b].items.filter(i=>i.t==='utelampa'&&i.on).forEach(i=>{const z=i.h??200,X=i.x*M[0][0]+i.y*M[1][0]+z*M[2][0]+M[3][0],Y=i.x*M[0][1]+i.y*M[1][1]+z*M[2][1]+M[3][1];
     g+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="46" fill="url(#litg)"/><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#fff6dc"/>`})});
   L.innerHTML=g}
+function elPulse(p){elUI.pulse={...p,t:Date.now()};clearTimeout(elPulse.t);elPulse.t=setTimeout(()=>{elUI.pulse=null;if(view==='installningar')elRender(elUI.b)},1600)}
 const svgPt=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
 // händelser
 document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp;elUI.b=b;
-  const tb=e.target.closest('[data-elb]');if(tb){elUI.sel=null;elUI.wsel=null;elUI.tool=null;elUI.msg='';elRender(tb.dataset.elb);return}
-  const md=e.target.closest('[data-elmode]');if(md){elUI.mode=md.dataset.elmode;elUI.tool=null;elUI.sel=null;elUI.wsel=null;elRender(b);return}
+  const tb=e.target.closest('[data-elb]');if(tb){elUI.sel=null;elUI.wsel=null;elUI.tool=null;elUI.msg='';elUI.draw=null;elUI.csel=null;elUI.hlGrp=null;elRender(tb.dataset.elb);return}
+  const rt=e.target.closest('[data-elrot]');if(rt){const it=elFind(b,elUI.sel);if(it){it.rot=(((it.rot||0)+ +rt.dataset.elrot)%360+360)%360;elSave(b);elRender(b)}return}
+  const ga=e.target.closest('[data-gadd]');if(ga){const c=elFind(b,elUI.sel);if(c){c.groups=c.groups||[];c.groups.push({id:Math.random().toString(36).slice(2,8),n:String(c.groups.length+1),a:10,name:'',fas:'',jfb:false});elSave(b);elRender(b)}return}
+  const gd=e.target.closest('[data-gdel]');if(gd){const c=elFind(b,elUI.sel);if(c&&c.groups){const g=c.groups.splice(+gd.dataset.gdel,1)[0];if(g){const ref=c.id+':'+g.id;Object.keys(EL_B).forEach(bb=>EL[bb].items.forEach(i=>{if(i.grp===ref)delete i.grp}))}elSave(b);elRender(b)}return}
+  const gh=e.target.closest('[data-ghl]');if(gh){elUI.hlGrp=elUI.hlGrp===gh.dataset.ghl?null:gh.dataset.ghl;elRender(b);return}
+  const go=e.target.closest('[data-gout]');if(go){const x=grpOf(go.dataset.gout);if(x){x.g.out=!x.g.out;elSave(x.b);elRender(b);elLit()}return}
+  const md=e.target.closest('[data-elmode]');if(md){elUI.mode=md.dataset.elmode;elUI.tool=null;elUI.sel=null;elUI.wsel=null;elUI.draw=null;elUI.csel=null;elUI.hlGrp=null;elRender(b);return}
   const dm=e.target.closest('[data-eldim]');if(dm){elUI.dim=dm.dataset.eldim;if(elUI.dim==='3d')elUI.mode='visa';elRender(b);return}
   const tl=e.target.closest('[data-eltool]');if(tl){elUI.tool=elUI.tool===tl.dataset.eltool?null:tl.dataset.eltool;elUI.sel=null;elRender(b);return}
   const tg=e.target.closest('[data-eltoggle]');if(tg){const l=elFind(b,tg.dataset.eltoggle);if(l)elSet(b,[l.id],!l.on);return}
   const ac=e.target.closest('[data-elact]');if(ac){const a=ac.dataset.elact;
     if(a==='del'){EL[b].items=EL[b].items.filter(i=>i.id!==elUI.sel);EL[b].items.forEach(i=>(i.links||[]).forEach((L,k)=>i.links[k]=L.filter(id=>id!==elUI.sel)));elSave(b);elLit()}
     if(a==='wreset'&&elUI.wsel){delete mdl(b).walls[elUI.wsel];delete mdl(b).moves[elUI.wsel];elSave(b)}
+    if(a==='wdraw'){elUI.draw=elUI.draw||{};elUI.wsel=null}if(a==='wdrawx')elUI.draw=null;if(a==='cclose'){elUI.csel=null;elUI.hlGrp=null}
+    if(a==='wdel'&&elUI.wsel&&elUI.wsel.startsWith('x:')){const M=mdl(b);M.extra=(M.extra||[]).filter(x=>'x:'+x.id!==elUI.wsel);delete M.walls[elUI.wsel];elUI.wsel=null;elSave(b)}
     if(a==='del'||a==='done')elUI.sel=null;if(a==='wdone')elUI.wsel=null;elRender(b);return}
   const oa=e.target.closest('[data-opadd]');if(oa){const w=effWalls(b).find(x=>x.key===elUI.wsel);if(!w)return;const P=wParts(b,w),p=P.reduce((a,c)=>c.L>a.L?c:a,P[0]),t=oa.dataset.opadd,W_=t==='fonster'?100:80,ax=p.ax;
     const m0=p.s+(p.L-W_)/2,o0=Math.round(finv(b,ax,m0));wOps(b,w).ops.push(t==='fonster'?{t,o0,o1:o0+W_,sill:90,h:115}:{t,o0,o1:o0+W_,sill:0,h:205});elSave(b);elRender(b);return}
   const od=e.target.closest('[data-opdel]');if(od){const w=effWalls(b).find(x=>x.key===elUI.wsel);if(!w)return;const ov=wOps(b,w),i=+od.dataset.opdel,o=w.ops[i];ov.ops=ov.ops.filter(q=>!(q.o0===o.o0&&q.o1===o.o1&&q.t===o.t));elSave(b);elRender(b);return}
   const svg=e.target.closest('.elsvg svg');if(!svg)return;const mode=elUI.mode;
-  if(mode==='vaggar'){const wl=e.target.closest('[data-wk]');elUI.wsel=wl?wl.dataset.wk:null;elRender(b);return}
+  if(mode==='vaggar'){
+    if(elUI.draw){const q=svgPt(svg,e),r5=v=>Math.round(v/5)*5,pt=[r5(q.x),r5(q.y)];
+      if(!elUI.draw.p0){elUI.draw.p0=pt;elRender(b);return}
+      const p0=elUI.draw.p0,hz=Math.abs(pt[0]-p0[0])>=Math.abs(pt[1]-p0[1]),A=elInvPt(b,p0[0],p0[1]),B=elInvPt(b,pt[0],pt[1]);
+      const w=hz?{ori:'h',c:Math.round(A[1]),a0:Math.round(Math.min(A[0],B[0])),a1:Math.round(Math.max(A[0],B[0]))}:{ori:'v',c:Math.round(A[0]),a0:Math.round(Math.min(A[1],B[1])),a1:Math.round(Math.max(A[1],B[1]))};
+      if(w.a1-w.a0<20){elUI.msg='Väggen blev för kort. Tryck där den börjar och där den slutar.';elUI.draw={};elRender(b);return}
+      const M=mdl(b);M.extra=M.extra||[];w.id=Math.random().toString(36).slice(2,8);w.th=10;M.extra.push(w);elUI.draw=null;elUI.wsel='x:'+w.id;elUI.msg='Ny vägg tillagd. Skriv in rätt mått till höger.';elSave(b);elRender(b);return}
+    const wl=e.target.closest('[data-wk]');elUI.wsel=wl?wl.dataset.wk:null;elRender(b);return}
   const ig=e.target.closest('.it');
   if(ig){const it=elFind(b,ig.dataset.id);if(!it)return;
     if(mode==='el'){elUI.sel=it.id;elUI.tool=null;elRender(b);return}
-    if(EL_T[it.t].lamp){elSet(b,[it.id],!it.on);return}
+    if(it.t==='elcentral'){elUI.csel=it.id;elRender(b);return}
+    if(EL_T[it.t].lamp){elPulse({lamps:[it.id],on:!it.on});elSet(b,[it.id],!it.on);return}
     if(EL_T[it.t].btns){let k=0;if(EL_T[it.t].btns>1){k=svgPt(svg,e).x>=fmap(b,'x',it.x)?1:0}
       const L=(it.links&&it.links[k])||[];if(!L.length){elUI.msg='Den här knappen är inte kopplad till någon lampa än. Koppla den under El.';elRender(b);return}
-      elSet(b,L,!elBtnOn(it,k));return}
+      const on=!elBtnOn(it,k);elPulse({id:it.id,k,on,lamps:on?L:[]});elSet(b,L,on);return}
     return}
   if(mode!=='el'||!elUI.tool)return;
   const q=svgPt(svg,e),t=elUI.tool,T=EL_T[t];
@@ -1542,6 +1608,9 @@ document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');
   if(elUI.mode==='vaggar'){const w=effWalls(b).find(q=>q.key===elUI.wsel);if(!w)return;
     if(x.dataset.wpart!=null)wSetPart(b,w,+x.dataset.wpart,+x.value);
     else if(x.id==='wh'){const M=mdl(b);M.walls[w.key]=M.walls[w.key]||{};M.walls[w.key].h=+x.value||E3H[b]}
+    else if(x.dataset.wpos&&w.extra){const X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key),ax=w.ori==='h'?'y':'x',m=elMeasure(b,w.ori==='h'?{x:(w.a0+w.a1)/2,y:w.c}:{x:w.c,y:(w.a0+w.a1)/2},ax),v=+x.value;
+      if(X&&Number.isFinite(v)){const cur=x.dataset.wpos==='lo'?w.c-w.th/2-m.lo:m.hi-(w.c+w.th/2);if(m[x.dataset.wpos]!=null)X.c+=Math.round(x.dataset.wpos==='lo'?v-cur:cur-v)}}
+    else if(x.id==='wth'&&w.extra){const X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key);if(X)X.th=Math.max(5,Math.min(40,+x.value||10))}
     else if(x.dataset.op!=null){const ov=wOps(b,w),o=w.ops[+x.dataset.op],k=ov.ops.findIndex(q=>q.o0===o.o0&&q.o1===o.o1&&q.t===o.t);if(k<0)return;const q=ov.ops[k],v=x.dataset.f==='t'?x.value:+x.value,ax=w.ori==='h'?'x':'y';
       if(x.dataset.f==='t'){q.t=v;if(v==='fonster'&&!q.sill){q.sill=90;q.h=115}if(v!=='fonster'){q.sill=0;if(q.h<180)q.h=205}}
       else if(x.dataset.f==='w'&&v>10)q.o1=q.o0+v;
@@ -1550,6 +1619,10 @@ document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');
     else return;elSave(b);elRender(b);if(view==='rum')renderRooms();return}
   const sel=elFind(b,elUI.sel);if(!sel)return;
   if(x.id==='elName')sel.name=x.value.trim();
+  else if(x.id==='elVar')sel.v=x.value;else if(x.id==='elMount')sel.mount=x.value;else if(x.id==='elCable')sel.cable=x.value;
+  else if(x.id==='elGrp'){if(x.value)sel.grp=x.value;else delete sel.grp}
+  else if(x.id==='cType')sel.ctype=x.value;
+  else if(x.dataset.g!=null){const g=(sel.groups||[])[+x.dataset.g];if(!g)return;const f=x.dataset.gf;g[f]=f==='jfb'?x.checked:f==='a'?(+x.value||''):x.value}
   else if(x.id==='elHue')sel.hue=x.value.trim();
   else if(x.id==='elH')sel.h=+x.value||EL_T[sel.t].h;
   else if(x.dataset.ax){const a=x.dataset.ax,sm=elMap(b,sel),m=elMeasure(b,sm,a),v=+x.value;if(!Number.isFinite(v)||m[x.dataset.end]==null)return;const nv=x.dataset.end==='lo'?m.lo+v:m.hi-v;sel[a]=Math.round(sel[a]+(nv-sm[a]))}
@@ -1586,7 +1659,7 @@ function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
   const P=e3Proj(b,W,Hh),F=e3Scene(b),light=[.45,-.6,.66],its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
   F.filter(f=>f.kind==='floor').forEach(f=>{const q=f.q.map(P);c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=f.col;c.fill()});
-  its.filter(l=>EL_T[l.t].lamp&&l.on).forEach(l=>{const g=P([l.x,l.y,0]),R=(l.t==='taklampa'?260:l.t==='utelampa'?200:170)*g[3],gr=c.createRadialGradient(g[0],g[1],0,g[0],g[1],R);gr.addColorStop(0,'rgba(255,214,130,.45)');gr.addColorStop(1,'rgba(255,190,90,0)');
+  its.filter(l=>EL_T[l.t].lamp&&l.on&&!itOut(l)).forEach(l=>{const g=P([l.x,l.y,0]),R=(l.t==='taklampa'?260:l.t==='utelampa'?200:170)*g[3],gr=c.createRadialGradient(g[0],g[1],0,g[0],g[1],R);gr.addColorStop(0,'rgba(255,214,130,.45)');gr.addColorStop(1,'rgba(255,190,90,0)');
     c.save();if(l.t!=='utelampa'){const o=bOutline(b).map(q=>P([q[0],q[1],0]));c.beginPath();o.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip()}   // ljuset inne stannar innanför väggarna
     c.save();c.translate(g[0],g[1]);c.scale(1,Math.sin(E3.el));c.beginPath();c.arc(0,0,R,0,7);c.restore();c.fillStyle=gr;c.fill();c.restore()});
   const rest=F.filter(f=>f.kind!=='floor').map(f=>{const q=f.q.map(P);return{f,q,d:q.reduce((a,p)=>a+p[2],0)/q.length}});
