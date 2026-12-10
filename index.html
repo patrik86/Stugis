@@ -241,6 +241,11 @@ h2{font:700 22px Rajdhani;margin:0}
 .e3w canvas{display:block;width:100%;aspect-ratio:16/10;background:radial-gradient(ellipse at 50% 60%,#1d2119,#0f110e);border:1px solid var(--line);touch-action:none;cursor:grab}.e3w canvas:active{cursor:grabbing}
 .e3w .note{font-size:13px;color:var(--mute);margin:6px 0 0}
 .elmsg.w{color:#d9b96a}
+.eltabs{margin:0 0 8px;display:inline-flex;flex-wrap:wrap;border:1px solid var(--line)}.eltabs button{font:700 16px Rajdhani;background:none;color:var(--ink);border:0;border-right:1px solid var(--line);min-height:42px;padding:0 16px;cursor:pointer}.eltabs button:last-child{border-right:0}.eltabs button.on{background:var(--olive);box-shadow:inset 0 -2px var(--acc)}
+.elsvg.walls .wl{cursor:pointer}.elsvg.walls .wl:hover line:not([stroke=transparent]){stroke-opacity:.75}
+.elside .op{border-bottom:1px solid #2f342a;padding:4px 0 10px;margin-bottom:6px}
+.elgo{margin:12px 0 0}
+.elp{max-width:none}
 /* husen på drönarbilden: markeras när musen är över, öppnas bara vid klick på själva huset */
 #hov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hov[hidden]{display:none}
@@ -415,14 +420,14 @@ h2{font:700 22px Rajdhani;margin:0}
 <section data-view="barnstuga" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Barnens stuga</span></div>
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Tomten</p><h1>Barnens / Stuga.</h1><p class="lede">Den L-formade stugan till vänster om huvudstugan.</p></div></div>
-  <div class="panel elp" data-elp="barn"></div>
+  <div class="panel"><div class="ph"><div><h2>Ritning, el och mått</h2><p>Väggar, fönster, dörrar, uttag och belysning finns samlade under Inställningar.</p></div></div><a class="btn g" href="#installningar" data-elgo="barn">Öppna ritningen →</a></div>
   <div class="panel"><div class="ph"><div><h2>Inga mätare ännu</h2><p>När det finns en Shelly-plugg eller temperatursensor här visas effekt, förbrukning och temperatur på samma sätt som i huvudstugan, och rutan på översikten fylls i.</p></div></div></div>
 </section>
 
 <section data-view="vedbod" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Vedboden</span></div>
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Tomten</p><h1>Vedboden.</h1><p class="lede">Boden bakom huvudstugan, med två träportar.</p></div></div>
-  <div class="panel elp" data-elp="vedbod"></div>
+  <div class="panel"><div class="ph"><div><h2>Ritning, el och mått</h2><p>Väggar, portar, uttag och belysning finns samlade under Inställningar.</p></div></div><a class="btn g" href="#installningar" data-elgo="vedbod">Öppna ritningen →</a></div>
 </section>
 
 <!-- ============ JÄMFÖR ============ -->
@@ -471,8 +476,8 @@ th:first-child,td:first-child,#devTab th:nth-child(2){text-align:left}th{color:v
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Rum</p><h1>Stugan / Rum.</h1><p class="lede">Rum för rum.</p></div></div>
   <p class="warn" data-warn></p>
   <div class="panel"><div class="ph"><div><h2 style="font-size:24px">Planlösning</h2><p>Tryck på ett rum.</p></div></div>
-    <div class="planwrap"><div class="plan" id="plan"></div><div class="side" id="roomSide"></div></div></div>
-  <div class="panel elp" data-elp="stugan"></div>
+    <div class="planwrap"><div class="plan" id="plan"></div><div class="side" id="roomSide"></div></div>
+    <p class="elgo"><a class="btn g" href="#installningar" data-elgo="stugan">Ritning, el och mått →</a></p></div>
 </section>
 
 <!-- ============ KAMEROR ============ -->
@@ -513,7 +518,8 @@ pre{background:#121411;border:1px solid var(--line);padding:12px;font-size:13px;
 </style>
 <section data-view="installningar" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Inställningar</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / System</p><h1>System / Inställningar.</h1><p class="lede">Koppling, inloggning och bild.</p></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / System</p><h1>System / Inställningar.</h1><p class="lede">Ritningar och el, koppling, inloggning och bild.</p></div></div>
+  <details open id="ritningar"><summary>Ritningar &amp; el</summary><div class="in"><p class="note" style="margin:0 0 10px">Väggar, fönster och dörrar med rätt mått, uttag, strömbrytare, elcentral och belysning, för Stugan, Barnens stuga och Vedboden.</p><div class="elp" data-elp="stugan"></div></div></details>
   <details open><summary>Koppling till databasen</summary><div class="in">
     <form class="fl" id="cfg">
       <div><label for="u">Supabase-adress</label><input type="text" id="u" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
@@ -955,27 +961,27 @@ const PLAN_WALLS=[ // [x1,y1,x2,y2,tjocklek]
   [110,685,305,685,20],[390,685,490,685,20],[580,685,768,685,20],[855,685,970,685,20],[120,120,120,255,20],[120,350,120,695,20],
   [855,130,855,300,10],[120,460,190,460,10],[400,460,500,460,10],[610,460,745,460,10],[855,460,960,460,10],[440,460,440,685,10],[650,460,650,685,10]];
 const PLAN_WIN=[[685,130,755,130],[870,130,940,130],[120,255,120,350],[305,685,390,685],[490,685,580,685],[768,685,855,685]];
-function planSVG(){const p=lastP(),R=CONFIG.rooms,wc='#8d947f',fu='stroke="#5c6352" stroke-width="2" fill="none"';
-  let g=R.map((r,i)=>{const I=roomInfo(r,p),[x0,y0,x1,y1]=r.r,cx=(x0+x1)/2,cy=(y0+y1)/2,w=x1-x0,small=w<230,ht=I.heat?Math.min(1,(p[r.key+'_w']||0)/1100):0;
+function planSVG(){const p=lastP(),R=CONFIG.rooms,wc='#8d947f',fu='stroke="#5c6352" stroke-width="2" fill="none"',X=v=>fmap('stugan','x',v),Y=v=>fmap('stugan','y',v),T=(x,y)=>`translate(${X(x)+mvSum('stugan','x',x,y,y,60)-x} ${Y(y)+mvSum('stugan','y',y,x,x,60)-y})`;
+  let g=R.map((r,i)=>{const I=roomInfo(r,p),[x0,y0,x1,y1]=rmap('stugan',r.r),cx=(x0+x1)/2,cy=(y0+y1)/2,w=x1-x0,small=w<230,ht=I.heat?Math.min(1,(p[r.key+'_w']||0)/1100):0;
     return`<g class="rm${i===selRoom?' sel':''}" data-room="${i}" tabindex="0" role="button" aria-label="${esc(r.name)}: ${esc(I.val)}"><rect x="${x0}" y="${y0}" width="${w}" height="${y1-y0}"/>`+
       (ht?`<rect x="${x0}" y="${y0}" width="${w}" height="${y1-y0}" style="fill:#f26b2e;opacity:${(.12+ht*.25).toFixed(2)}" pointer-events="none"/>`:'')+
       `<text x="${cx}" y="${I.none?cy+7:cy-8}" text-anchor="middle" fill="#ecebe2" font-size="${small?19:21}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
       (I.none?'':`<text x="${cx}" y="${cy+20}" text-anchor="middle" fill="${I.heat?'#f26b2e':'#ecebe2'}" font-size="${small?20:24}" font-weight="700" font-family="Orbitron,sans-serif" pointer-events="none">${esc(I.val)}</text>`)+
       (I.stale?`<text x="${cx}" y="${cy+40}" text-anchor="middle" fill="#d9b96a" font-size="11" letter-spacing="1.5" font-family="'Share Tech Mono',monospace" pointer-events="none">INGA NYA VÄRDEN</text>`:'')+'</g>'}).join('');
   // möbler från ritningen
-  g+=`<g pointer-events="none"><g transform="translate(568 162) rotate(45)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#2a2e27" stroke="#d9b96a" stroke-width="2"/><circle r="7" fill="none" stroke="#d9b96a" stroke-width="1.5"/></g><text x="540" y="196" text-anchor="middle" fill="#d9b96a" font-size="13" font-weight="700" font-family="Rajdhani">Kamin</text>
-    <path d="M595 140V305H680V140" ${fu}/><rect x="602" y="150" width="72" height="60" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>${[[621,169,9],[650,166,10],[621,194,8],[652,194,6]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" ${fu}/>`).join('')}
-    <rect x="605" y="262" width="68" height="38" ${fu}/><path d="M639 262v38" ${fu}/>
-    <rect x="768" y="150" width="82" height="62" ${fu}/><text x="809" y="188" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">K/F</text><rect x="768" y="212" width="82" height="88" ${fu}/>
-    <ellipse cx="907" cy="195" rx="17" ry="24" ${fu}/><rect x="893" y="150" width="28" height="18" rx="4" ${fu}/><path d="M1008 140v35q0 35 35 35h70" ${fu}/><rect x="1015" y="238" width="98" height="58" ${fu}/><text x="1064" y="273" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">TM</text>
-    <path d="M960 325H1045A85 85 0 0 1 960 410" stroke="#d9b96a" stroke-width="2" fill="none"/><text x="1008" y="352" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">IN</text>
-    <circle cx="250" cy="200" r="7" fill="#8fb2b4"/><circle cx="250" cy="200" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/></g>`;
+  g+=`<g pointer-events="none"><g transform="${T(568,162)}"><g transform="translate(568 162) rotate(45)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#2a2e27" stroke="#d9b96a" stroke-width="2"/><circle r="7" fill="none" stroke="#d9b96a" stroke-width="1.5"/></g><text x="540" y="196" text-anchor="middle" fill="#d9b96a" font-size="13" font-weight="700" font-family="Rajdhani">Kamin</text></g>
+    <g transform="${T(637,220)}"><path d="M595 140V305H680V140" ${fu}/><rect x="602" y="150" width="72" height="60" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>${[[621,169,9],[650,166,10],[621,194,8],[652,194,6]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" ${fu}/>`).join('')}
+    <rect x="605" y="262" width="68" height="38" ${fu}/><path d="M639 262v38" ${fu}/></g>
+    <g transform="${T(809,225)}"><rect x="768" y="150" width="82" height="62" ${fu}/><text x="809" y="188" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">K/F</text><rect x="768" y="212" width="82" height="88" ${fu}/></g>
+    <g transform="${T(1000,220)}"><ellipse cx="907" cy="195" rx="17" ry="24" ${fu}/><rect x="893" y="150" width="28" height="18" rx="4" ${fu}/><path d="M1008 140v35q0 35 35 35h70" ${fu}/><rect x="1015" y="238" width="98" height="58" ${fu}/><text x="1064" y="273" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">TM</text></g>
+    <g transform="${T(960,367)}"><path d="M960 325H1045A85 85 0 0 1 960 410" stroke="#d9b96a" stroke-width="2" fill="none"/><text x="1008" y="352" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">IN</text></g>
+    <g transform="${T(250,200)}"><circle cx="250" cy="200" r="7" fill="#8fb2b4"/><circle cx="250" cy="200" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/></g></g>`;
   // elementen sitter under fönstren i kök, matplats och barnens rum
-  g+=[['kok',690,144,60],['matrum',497,663,80],['barn',774,663,76]].map(([k,x,y,w])=>{const on=(p[k+'_w']||0)>5,st_=isStale(ELS[Object.keys(ELS).find(q=>ELS[q].k===k)].dev);
+  g+=[['kok',690,144,60],['matrum',497,663,80],['barn',774,663,76]].map(([k,x0,y0,w])=>{const x=X(x0),y=Y(y0);const on=(p[k+'_w']||0)>5,st_=isStale(ELS[Object.keys(ELS).find(q=>ELS[q].k===k)].dev);
     return`<g pointer-events="none"><rect x="${x}" y="${y}" width="${w}" height="10" rx="2" fill="${on&&!st_?'#f26b2e':'#4d5446'}" stroke="${on&&!st_?'#ffb37e':'#7d8570'}" stroke-width="1.5"/>${[1,2,3,4,5].map(i=>`<line x1="${x+w*i/6}" y1="${y+1}" x2="${x+w*i/6}" y2="${y+9}" stroke="#1b1e18" stroke-width="1"/>`).join('')}</g>`}).join('');
-  g+=PLAN_WALLS.map(w=>`<line x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}" stroke="${wc}" stroke-width="${w[4]}"/>`).join('');
-  g+=PLAN_WIN.map(w=>{const v=w[0]===w[2];return`<line x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}" stroke="#11130f" stroke-width="20"/><line x1="${w[0]-(v?6:0)}" y1="${w[1]-(v?0:6)}" x2="${w[2]-(v?6:0)}" y2="${w[3]-(v?0:6)}" stroke="#8fb2b4" stroke-width="2"/><line x1="${w[0]+(v?6:0)}" y1="${w[1]+(v?0:6)}" x2="${w[2]+(v?6:0)}" y2="${w[3]+(v?0:6)}" stroke="#8fb2b4" stroke-width="2"/>`}).join('');
-  return`<svg viewBox="95 105 1060 605" role="group" aria-label="Planlösning, stugan">${g}</svg>`}
+  g+=elWalls('stugan').map(w=>`<line x1="${w[0]}" y1="${w[1]}" x2="${w[2]}" y2="${w[3]}" stroke="${wc}" stroke-width="${w[4]}"/>`).join('');
+  effWalls('stugan').forEach(w=>w.ops.filter(o=>o.t==='fonster').forEach(o=>{const q=wseg(w,o.m0,o.m1),v=w.ori==='v',d=w.th/2-4;g+=`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="#11130f" stroke-width="${w.th}"/>`+[-d,d].map(k=>`<line x1="${q[0]+(v?k:0)}" y1="${q[1]+(v?0:k)}" x2="${q[2]+(v?k:0)}" y2="${q[3]+(v?0:k)}" stroke="#8fb2b4" stroke-width="2"/>`).join('')}));
+  const vb=elVB('stugan');return`<svg viewBox="${vb[0]+25} ${vb[1]+35} ${vb[2]-50} ${vb[3]-70}" role="group" aria-label="Planlösning, stugan">${g}</svg>`}
 function renderRooms(pl='#plan',sd='#roomSide'){
   const p=lastP(),R=CONFIG.rooms;if(selRoom==null)selRoom=R.findIndex(r=>r.key==='vardagsrum');
   $(pl).innerHTML=planSVG();
@@ -1225,7 +1231,7 @@ function route(){
   render();window.scrollTo(0,0);
 }
 function render(){common();periodsUI();
-  if(view==='oversikt')renderOverview();else if(view==='vardagsrum')renderRoom();else if(ELS[view])renderElement(view);else if(view==='elpris')renderPrice();else if(view==='manad')renderMonth();else if(view==='jamfor')renderCompare();else if(view==='rum'){renderRooms();elRender('stugan')}else if(view==='barnstuga')elRender('barn');else if(view==='vedbod')elRender('vedbod');else if(view==='kameror')renderCams();else if(view==='enheter')renderDevices();}
+  if(view==='oversikt')renderOverview();else if(view==='vardagsrum')renderRoom();else if(ELS[view])renderElement(view);else if(view==='elpris')renderPrice();else if(view==='manad')renderMonth();else if(view==='jamfor')renderCompare();else if(view==='rum')renderRooms();else if(view==='installningar')elRender(elUI.b);else if(view==='kameror')renderCams();else if(view==='enheter')renderDevices();}
 
 async function load(){
   const demoMode=get('sb_demo')==='1',u=demoMode?'':(get('sb_url')||CONFIG.supabaseUrl),k=demoMode?'':(get('sb_key')||CONFIG.supabaseKey);
@@ -1304,10 +1310,10 @@ function exportData(kind){if(!st){alert('Inga värden hämtade ännu.');return}c
   if(kind==='matvarden'){const P=st.pts||[],K=[...new Set(P.flatMap(r=>Object.keys(r)))].filter(k=>!['t','ts','id'].includes(k));csvDl(`${nm}-matvarden-${d}.csv`,['Tid',...K.map(k=>LBL_P[k]||k)],P.map(r=>[r.t,...K.map(k=>numv(r[k]))]));return}
   if(kind==='elmatare'){const M=st.meter||[];if(!M.length){alert('Elmätaren har inga värden ännu.');return}csvDl(`${nm}-elmatare-${d}.csv`,['Tid','Mätarställning kWh','Effekt kW'],M.map(r=>[r.t,r.kwh,r.kw]))}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-exp]');if(!b)return;exportData(b.dataset.exp);const dt=b.closest('details.exp');if(dt)dt.open=false});
-// ============ El & belysning ============
-// Ritningar för Stugan, Barnens stuga och Vedboden där uttag, brytare, elcentral och lampor läggs in,
-// ledningar dras från brytare till lampor, och lamporna tänds och släcks. Allt i cm (1 px i planritningen = 1 cm).
-// Sparas i Supabase-tabellen el_plan (en rad per byggnad) och lokalt som reserv.
+// ============ Ritningar & el (under Inställningar) ============
+// En modell per byggnad: väggar med fönster, dörrar och öppningar. Mått ändras genom att ritningen "sträcks"
+// vid en vägg, så att allt bortom följer med. Uttag, brytare, elcentral och lampor sitter i modellen.
+// Allt i cm (1 px i stugans planritning = 1 cm). Sparas i Supabase-tabellen el_plan (en rad per byggnad), lokalt som reserv.
 const EL_T={
   uttag:{n:'Vägguttag',wall:1,h:30},
   brytare1:{n:'Strömbrytare, enkel',wall:1,h:110,btns:1},
@@ -1318,103 +1324,169 @@ const EL_T={
   utelampa:{n:'Utebelysning',wall:1,ext:1,h:200,lamp:1}};
 const BTN_COL=['#f2a23a','#7fc8d6'];
 const EL_B={
-  stugan:{name:'Stugan',vb:[70,80,1110,670],outline:[[120,130],[1125,130],[1125,300],[960,300],[960,685],[120,685]]},
-  barn:{name:'Barnens stuga',vb:[-70,-60,820,800],th:15,outline:[[0,0],[680,0],[680,350],[380,350],[380,670],[0,670]]},
-  vedbod:{name:'Vedboden',vb:[-70,-80,690,420],th:12,outline:[[0,0],[550,0],[550,250],[0,250]],doors:[[70,195],[330,460]]}};
+  stugan:{name:'Stugan',outline:[[120,130],[1125,130],[1125,300],[960,300],[960,685],[120,685]]},
+  barn:{name:'Barnens stuga',th:15,outline:[[0,0],[680,0],[680,350],[380,350],[380,670],[0,670]]},
+  vedbod:{name:'Vedboden',th:12,outline:[[0,0],[550,0],[550,250],[0,250]],doors:[[70,195],[330,460]]}};
+const E3H={stugan:245,barn:240,vedbod:190};
+const OP_N={fonster:'Fönster',dorr:'Dörr',oppning:'Öppning'};
 let EL=(()=>{try{return JSON.parse(localStorage.getItem('elplan_v1')||'null')||{}}catch(e){return{}}})();
 ['stugan','barn','vedbod'].forEach(b=>{EL[b]=EL[b]||{items:[]}});
-const elUI={mode:'visa',tool:null,sel:null,remote:null,msg:'',dim:'2d'};
-// väggar: [x1,y1,x2,y2,tjocklek], alltid med x1<=x2 och y1<=y2 (vågräta eller lodräta)
-function elWalls(b){let W;
-  if(b==='stugan')W=PLAN_WALLS.map(w=>w.slice());
-  else{const o=EL_B[b].outline,th=EL_B[b].th;W=o.map((q,i)=>{const r=o[(i+1)%o.length];return[q[0],q[1],r[0],r[1],th]})}
-  return W.map(w=>{let[x1,y1,x2,y2,th]=w;if(x1>x2||y1>y2)[x1,y1,x2,y2]=[x2,y2,x1,y1];return[x1,y1,x2,y2,th]})}
-function elInside(b,x,y){const o=EL_B[b].outline;let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const[a1,b1]=o[i],[a2,b2]=o[j];if((b1>y)!==(b2>y)&&x<(a2-a1)*(y-b1)/(b2-b1)+a1)c=!c}return c}
-function elOnOutline(b,w){const o=EL_B[b].outline,mx=(w[0]+w[2])/2,my=(w[1]+w[3])/2;
-  return o.some((q,i)=>{const r=o[(i+1)%o.length];return q[0]===r[0]?Math.abs(mx-q[0])<14&&my>=Math.min(q[1],r[1])-14&&my<=Math.max(q[1],r[1])+14:Math.abs(my-q[1])<14&&mx>=Math.min(q[0],r[0])-14&&mx<=Math.max(q[0],r[0])+14})}
-// fäst en sak på närmaste vägg (utebelysning bara på yttervägg, på utsidan)
+const elUI={mode:'visa',tool:null,sel:null,wsel:null,remote:null,msg:'',dim:'2d',b:'stugan'};
+
+// ---- modellen ----
+function mdl(b){const e=EL[b];e.model=e.model||{stretch:[],walls:{}};e.model.stretch=e.model.stretch||[];e.model.walls=e.model.walls||{};e.model.moves=e.model.moves||{};return e.model}
+// innerväggar som flyttats (bara den väggen och det som sitter på den flyttas, inte hela huset)
+function mvSum(b,ax,v,lo,hi,tol){const MV=mdl(b).moves;let d=0;for(const k in MV){if(!MV[k])continue;const w=baseWalls(b).find(q=>q.key===k);if(!w)continue;
+  if((ax==='x')!==(w.ori==='v'))continue;if(Math.abs(v-w.c)>w.th/2+tol)continue;if(hi<w.a0-tol||lo>w.a1+tol)continue;d+=MV[k]}return d}
+function isExt(b,w){const o=EL_B[b].outline;return o.some((q,i)=>{const r=o[(i+1)%o.length],h=q[1]===r[1];if((w.ori==='h')!==h)return false;const c=h?q[1]:q[0],a0=Math.min(h?q[0]:q[1],h?r[0]:r[1]),a1=Math.max(h?q[0]:q[1],h?r[0]:r[1]);return Math.abs(c-w.c)<3&&w.a1>a0+3&&w.a0<a1-3})}
+function fmap(b,ax,v){let r=v;mdl(b).stretch.forEach(s=>{if(s.ax===ax&&v>=s.at)r+=s.d});return r}
+function finv(b,ax,v){const S=mdl(b).stretch.filter(s=>s.ax===ax).sort((a,c)=>a.at-c.at);let D=0;
+  for(const s of S){if(s.d>=0){if(v>=s.at+D+s.d)D+=s.d;else if(v>=s.at+D)return s.at-.01;else break}else{if(v>=s.at+D+s.d)D+=s.d;else break}}
+  return v-D}
+const elMap=(b,it)=>({...it,x:fmap(b,'x',it.x)+mvSum(b,'x',it.x,it.y,it.y,22),y:fmap(b,'y',it.y)+mvSum(b,'y',it.y,it.x,it.x,22)});
+// ritningens koordinater tillbaka till grundmåtten (för nya saker)
+function elInvPt(b,x,y){let bx=finv(b,'x',x),by=finv(b,'y',y);bx-=mvSum(b,'x',bx,by,by,22);by-=mvSum(b,'y',by,bx,bx,22);return[bx,by]}
+const rmap=(b,r)=>{const[x0,y0,x1,y1]=r;return[fmap(b,'x',x0)+mvSum(b,'x',x0,y0,y1,14),fmap(b,'y',y0)+mvSum(b,'y',y0,x0,x1,14),fmap(b,'x',x1)+mvSum(b,'x',x1,y0,y1,14),fmap(b,'y',y1)+mvSum(b,'y',y1,x0,x1,14)]};
+const bOutline=b=>EL_B[b].outline.map(q=>[fmap(b,'x',q[0]),fmap(b,'y',q[1])]);
+const BW_CACHE={};
+function baseWalls(b){if(BW_CACHE[b])return BW_CACHE[b];const W=[];
+  if(b==='stugan'){const G={};
+    PLAN_WALLS.forEach(w=>{let[x1,y1,x2,y2,th]=w;if(x1>x2||y1>y2)[x1,y1,x2,y2]=[x2,y2,x1,y1];const h=y1===y2,k=(h?'h':'v')+(h?y1:x1);(G[k]=G[k]||{ori:h?'h':'v',c:h?y1:x1,seg:[]}).seg.push([h?x1:y1,h?x2:y2,th])});
+    Object.values(G).forEach(g=>{g.seg.sort((a,c)=>a[0]-c[0]);let cur=null;
+      g.seg.forEach(sg=>{if(cur&&sg[0]-cur.a1<=260){if(sg[0]>cur.a1+1)cur.ops.push({o0:cur.a1,o1:sg[0]});cur.a1=Math.max(cur.a1,sg[1]);cur.th=Math.max(cur.th,sg[2])}else{if(cur)W.push(cur);cur={ori:g.ori,c:g.c,a0:sg[0],a1:sg[1],th:sg[2],ops:[]}}});if(cur)W.push(cur)});
+    W.forEach(w=>w.ops.forEach(o=>{const win=PLAN_WIN.some(q=>w.ori==='h'?q[1]===q[3]&&q[1]===w.c&&Math.min(q[0],q[2])<=o.o0+1&&Math.max(q[0],q[2])>=o.o1-1:q[0]===q[2]&&q[0]===w.c&&Math.min(q[1],q[3])<=o.o0+1&&Math.max(q[1],q[3])>=o.o1-1);
+      Object.assign(o,win?{t:'fonster',sill:90,h:115}:{t:w.th>=20?'dorr':'oppning',sill:0,h:205})}))}
+  else{const o=EL_B[b].outline,th=EL_B[b].th;o.forEach((q,i)=>{const r=o[(i+1)%o.length],h=q[1]===r[1];W.push({ori:h?'h':'v',c:h?q[1]:q[0],a0:Math.min(h?q[0]:q[1],h?r[0]:r[1]),a1:Math.max(h?q[0]:q[1],h?r[0]:r[1]),th,ops:[]})});
+    if(EL_B[b].doors)W.forEach(w=>{if(w.ori==='h'&&w.c===250)w.ops=EL_B[b].doors.map(d=>({o0:d[0],o1:d[1],t:'dorr',sill:0,h:180}))})}
+  W.forEach(w=>w.key=w.ori+':'+w.c+':'+w.a0+'-'+w.a1);return BW_CACHE[b]=W}
+function effWalls(b){const M=mdl(b);return baseWalls(b).map(w=>{const ov=M.walls[w.key]||{},ax=w.ori==='h'?'x':'y',cx=w.ori==='h'?'y':'x',own=M.moves[w.key]||0;
+  return{key:w.key,ori:w.ori,th:w.th,c:fmap(b,cx,w.c)+own,a0:fmap(b,ax,w.a0)+mvSum(b,ax,w.a0,w.c,w.c,2),a1:fmap(b,ax,w.a1)+mvSum(b,ax,w.a1,w.c,w.c,2),h:ov.h||E3H[b],base:w,
+    ops:(ov.ops||w.ops).map(o=>({...o,m0:fmap(b,ax,o.o0),m1:fmap(b,ax,o.o0)+(o.o1-o.o0)})).sort((p,q)=>p.m0-q.m0)}})}
+const wseg=(w,a,c)=>w.ori==='h'?[a,w.c,c,w.c,w.th]:[w.c,a,w.c,c,w.th];
+// väggbitar utan öppningar: [x1,y1,x2,y2,tjocklek]
+function elWalls(b){const S=[];effWalls(b).forEach(w=>{let a=w.a0;w.ops.forEach(o=>{if(o.m0>a)S.push(wseg(w,a,o.m0));a=Math.max(a,o.m1)});if(w.a1>a)S.push(wseg(w,a,w.a1))});return S}
+// väggens delar mellan tvärgående väggar (invändiga mått, så som man mäter med laser)
+function wParts(b,w){const E=effWalls(b),ax=w.ori==='h'?'x':'y';
+  const C=E.filter(p=>p.ori!==w.ori&&p.c>=w.a0-1&&p.c<=w.a1+1&&w.c>=p.a0-p.th/2-1&&w.c<=p.a1+p.th/2+1).map(p=>({pos:p.c,th:p.th,base:p.base.c,key:p.key,ext:isExt(b,p.base)})).sort((a,c)=>a.pos-c.pos);
+  const P=[];if(!C.length||C[0].pos-C[0].th/2>w.a0+2)P.push({pos:w.a0,th:0,base:w.base.a0,free:true});
+  C.forEach(c=>{if(!P.length||c.pos-P[P.length-1].pos>2)P.push(c)});
+  if(P[P.length-1].pos+P[P.length-1].th/2<w.a1-2)P.push({pos:w.a1,th:0,base:w.base.a1,free:true});
+  const parts=[];for(let i=0;i<P.length-1;i++){const s=P[i].pos+P[i].th/2,e=P[i+1].pos-P[i+1].th/2;if(e-s>5)parts.push({s,e,L:e-s,end:P[i+1],ax})}return parts}
+function elInside(b,x,y){const o=bOutline(b);let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const[a1,b1]=o[i],[a2,b2]=o[j];if((b1>y)!==(b2>y)&&x<(a2-a1)*(y-b1)/(b2-b1)+a1)c=!c}return c}
+function elOnOutline(b,w){const o=bOutline(b),mx=(w[0]+w[2])/2,my=(w[1]+w[3])/2;
+  return o.some((q,i)=>{const r=o[(i+1)%o.length];return Math.abs(q[0]-r[0])<.5?Math.abs(mx-q[0])<14&&my>=Math.min(q[1],r[1])-14&&my<=Math.max(q[1],r[1])+14:Math.abs(my-q[1])<14&&mx>=Math.min(q[0],r[0])-14&&mx<=Math.max(q[0],r[0])+14})}
+// fäst en sak på närmaste vägg (utebelysning bara på yttervägg, på utsidan). Svarar i ritningens (sträckta) koordinater.
 function elSnap(b,t,px,py){const W=elWalls(b),T=EL_T[t];let best=null;
-  W.forEach(w=>{if(T.ext&&!elOnOutline(b,w))return;const hz=w[1]===w[3],tx=hz?Math.max(w[0],Math.min(px,w[2])):w[0],ty=hz?w[1]:Math.max(w[1],Math.min(py,w[3])),d=Math.hypot(px-tx,py-ty);
+  W.forEach(w=>{if(T.ext&&!elOnOutline(b,w))return;const hz=Math.abs(w[1]-w[3])<.5,tx=hz?Math.max(w[0],Math.min(px,w[2])):w[0],ty=hz?w[1]:Math.max(w[1],Math.min(py,w[3])),d=Math.hypot(px-tx,py-ty);
     if(!best||d<best.d)best={d,w,hz,tx,ty}});
   if(!best)return null;const{w,hz,tx,ty}=best,off=w[4]/2+9;let side=hz?(py>=ty?1:-1):(px>=tx?1:-1);
   if(T.ext){const ix=hz?tx:tx+side*(off+6),iy=hz?ty+side*(off+6):ty;if(elInside(b,ix,iy))side=-side}
   return{x:hz?tx:tx+side*off,y:hz?ty+side*off:ty,ori:hz?'h':'v',side}}
-// avstånd till närmaste vägg åt båda håll längs en axel (för mått med lasermätare: från väggens insida)
+// avstånd till närmaste vägg åt båda håll längs en axel (från väggens insida). it i ritningens koordinater.
 function elMeasure(b,it,axis){const W=elWalls(b),s=axis==='x'?it.x:it.y,o=axis==='x'?it.y:it.x;let lo=-1e9,hi=1e9;
-  W.forEach(w=>{const perp=axis==='x'?w[0]===w[2]:w[1]===w[3];if(!perp)return;const c=axis==='x'?w[0]:w[1],a0=axis==='x'?w[1]:w[0],a1=axis==='x'?w[3]:w[2];
+  W.forEach(w=>{const perp=axis==='x'?Math.abs(w[0]-w[2])<.5:Math.abs(w[1]-w[3])<.5;if(!perp)return;const c=axis==='x'?w[0]:w[1],a0=axis==='x'?w[1]:w[0],a1=axis==='x'?w[3]:w[2];
     if(o<a0-w[4]/2-2||o>a1+w[4]/2+2)return;if(c<s-2)lo=Math.max(lo,c+w[4]/2);else if(c>s+2)hi=Math.min(hi,c-w[4]/2)});
   return{lo:lo>-1e9?lo:null,hi:hi<1e9?hi:null,s}}
 const elLamps=b=>EL[b].items.filter(i=>EL_T[i.t]&&EL_T[i.t].lamp);
 const elFind=(b,id)=>EL[b].items.find(i=>i.id===id);
-function elIcon(it){const T=EL_T[it.t],on=!!it.on,c='#cfd2c4',bg='#151713',rot=it.ori==='v'?90:0;
-  switch(it.t){
-  case'uttag':return`<g transform="rotate(${rot})"><path class="ring" d="M-11 0a11 11 0 0 1 22 0z" fill="${bg}" stroke="${c}" stroke-width="2" transform="rotate(${it.side>0?180:0})"/><circle class="ring" r="11" fill="none" stroke="none"/><circle cx="-4" cy="${it.side>0?4:-4}" r="1.8" fill="${c}"/><circle cx="4" cy="${it.side>0?4:-4}" r="1.8" fill="${c}"/></g>`;
-  case'brytare1':{const a=elBtnOn(it,0);return`<rect class="ring" x="-10" y="-10" width="20" height="20" rx="2" fill="${a?'#3a2c16':bg}" stroke="${a?BTN_COL[0]:c}" stroke-width="2"/><line x1="-5" y1="5" x2="5" y2="-5" stroke="${a?BTN_COL[0]:c}" stroke-width="2"/>`}
-  case'brytare2':{const a=elBtnOn(it,0),b2=elBtnOn(it,1);return`<rect class="ring" x="-15" y="-10" width="30" height="20" rx="2" fill="${bg}" stroke="${c}" stroke-width="2"/><rect x="-13" y="-8" width="12" height="16" fill="${a?'#3a2c16':'none'}" stroke="${BTN_COL[0]}" stroke-width="1.5"/><rect x="1" y="-8" width="12" height="16" fill="${b2?'#173238':'none'}" stroke="${BTN_COL[1]}" stroke-width="1.5"/>`}
-  case'elcentral':return`<rect class="ring" x="-17" y="-12" width="34" height="24" rx="2" fill="#2a2418" stroke="#d9b96a" stroke-width="2"/><path d="M2 -8L-5 1H1L-2 8L6 -1H0Z" fill="#d9b96a"/>`;
-  default:{const r=it.t==='taklampa'?13:10,f=on?'#ffe1a0':bg,k=on?'#ffcf7a':c;return`<circle class="ring" r="${r}" fill="${f}" stroke="${k}" stroke-width="2"/><path d="M${-r*.7} ${-r*.7}L${r*.7} ${r*.7}M${r*.7} ${-r*.7}L${-r*.7} ${r*.7}" stroke="${on?'#7a5414':k}" stroke-width="1.6"/>`+(it.t==='utelampa'?`<circle r="${r+5}" fill="none" stroke="${k}" stroke-width="1" stroke-dasharray="2 3"/>`:'')}}}
 const elBtnOn=(it,k)=>{const L=(it.links&&it.links[k])||[];return L.length>0&&L.every(id=>{const l=elFind(elUI.b,id);return l&&l.on})};
-function elBase(b){
-  if(b==='stugan')return planSVG().replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replace(/class="rm/g,'class="rmx').replace(/tabindex="0" role="button"/g,'');
-  const B=EL_B[b],o=B.outline,pts=o.map(q=>q.join(',')).join(' '),wc='#8d947f';let g=`<polygon points="${pts}" fill="#191c17"/>`;
-  elWalls(b).forEach(w=>{const hz=w[1]===w[3];let segs=[[w[0],w[1],w[2],w[3]]];
-    if(B.doors&&hz&&w[1]===250)segs=[];if(B.doors&&hz&&w[1]===250){let x=w[0];B.doors.forEach(d=>{segs.push([x,w[1],d[0],w[1]]);x=d[1]});segs.push([x,w[1],w[2],w[1]])}
-    segs.forEach(q=>g+=`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="${wc}" stroke-width="${w[4]}" stroke-linecap="square"/>`)});
-  if(B.doors)B.doors.forEach(d=>g+=`<path d="M${d[0]} 250v40M${d[1]} 250v40" stroke="#d9b96a" stroke-width="2" opacity=".6"/><text x="${(d[0]+d[1])/2}" y="285" text-anchor="middle" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">PORT</text>`);
-  const xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),W=Math.max(...xs)-Math.min(...xs),H=Math.max(...ys)-Math.min(...ys);
-  g+=`<text x="${b==='barn'?340:275}" y="${b==='barn'?180:135}" text-anchor="middle" fill="#ecebe2" opacity=".35" font-size="22" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(B.name)}</text>`;
-  g+=`<text x="${Math.min(...xs)}" y="${Math.min(...ys)-28}" fill="#a4a898" font-size="14" font-family="'Share Tech Mono',monospace">${W} × ${H} CM · UNGEFÄRLIGA MÅTT</text>`;
+function elIcon(it){const on=!!it.on,c='#cfd2c4',bg='#151713',rot=it.ori==='v'?90:0;
+  switch(it.t){
+  case'uttag':return`<g transform="rotate(${rot})"><path class="ring" d="M-9 0a9 9 0 0 1 18 0z" fill="${bg}" stroke="${c}" stroke-width="2" transform="rotate(${it.side>0?180:0})"/><circle cx="-3.5" cy="${it.side>0?3.5:-3.5}" r="1.6" fill="${c}"/><circle cx="3.5" cy="${it.side>0?3.5:-3.5}" r="1.6" fill="${c}"/></g>`;
+  case'brytare1':{const a=elBtnOn(it,0);return`<rect class="ring" x="-8" y="-8" width="16" height="16" rx="2" fill="${a?'#3a2c16':bg}" stroke="${a?BTN_COL[0]:c}" stroke-width="2"/><line x1="-4" y1="4" x2="4" y2="-4" stroke="${a?BTN_COL[0]:c}" stroke-width="2"/>`}
+  case'brytare2':{const a=elBtnOn(it,0),b2=elBtnOn(it,1);return`<rect class="ring" x="-12" y="-8" width="24" height="16" rx="2" fill="${bg}" stroke="${c}" stroke-width="2"/><rect x="-10" y="-6" width="9" height="12" fill="${a?'#3a2c16':'none'}" stroke="${BTN_COL[0]}" stroke-width="1.5"/><rect x="1" y="-6" width="9" height="12" fill="${b2?'#173238':'none'}" stroke="${BTN_COL[1]}" stroke-width="1.5"/>`}
+  case'elcentral':return`<rect class="ring" x="-15" y="-10" width="30" height="20" rx="2" fill="#2a2418" stroke="#d9b96a" stroke-width="2"/><path d="M2 -7L-4 1H1L-2 7L5 -1H0Z" fill="#d9b96a"/>`;
+  default:{const r=it.t==='taklampa'?11:8,f=on?'#ffe1a0':bg,k=on?'#ffcf7a':c;return`<circle class="ring" r="${r}" fill="${f}" stroke="${k}" stroke-width="2"/><path d="M${-r*.7} ${-r*.7}L${r*.7} ${r*.7}M${r*.7} ${-r*.7}L${-r*.7} ${r*.7}" stroke="${on?'#7a5414':k}" stroke-width="1.5"/>`+(it.t==='utelampa'?`<circle r="${r+4}" fill="none" stroke="${k}" stroke-width="1" stroke-dasharray="2 3"/>`:'')}}}
+// ---- ritningen (ren arkitektritning: golv, rum, väggar, fönster, dörrar) ----
+function elVB(b){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),m=b==='stugan'?50:70;return[Math.min(...xs)-m,Math.min(...ys)-m-20,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m+40]}
+function elBase(b,clickWalls){const o=bOutline(b),wc='#8d947f';let g=`<polygon points="${o.map(q=>q.join(',')).join(' ')}" fill="#191c17"/>`;
+  if(b==='stugan')CONFIG.rooms.forEach(r=>{const[x0,y0]=rmap(b,r.r);
+    g+=`<text x="${x0+8}" y="${y0+18}" fill="#a4a898" opacity=".75" font-size="14" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`});
+  else g+=`<text x="${o[0][0]+10}" y="${o[0][1]+22}" fill="#a4a898" opacity=".75" font-size="15" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(EL_B[b].name)}</text>`;
+  effWalls(b).forEach(w=>{const sel=clickWalls&&w.key===elUI.wsel;let a=w.a0,segs=[];w.ops.forEach(op=>{if(op.m0>a)segs.push([a,op.m0]);a=Math.max(a,op.m1)});if(w.a1>a)segs.push([a,w.a1]);
+    const ln=(s0,s1,st,sw,ex='')=>{const q=wseg(w,s0,s1);return`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="${st}" stroke-width="${sw}" ${ex}/>`};
+    let gw=segs.map(s=>ln(s[0]-(s[0]===w.a0?w.th/2:0),s[1]+(s[1]===w.a1?w.th/2:0),sel?'#f26b2e':wc,w.th,'stroke-linecap="butt"')).join('');   // väggens ändar förlängs så att hörnen blir hela
+    w.ops.forEach(op=>{const n=w.ori==='h'?[0,1]:[1,0],d=w.th/2-3;
+      if(op.t==='fonster'){gw+=ln(op.m0,op.m1,'#11130f',w.th)+[-d,d].map(k=>{const q=wseg(w,op.m0,op.m1);return`<line x1="${q[0]+n[0]*k}" y1="${q[1]+n[1]*k}" x2="${q[2]+n[0]*k}" y2="${q[3]+n[1]*k}" stroke="#8fb2b4" stroke-width="2"/>`}).join('')}
+      else{const q=wseg(w,op.m0,op.m0),r=op.m1-op.m0;gw+=`<path d="M${q[0]} ${q[1]}${w.ori==='h'?`v${r}`:`h${r}`}" stroke="#d9b96a" stroke-width="1.2" stroke-dasharray="3 3" opacity=".55"/>`}});
+    g+=clickWalls?`<g class="wl${sel?' sel':''}" data-wk="${w.key}">${gw}${(()=>{const q=wseg(w,w.a0,w.a1);return`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="transparent" stroke-width="${Math.max(26,w.th+14)}"/>`})()}</g>`:gw});
   return g}
-function elSVG(b){elUI.b=b;const B=EL_B[b],it=EL[b].items,edit=elUI.mode==='redigera';let g=`<defs><radialGradient id="elglow-${b}"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
-  g+=`<g pointer-events="none" opacity="${edit?.8:1}">${elBase(b)}</g>`;
-  g+=it.filter(i=>EL_T[i.t]&&EL_T[i.t].lamp&&i.on).map(i=>`<circle cx="${i.x}" cy="${i.y}" r="${i.t==='taklampa'?170:i.t==='utelampa'?110:90}" fill="url(#elglow-${b})" pointer-events="none"/>`).join('');
-  // ledningar: från brytaren till varje lampa den styr (i vinkel, som en dragning i tak/vägg)
-  it.forEach(s=>(s.links||[]).forEach((L,k)=>L.forEach(id=>{const l=elFind(b,id);if(!l)return;const lit=l.on&&elBtnOn(s,k);
-    g+=`<path d="M${s.x} ${s.y}L${l.x} ${s.y}L${l.x} ${l.y}" fill="none" stroke="${BTN_COL[k]}" stroke-width="${lit?2.6:1.6}" stroke-dasharray="${lit?'none':'6 5'}" opacity="${lit?.95:.55}" pointer-events="none"/>`})));
-  // mått till närmaste vägg för vald sak
-  const sel=edit&&elFind(b,elUI.sel);
-  if(sel){const ax=EL_T[sel.t].wall?[sel.ori==='h'?'x':'y']:['x','y'];ax.forEach(a=>{const m=elMeasure(b,sel,a);if(m.lo==null)return;const y0=a==='x'?sel.y:null,x0=a==='y'?sel.x:null;
-    const L=Math.round(m.s-m.lo),p1=a==='x'?[m.lo,sel.y+22]:[sel.x+22,m.lo],p2=a==='x'?[m.s,sel.y+22]:[sel.x+22,m.s];
-    g+=`<g pointer-events="none"><line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#f26b2e" stroke-width="1.5"/><text x="${(p1[0]+p2[0])/2+(a==='y'?6:0)}" y="${(p1[1]+p2[1])/2+(a==='x'?16:4)}" text-anchor="${a==='x'?'middle':'start'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${L} cm</text></g>`})}
-  g+=it.map(i=>EL_T[i.t]?`<g class="it${i.id===elUI.sel&&edit?' sel':''}" data-id="${i.id}" transform="translate(${i.x} ${i.y})" role="button" tabindex="0" aria-label="${esc(i.name||EL_T[i.t].n)}"><title>${esc(i.name||EL_T[i.t].n)}</title><circle r="18" fill="transparent"/>${elIcon(i)}</g>`:'').join('');
-  return`<svg viewBox="${B.vb.join(' ')}" role="group" aria-label="El och belysning, ${esc(B.name)}">${g}</svg>`}
-function elPalIcon(t){const it={t,x:0,y:0,ori:'h',side:-1,on:t==='taklampa'||t==='vagglampa'||t==='utelampa',links:[[],[]]};return`<svg viewBox="-20 -20 40 40">${elIcon(it)}</svg>`}
-function elSide(b){const it=EL[b].items,edit=elUI.mode==='redigera',sel=edit&&elFind(b,elUI.sel);
-  if(!edit){const L=elLamps(b),on=L.filter(l=>l.on).length;
-    return`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu.'} Tryck på en strömbrytare eller lampa för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
+function elSVG(b){elUI.b=b;const vb=elVB(b),mode=elUI.mode,its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
+  let g=`<defs><radialGradient id="elglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
+  g+=mode==='vaggar'?elBase(b,true):`<g pointer-events="none">${elBase(b,false)}</g>`;
+  if(mode!=='vaggar'){
+    g+=its.filter(i=>EL_T[i.t].lamp&&i.on).map(i=>`<circle cx="${i.x}" cy="${i.y}" r="${i.t==='taklampa'?160:i.t==='utelampa'?100:80}" fill="url(#elglow)" pointer-events="none"/>`).join('');
+    its.forEach(s=>(s.links||[]).forEach((L,k)=>L.forEach(id=>{const l=byId[id];if(!l)return;const lit=l.on&&elBtnOn(s,k);
+      g+=`<path d="M${s.x} ${s.y}L${l.x} ${s.y}L${l.x} ${l.y}" fill="none" stroke="${BTN_COL[k]}" stroke-width="${lit?2.4:1.4}" stroke-dasharray="${lit?'none':'6 5'}" opacity="${lit?.9:.45}" pointer-events="none"/>`})));
+    const sel=mode==='el'&&byId[elUI.sel];
+    if(sel){(EL_T[sel.t].wall?[sel.ori==='h'?'x':'y']:['x','y']).forEach(a=>{const m=elMeasure(b,sel,a);if(m.lo==null)return;
+      const L=Math.round(m.s-m.lo),p1=a==='x'?[m.lo,sel.y+20]:[sel.x+20,m.lo],p2=a==='x'?[m.s,sel.y+20]:[sel.x+20,m.s];
+      g+=`<g pointer-events="none"><line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#f26b2e" stroke-width="1.5"/><text x="${(p1[0]+p2[0])/2+(a==='y'?6:0)}" y="${(p1[1]+p2[1])/2+(a==='x'?16:4)}" text-anchor="${a==='x'?'middle':'start'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${L} cm</text></g>`})}
+    g+=its.map(i=>`<g class="it${i.id===elUI.sel&&mode==='el'?' sel':''}" data-id="${i.id}" transform="translate(${i.x} ${i.y})" role="button" tabindex="0" aria-label="${esc(i.name||EL_T[i.t].n)}"><title>${esc(i.name||EL_T[i.t].n)}</title><circle r="16" fill="transparent"/>${elIcon(i)}</g>`).join('')}
+  else{const w=effWalls(b).find(x=>x.key===elUI.wsel);if(w){const n=w.ori==='h'?[0,1]:[1,0],off=w.th/2+26,side=elInside(b,w.ori==='h'?(w.a0+w.a1)/2:w.c+off,w.ori==='h'?w.c+off:(w.a0+w.a1)/2)?1:-1;
+    wParts(b,w).forEach(p=>{const q=wseg(w,p.s,p.e),dx=n[0]*off*side,dy=n[1]*off*side,mx=(q[0]+q[2])/2+dx,my=(q[1]+q[3])/2+dy;
+      g+=`<g pointer-events="none"><line x1="${q[0]+dx}" y1="${q[1]+dy}" x2="${q[2]+dx}" y2="${q[3]+dy}" stroke="#f26b2e" stroke-width="1.5"/>`+[[q[0],q[1]],[q[2],q[3]]].map(e=>`<line x1="${e[0]+dx-n[1]*6}" y1="${e[1]+dy-n[0]*6}" x2="${e[0]+dx+n[1]*6}" y2="${e[1]+dy+n[0]*6}" stroke="#f26b2e" stroke-width="1.5" transform="rotate(0)"/>`).join('')+
+        `<text x="${mx+(w.ori==='v'?8*side:0)}" y="${my+(w.ori==='h'?(side>0?16:-6):4)}" text-anchor="${w.ori==='h'?'middle':side>0?'start':'end'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${Math.round(p.L)} cm</text></g>`})}}
+  return`<svg viewBox="${vb.join(' ')}" role="group" aria-label="Ritning, ${esc(EL_B[b].name)}">${g}</svg>`}
+function elPalIcon(t){const it={t,x:0,y:0,ori:'h',side:-1,on:!!EL_T[t].lamp,links:[[],[]]};return`<svg viewBox="-18 -18 36 36">${elIcon(it)}</svg>`}
+function elSide(b){const mode=elUI.mode;
+  if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on).length;
+    return`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu. Lägg in dem under El.'} Tryck på en lampa eller strömbrytare för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
       (L.length?`<div class="row">${L.map(l=>`<button class="btn g" type="button" data-eltoggle="${l.id}" aria-pressed="${!!l.on}" style="${l.on?'box-shadow:inset 0 -2px #ffcf7a':''}">${esc(l.name||EL_T[l.t].n)} ${l.on?'· tänd':'· släckt'}</button>`).join('')}</div>`:'')+
-      `<p class="note">Lampor med en Homey-enhet angiven tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden.</p>`}
-  if(!sel)return`<h3>Redigera</h3><p class="note" style="margin-top:0">${elUI.tool?`Tryck på ritningen där <b>${esc(EL_T[elUI.tool].n.toLowerCase())}</b> sitter. ${EL_T[elUI.tool].wall?'Den fästs på närmaste vägg.':'Den hamnar där du trycker.'}`:'Välj vad du vill lägga in ovanför ritningen och tryck sedan där det sitter. Tryck på något som redan finns för att ändra det.'}</p><p class="note">Mät med lasern från väggens insida, och skriv in måttet när saken är vald. Brytare kopplas till lampor under "Styr".</p>`;
-  const T=EL_T[sel.t],ax=T.wall?[sel.ori==='h'?'x':'y']:['x','y'],AXN={x:['vänster','höger'],y:['övre','nedre']};
+      `<p class="note">Lampor med en Homey-enhet tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden.</p>`}
+  if(mode==='vaggar')return wSide(b);
+  const sel=elFind(b,elUI.sel);
+  if(!sel)return`<h3>El</h3><p class="note" style="margin-top:0">${elUI.tool?`Tryck på ritningen där <b>${esc(EL_T[elUI.tool].n.toLowerCase())}</b> sitter. ${EL_T[elUI.tool].wall?'Den fästs på närmaste vägg.':'Den hamnar där du trycker.'}`:'Välj vad du vill lägga in ovanför ritningen och tryck sedan där det sitter. Tryck på något som redan finns för att ändra det.'}</p><p class="note">Mät med lasern från väggens insida och skriv in måttet när saken är vald. Brytare kopplas till lampor under "Styr".</p>`;
+  const T=EL_T[sel.t],sm=elMap(b,sel),ax=T.wall?[sel.ori==='h'?'x':'y']:['x','y'],AXN={x:['vänster','höger'],y:['övre','nedre']};
   let h=`<h3>${esc(T.n)}</h3><label for="elName">Namn</label><input type="text" id="elName" maxlength="40" value="${esc(sel.name||'')}" placeholder="${esc(T.n)}">`;
-  ax.forEach(a=>{const m=elMeasure(b,sel,a),dl=m.lo==null?'':Math.round(m.s-m.lo),dr=m.hi==null?'':Math.round(m.hi-m.s);
+  ax.forEach(a=>{const m=elMeasure(b,sm,a),dl=m.lo==null?'':Math.round(m.s-m.lo),dr=m.hi==null?'':Math.round(m.hi-m.s);
     h+=`<div class="two"><div><label for="elD-${a}-lo">Från ${AXN[a][0]} vägg, cm</label><input type="number" inputmode="numeric" id="elD-${a}-lo" data-ax="${a}" data-end="lo" value="${dl}" ${m.lo==null?'disabled':''}></div><div><label for="elD-${a}-hi">Från ${AXN[a][1]} vägg, cm</label><input type="number" inputmode="numeric" id="elD-${a}-hi" data-ax="${a}" data-end="hi" value="${dr}" ${m.hi==null?'disabled':''}></div></div>`});
   h+=`<label for="elH">Höjd över golvet, cm</label><input type="number" inputmode="numeric" id="elH" value="${sel.h??T.h}">`;
   if(T.lamp)h+=`<label for="elHue">Homey-enhet (namnet på Hue-lampan i Homey)</label><input type="text" id="elHue" maxlength="60" value="${esc(sel.hue||'')}" placeholder="t.ex. Taklampa vardagsrum">`;
   if(T.btns){const L=elLamps(b);for(let k=0;k<T.btns;k++)h+=`<fieldset><legend style="color:${BTN_COL[k]}">Styr${T.btns>1?(k?' – höger knapp':' – vänster knapp'):''}</legend>${L.length?L.map(l=>`<label class="chk"><input type="checkbox" data-link="${k}" value="${l.id}" ${(sel.links&&sel.links[k]||[]).includes(l.id)?'checked':''}>${esc(l.name||EL_T[l.t].n)}</label>`).join(''):'<p class="note" style="margin:2px 0">Lägg in lampor först.</p>'}</fieldset>`}
   h+=`<div class="row"><button class="btn g" type="button" data-elact="done">Klar</button><button class="btn g" type="button" data-elact="del" style="border-color:#7a3a2a">Ta bort</button></div>`;
   return h}
-function elRender(b){const box=document.querySelector(`[data-elp="${b}"]`);if(!box)return;const edit=elUI.mode==='redigera';
-  if(!box.dataset.init){box.innerHTML=`<div class="ph"><div><h2 style="font-size:24px">El &amp; belysning</h2><p>Uttag, strömbrytare, elcentral och lampor${b==='stugan'?' i stugan':b==='barn'?' i Barnens stuga':' i vedboden'}.</p></div></div>
-    <div class="eltools"><div class="seg" role="group" aria-label="Läge"><button type="button" data-elmode="visa">Visa</button><button type="button" data-elmode="redigera">Redigera</button></div>
+function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel);
+  if(!w)return`<h3>Väggar, fönster och dörrar</h3><p class="note" style="margin-top:0">Tryck på en vägg på ritningen. Då visas väggens delar mellan de tvärgående väggarna, mätta från insida till insida, som du mäter med lasern.</p><p class="note">Skriv in rätt mått, så flyttas väggen och allt bortom den. Uttag och lampor följer med. Där lägger du också till fönster och dörrar med bredd och höjd.</p><p class="note">Översiktsbilden ritas om för hand när måtten är klara.</p>`;
+  const P=wParts(b,w),dir=w.ori==='h'?['vänster','vågrät']:['övre','lodrät'];
+  let h=`<h3>Vägg, ${dir[1]}</h3><p class="note" style="margin-top:0">${w.th} cm tjock. Delarna räknas från ${dir[0]} till ${w.ori==='h'?'höger':'nedre'}.</p>`;
+  h+=P.map((p,i)=>`<label for="wp${i}">Del ${i+1}, invändigt mått, cm</label><input type="number" inputmode="numeric" id="wp${i}" data-wpart="${i}" value="${Math.round(p.L)}">`).join('');
+  h+=`<label for="wh">Takhöjd vid väggen, cm</label><input type="number" inputmode="numeric" id="wh" value="${w.h}">`;
+  h+=`<fieldset><legend>Fönster och dörrar</legend>`+(w.ops.length?w.ops.map((o,i)=>{const pi=P.findIndex(p=>o.m0>=p.s-1&&o.m0<=p.e+1),p=P[pi]||P[0],off=Math.round(o.m0-(p?p.s:w.a0));
+    return`<div class="op"><div class="two"><div><label for="ot${i}">Typ</label><select id="ot${i}" data-op="${i}" data-f="t">${Object.keys(OP_N).map(k=>`<option value="${k}" ${o.t===k?'selected':''}>${OP_N[k]}</option>`).join('')}</select></div><div><label for="ow${i}">Bredd, cm</label><input type="number" inputmode="numeric" id="ow${i}" data-op="${i}" data-f="w" value="${Math.round(o.m1-o.m0)}"></div></div>
+      <div class="two"><div><label for="oo${i}">Från ${dir[0]} väggliv${P.length>1?' (del '+(pi+1)+')':''}, cm</label><input type="number" inputmode="numeric" id="oo${i}" data-op="${i}" data-f="o" value="${off}"></div><div><label for="oh${i}">Höjd, cm</label><input type="number" inputmode="numeric" id="oh${i}" data-op="${i}" data-f="h" value="${o.h}"></div></div>
+      ${o.t==='fonster'?`<label for="os${i}">Bröstningshöjd (golv till fönster), cm</label><input type="number" inputmode="numeric" id="os${i}" data-op="${i}" data-f="sill" value="${o.sill}">`:''}
+      <div class="row" style="margin-top:6px"><button class="btn g" type="button" data-opdel="${i}" style="border-color:#7a3a2a;min-height:34px">Ta bort ${OP_N[o.t].toLowerCase()}</button></div></div>`}).join(''):'<p class="note" style="margin:2px 0">Inga på den här väggen.</p>')+
+    `<div class="row"><button class="btn g" type="button" data-opadd="fonster">+ Fönster</button><button class="btn g" type="button" data-opadd="dorr">+ Dörr</button></div></fieldset>`;
+  h+=`<div class="row"><button class="btn g" type="button" data-elact="wdone">Klar</button><button class="btn g" type="button" data-elact="wreset">Återställ väggen</button></div>`;
+  return h}
+// ändra ett mått: sträck ritningen vid väggen där delen slutar
+// innervägg i slutet: bara den väggen flyttas (rummen bredvid ändras). Yttervägg eller fri ände: huset sträcks, allt bortom följer med.
+function wSetPart(b,w,i,val){const p=wParts(b,w)[i];if(!p||!Number.isFinite(val)||val<10)return;const d=Math.round(val-p.L);if(!d)return;const M=mdl(b);
+  if(!p.end.free&&!p.end.ext&&p.end.key){M.moves[p.end.key]=(M.moves[p.end.key]||0)+d;return}
+  const at=p.end.free?p.end.base-.5:p.end.base-p.end.th/2-.5;M.stretch.push({ax:p.ax,at,d})}
+function wOps(b,w){const M=mdl(b);M.walls[w.key]=M.walls[w.key]||{};const ov=M.walls[w.key];if(!ov.ops)ov.ops=w.base.ops.map(o=>({...o}));return ov}
+function elRender(b){const box=document.querySelector('[data-elp]');if(!box)return;b=b||box.dataset.elp;box.dataset.elp=b;elUI.b=b;const mode=elUI.mode;
+  if(box.dataset.init!==b){box.innerHTML=`<div class="eltabs seg" role="tablist" aria-label="Byggnad">${Object.keys(EL_B).map(k=>`<button type="button" role="tab" data-elb="${k}">${esc(EL_B[k].name)}</button>`).join('')}</div>
+    <div class="eltools"><div class="seg" role="group" aria-label="Läge"><button type="button" data-elmode="visa">Visa</button><button type="button" data-elmode="el">El</button><button type="button" data-elmode="vaggar">Väggar &amp; mått</button></div>
     <div class="seg" role="group" aria-label="Vy"><button type="button" data-eldim="2d">2D</button><button type="button" data-eldim="3d">3D</button></div>
     <div class="seg e3c" role="group" aria-label="Snurra och zooma" hidden><button type="button" data-e3="left" aria-label="Snurra åt vänster">↺</button><button type="button" data-e3="right" aria-label="Snurra åt höger">↻</button><button type="button" data-e3="out" aria-label="Zooma ut">−</button><button type="button" data-e3="in" aria-label="Zooma in">+</button><button type="button" data-e3="top">Uppifrån</button><button type="button" data-e3="cut">Hela väggar</button><button type="button" data-e3="reset">Återställ</button></div></div>
     <div class="elpal" hidden>${Object.keys(EL_T).map(t=>`<button type="button" data-eltool="${t}">${elPalIcon(t)}${esc(EL_T[t].n)}</button>`).join('')}</div>
-    <div class="elwrap"><div><div class="elsvg"></div><div class="e3w" hidden><canvas class="e3" aria-label="3D-vy. Dra för att snurra och luta, tryck på en lampa för att tända."></canvas><p class="note e3n">Dra för att snurra och luta. Tryck på en lampa eller brytare för att tända och släcka. Prototyp – måtten följer ritningen.</p></div></div><div class="elside"></div></div><p class="elmsg"></p>`;box.dataset.init='1'}
-  if(edit&&elUI.dim==='3d')elUI.dim='2d';const d3=elUI.dim==='3d';
+    <div class="elwrap"><div><div class="elsvg"></div><div class="e3w" hidden><canvas class="e3" aria-label="3D-vy. Dra för att snurra och luta, tryck på en lampa för att tända."></canvas><p class="note e3n">Dra för att snurra och luta. Tryck på en lampa eller brytare för att tända och släcka. Byggs av samma mått som ritningen.</p></div></div><div class="elside"></div></div><p class="elmsg"></p>`;box.dataset.init=b}
+  if(mode!=='visa'&&elUI.dim==='3d')elUI.dim='2d';const d3=elUI.dim==='3d';
+  box.querySelectorAll('[data-elb]').forEach(x=>{x.classList.toggle('on',x.dataset.elb===b);x.setAttribute('aria-selected',x.dataset.elb===b)});
+  box.querySelectorAll('[data-elmode]').forEach(x=>{x.classList.toggle('on',x.dataset.elmode===mode);x.setAttribute('aria-pressed',x.dataset.elmode===mode)});
   box.querySelectorAll('[data-eldim]').forEach(x=>{x.classList.toggle('on',x.dataset.eldim===elUI.dim);x.setAttribute('aria-pressed',x.dataset.eldim===elUI.dim)});
-  box.querySelector('.e3c').hidden=!d3;box.querySelector('.elsvg').hidden=d3;box.querySelector('.e3w').hidden=!d3;
-  box.querySelectorAll('[data-elmode]').forEach(x=>{x.classList.toggle('on',x.dataset.elmode===elUI.mode);x.setAttribute('aria-pressed',x.dataset.elmode===elUI.mode)});
-  box.querySelector('.elpal').hidden=!edit;box.querySelectorAll('[data-eltool]').forEach(x=>x.classList.toggle('on',x.dataset.eltool===elUI.tool));
-  const sv=box.querySelector('.elsvg');sv.classList.toggle('edit',edit&&!!elUI.tool);sv.innerHTML=elSVG(b);box.querySelector('.elside').innerHTML=elSide(b);
-  if(d3)requestAnimationFrame(()=>e3Draw(b));
+  box.querySelector('.e3c').hidden=!d3;box.querySelector('.elpal').hidden=mode!=='el';box.querySelectorAll('[data-eltool]').forEach(x=>x.classList.toggle('on',x.dataset.eltool===elUI.tool));
+  const sv=box.querySelector('.elsvg');sv.hidden=d3;box.querySelector('.e3w').hidden=!d3;sv.classList.toggle('edit',mode==='el'&&!!elUI.tool);sv.classList.toggle('walls',mode==='vaggar');sv.innerHTML=elSVG(b);
+  box.querySelector('.elside').innerHTML=elSide(b);if(d3)requestAnimationFrame(()=>e3Draw(b));
   const m=box.querySelector('.elmsg');m.textContent=elUI.remote===false?'Sparas bara på den här enheten tills tabellen el_plan finns i Supabase.':elUI.msg||'';m.classList.toggle('w',elUI.remote===false)}
 // spara: lokalt direkt, till Supabase efter en kort paus
 let elSaveT=null;
 function elSave(b){try{localStorage.setItem('elplan_v1',JSON.stringify(EL))}catch(e){}clearTimeout(elSaveT);elSaveT=setTimeout(()=>elPush(b),700)}
 async function elPush(b){if(elUI.remote===false)return;const tok=await authToken(sbU(),sbK());if(!tok)return;
   try{const r=await fetch(`${sbU()}/rest/v1/el_plan`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{building:b,data:EL[b],updated_at:new Date().toISOString()}])});
-    if(!r.ok){elUI.remote=false}else{elUI.remote=true;elUI.msg='Sparat.'}}catch(e){}if(['rum','barnstuga','vedbod'].includes(view))elRender(elUI.b)}
+    if(!r.ok){elUI.remote=false}else{elUI.remote=true;elUI.msg='Sparat.'}}catch(e){}if(view==='installningar')elRender(elUI.b)}
 async function elLoadRemote(u,k){const tok=await authToken(u,k);if(!tok)return;
   try{const r=await fetch(`${u}/rest/v1/el_plan?select=building,data`,{headers:{apikey:k,Authorization:'Bearer '+tok}});
     if(!r.ok){elUI.remote=false;return}elUI.remote=true;const rows=await r.json();rows.forEach(x=>{if(EL[x.building]&&x.data&&Array.isArray(x.data.items))EL[x.building]=x.data});
@@ -1423,83 +1495,98 @@ async function elLoadRemote(u,k){const tok=await authToken(u,k);if(!tok)return;
 function elSet(b,ids,on){ids.forEach(id=>{const l=elFind(b,id);if(!l||!!l.on===on)return;l.on=on;if(l.hue)elHue(l.hue,on)});elSave(b);elRender(b);elLit()}
 async function elHue(dev,on){const tok=await authToken(sbU(),sbK());if(!tok)return;
   try{await fetch(`${sbU()}/rest/v1/commands`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({device:dev,action:on?'on':'off'})})}catch(e){}}
-// utebelysning som lyser på drönarbilden (projektion från ritningen, från tools/drone.py)
+// utebelysning som lyser på drönarbilden. Bilden är ritad efter grundmåtten, så lamporna placeras med grundkoordinaterna.
 function elLit(){const L=$('#lit');if(!L)return;const f=scene().flow,pr=f&&f.proj;if(!pr||get('pic')||!PRIV[scene().day]){L.innerHTML='';return}
   let g='<defs><radialGradient id="litg"><stop offset="0" stop-color="#fff1c8" stop-opacity=".95"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>';
   Object.keys(EL_B).forEach(b=>{const M=pr[b];if(!M)return;EL[b].items.filter(i=>i.t==='utelampa'&&i.on).forEach(i=>{const z=i.h??200,X=i.x*M[0][0]+i.y*M[1][0]+z*M[2][0]+M[3][0],Y=i.x*M[0][1]+i.y*M[1][1]+z*M[2][1]+M[3][1];
     g+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="46" fill="url(#litg)"/><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#fff6dc"/>`})});
   L.innerHTML=g}
+const svgPt=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
 // händelser
 document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp;elUI.b=b;
-  const md=e.target.closest('[data-elmode]');if(md){elUI.mode=md.dataset.elmode;elUI.tool=null;elUI.sel=null;elRender(b);return}
+  const tb=e.target.closest('[data-elb]');if(tb){elUI.sel=null;elUI.wsel=null;elUI.tool=null;elUI.msg='';elRender(tb.dataset.elb);return}
+  const md=e.target.closest('[data-elmode]');if(md){elUI.mode=md.dataset.elmode;elUI.tool=null;elUI.sel=null;elUI.wsel=null;elRender(b);return}
   const dm=e.target.closest('[data-eldim]');if(dm){elUI.dim=dm.dataset.eldim;if(elUI.dim==='3d')elUI.mode='visa';elRender(b);return}
   const tl=e.target.closest('[data-eltool]');if(tl){elUI.tool=elUI.tool===tl.dataset.eltool?null:tl.dataset.eltool;elUI.sel=null;elRender(b);return}
   const tg=e.target.closest('[data-eltoggle]');if(tg){const l=elFind(b,tg.dataset.eltoggle);if(l)elSet(b,[l.id],!l.on);return}
-  const ac=e.target.closest('[data-elact]');if(ac){if(ac.dataset.elact==='del'){EL[b].items=EL[b].items.filter(i=>i.id!==elUI.sel);EL[b].items.forEach(i=>(i.links||[]).forEach((L,k)=>i.links[k]=L.filter(id=>id!==elUI.sel)));elSave(b);elLit()}elUI.sel=null;elRender(b);return}
-  const svg=e.target.closest('.elsvg svg');if(!svg)return;const ig=e.target.closest('.it'),edit=elUI.mode==='redigera';
+  const ac=e.target.closest('[data-elact]');if(ac){const a=ac.dataset.elact;
+    if(a==='del'){EL[b].items=EL[b].items.filter(i=>i.id!==elUI.sel);EL[b].items.forEach(i=>(i.links||[]).forEach((L,k)=>i.links[k]=L.filter(id=>id!==elUI.sel)));elSave(b);elLit()}
+    if(a==='wreset'&&elUI.wsel){delete mdl(b).walls[elUI.wsel];delete mdl(b).moves[elUI.wsel];elSave(b)}
+    if(a==='del'||a==='done')elUI.sel=null;if(a==='wdone')elUI.wsel=null;elRender(b);return}
+  const oa=e.target.closest('[data-opadd]');if(oa){const w=effWalls(b).find(x=>x.key===elUI.wsel);if(!w)return;const P=wParts(b,w),p=P.reduce((a,c)=>c.L>a.L?c:a,P[0]),t=oa.dataset.opadd,W_=t==='fonster'?100:80,ax=p.ax;
+    const m0=p.s+(p.L-W_)/2,o0=Math.round(finv(b,ax,m0));wOps(b,w).ops.push(t==='fonster'?{t,o0,o1:o0+W_,sill:90,h:115}:{t,o0,o1:o0+W_,sill:0,h:205});elSave(b);elRender(b);return}
+  const od=e.target.closest('[data-opdel]');if(od){const w=effWalls(b).find(x=>x.key===elUI.wsel);if(!w)return;const ov=wOps(b,w),i=+od.dataset.opdel,o=w.ops[i];ov.ops=ov.ops.filter(q=>!(q.o0===o.o0&&q.o1===o.o1&&q.t===o.t));elSave(b);elRender(b);return}
+  const svg=e.target.closest('.elsvg svg');if(!svg)return;const mode=elUI.mode;
+  if(mode==='vaggar'){const wl=e.target.closest('[data-wk]');elUI.wsel=wl?wl.dataset.wk:null;elRender(b);return}
+  const ig=e.target.closest('.it');
   if(ig){const it=elFind(b,ig.dataset.id);if(!it)return;
-    if(edit){elUI.sel=it.id;elUI.tool=null;elRender(b);return}
+    if(mode==='el'){elUI.sel=it.id;elUI.tool=null;elRender(b);return}
     if(EL_T[it.t].lamp){elSet(b,[it.id],!it.on);return}
-    if(EL_T[it.t].btns){let k=0;if(EL_T[it.t].btns>1){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());k=q.x>=it.x?1:0}
-      const L=(it.links&&it.links[k])||[];if(!L.length){elUI.msg='Den här knappen är inte kopplad till någon lampa än. Koppla den under Redigera.';elRender(b);return}
+    if(EL_T[it.t].btns){let k=0;if(EL_T[it.t].btns>1){k=svgPt(svg,e).x>=fmap(b,'x',it.x)?1:0}
+      const L=(it.links&&it.links[k])||[];if(!L.length){elUI.msg='Den här knappen är inte kopplad till någon lampa än. Koppla den under El.';elRender(b);return}
       elSet(b,L,!elBtnOn(it,k));return}
     return}
-  if(!edit||!elUI.tool)return;
-  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse()),t=elUI.tool,T=EL_T[t];
-  let pos=T.wall?elSnap(b,t,q.x,q.y):{x:Math.round(q.x),y:Math.round(q.y),ori:'h',side:1};if(!pos){elUI.msg='Hittade ingen vägg att fästa den på.';elRender(b);return}
-  const it={id:Math.random().toString(36).slice(2,9),t,x:Math.round(pos.x),y:Math.round(pos.y),ori:pos.ori,side:pos.side,h:T.h,name:'',on:false,links:T.btns?Array.from({length:T.btns},()=>[]):undefined};
+  if(mode!=='el'||!elUI.tool)return;
+  const q=svgPt(svg,e),t=elUI.tool,T=EL_T[t];
+  const pos=T.wall?elSnap(b,t,q.x,q.y):{x:q.x,y:q.y,ori:'h',side:1};if(!pos){elUI.msg='Hittade ingen vägg att fästa den på.';elRender(b);return}
+  const bp=elInvPt(b,pos.x,pos.y),it={id:Math.random().toString(36).slice(2,9),t,x:Math.round(bp[0]),y:Math.round(bp[1]),ori:pos.ori,side:pos.side,h:T.h,name:'',on:false,links:T.btns?Array.from({length:T.btns},()=>[]):undefined};
   EL[b].items.push(it);elUI.sel=it.id;elSave(b);elRender(b)});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const ig=e.target.closest&&e.target.closest('.elsvg .it');if(ig){e.preventDefault();ig.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:ig.getBoundingClientRect().left+ig.getBoundingClientRect().width/2,clientY:ig.getBoundingClientRect().top+ig.getBoundingClientRect().height/2}))}});
-document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp,sel=elFind(b,elUI.sel);if(!sel)return;const x=e.target;
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const ig=e.target.closest&&e.target.closest('.elsvg .it');if(ig){e.preventDefault();const r=ig.getBoundingClientRect();ig.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))}});
+document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp,x=e.target;
+  if(elUI.mode==='vaggar'){const w=effWalls(b).find(q=>q.key===elUI.wsel);if(!w)return;
+    if(x.dataset.wpart!=null)wSetPart(b,w,+x.dataset.wpart,+x.value);
+    else if(x.id==='wh'){const M=mdl(b);M.walls[w.key]=M.walls[w.key]||{};M.walls[w.key].h=+x.value||E3H[b]}
+    else if(x.dataset.op!=null){const ov=wOps(b,w),o=w.ops[+x.dataset.op],k=ov.ops.findIndex(q=>q.o0===o.o0&&q.o1===o.o1&&q.t===o.t);if(k<0)return;const q=ov.ops[k],v=x.dataset.f==='t'?x.value:+x.value,ax=w.ori==='h'?'x':'y';
+      if(x.dataset.f==='t'){q.t=v;if(v==='fonster'&&!q.sill){q.sill=90;q.h=115}if(v!=='fonster'){q.sill=0;if(q.h<180)q.h=205}}
+      else if(x.dataset.f==='w'&&v>10)q.o1=q.o0+v;
+      else if(x.dataset.f==='h'&&v>10)q.h=v;else if(x.dataset.f==='sill'&&v>=0)q.sill=v;
+      else if(x.dataset.f==='o'){const P=wParts(b,w),p=P.find(pp=>o.m0>=pp.s-1&&o.m0<=pp.e+1)||P[0],wd=q.o1-q.o0,n0=Math.round(finv(b,ax,p.s+v));q.o0=n0;q.o1=n0+wd}}
+    else return;elSave(b);elRender(b);if(view==='rum')renderRooms();return}
+  const sel=elFind(b,elUI.sel);if(!sel)return;
   if(x.id==='elName')sel.name=x.value.trim();
   else if(x.id==='elHue')sel.hue=x.value.trim();
   else if(x.id==='elH')sel.h=+x.value||EL_T[sel.t].h;
-  else if(x.dataset.ax){const a=x.dataset.ax,m=elMeasure(b,sel,a),v=+x.value;if(!Number.isFinite(v))return;const nv=x.dataset.end==='lo'?m.lo+v:m.hi-v;if(m[x.dataset.end]==null)return;sel[a]=Math.round(nv)}
+  else if(x.dataset.ax){const a=x.dataset.ax,sm=elMap(b,sel),m=elMeasure(b,sm,a),v=+x.value;if(!Number.isFinite(v)||m[x.dataset.end]==null)return;const nv=x.dataset.end==='lo'?m.lo+v:m.hi-v;sel[a]=Math.round(sel[a]+(nv-sm[a]))}
   else if(x.dataset.link!=null){const k=+x.dataset.link;sel.links=sel.links||[];sel.links[k]=sel.links[k]||[];sel.links[k]=x.checked?[...new Set([...sel.links[k],x.value])]:sel.links[k].filter(id=>id!==x.value)}
   else return;
   elSave(b);elRender(b);elLit()});
+// genvägar från husens sidor: öppna rätt byggnad under Inställningar
+document.addEventListener('click',e=>{const a=e.target.closest('[data-elgo]');if(!a)return;elUI.b=a.dataset.elgo;const box=document.querySelector('[data-elp]');if(box){box.dataset.elp=a.dataset.elgo;box.dataset.init=''}});
 
-// ============ 3D-vy av ritningarna (prototyp) ============
-// Byggs direkt från samma data som 2D-ritningen (väggar, fönster, uttag, lampor), så ändrade mått syns direkt.
-// Egen enkel 3D-motor på canvas: väggarna delas i korta bitar och ritas bakifrån och fram.
+// ============ 3D-vy av ritningarna ============
+// Byggs direkt från modellen (väggar, öppningar, takhöjd, uttag, lampor), så ändrade mått syns direkt.
 const E3={az:-.55,el:.62,zoom:1,drag:null,pts:[],ptr:new Map(),cut:true};
-const E3H={stugan:245,barn:240,vedbod:190};
-function e3Scene(b){const H=E3.cut?Math.min(130,E3H[b]):E3H[b],F=[],add=(q,col,kind)=>F.push({q,col,kind});
-  const box=(x1,y1,x2,y2,th,z0,z1,col)=>{const hz=Math.abs(y2-y1)<Math.abs(x2-x1),L=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(L/70));
+function e3Scene(b){const F=[],add=(q,col,kind)=>F.push({q,col,kind});
+  const box=(x1,y1,x2,y2,th,z0,z1,col)=>{if(z1<=z0)return;const hz=Math.abs(y2-y1)<Math.abs(x2-x1),L=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(L/70));
     for(let i=0;i<n;i++){const a=i/n,c=(i+1)/n,ax=x1+(x2-x1)*a,ay=y1+(y2-y1)*a,cx=x1+(x2-x1)*c,cy=y1+(y2-y1)*c,ox=hz?0:th/2,oy=hz?th/2:0;
       const p=[[ax-ox,ay-oy],[cx-ox,cy-oy],[cx+ox,cy+oy],[ax+ox,ay+oy]];
       for(let k=0;k<4;k++){const u=p[k],v=p[(k+1)%4];if((k===1&&i<n-1)||(k===3&&i>0))continue;add([[u[0],u[1],z0],[v[0],v[1],z0],[v[0],v[1],z1],[u[0],u[1],z1]],col,'side')}
       add(p.map(q=>[q[0],q[1],z1]),col,'top')}};
-  const o=EL_B[b].outline;add(o.map(q=>[q[0],q[1],0]),'#20241d','floor');
-  if(b==='stugan')CONFIG.rooms.forEach(r=>add([[r.r[0],r.r[1],.5],[r.r[2],r.r[1],.5],[r.r[2],r.r[3],.5],[r.r[0],r.r[3],.5]],'#262a22','floor'));
-  elWalls(b).forEach(w=>box(w[0],w[1],w[2],w[3],w[4],0,H,'#9aa08c'));
-  // fönster: bröstning, överstycke och glas
-  if(b==='stugan'){PLAN_WIN.forEach(w=>{box(w[0],w[1],w[2],w[3],20,0,90,'#9aa08c');if(!E3.cut)box(w[0],w[1],w[2],w[3],20,205,H,'#9aa08c');
-      const zt=Math.min(205,H);add([[w[0],w[1],90],[w[2],w[3],90],[w[2],w[3],zt],[w[0],w[1],zt]],'rgba(143,178,180,.35)','glass')});
-    if(!E3.cut)box(960,325,960,410,20,205,H,'#9aa08c')}
-  if(b==='vedbod'&&!E3.cut)EL_B.vedbod.doors.forEach(d=>box(d[0],250,d[1],250,EL_B.vedbod.th,180,H,'#9aa08c'));
+  const o=bOutline(b);add(o.map(q=>[q[0],q[1],0]),'#20241d','floor');
+  if(b==='stugan')CONFIG.rooms.forEach(r=>{const[x0,y0,x1,y1]=rmap(b,r.r);add([[x0,y0,.5],[x1,y0,.5],[x1,y1,.5],[x0,y1,.5]],'#262a22','floor')});
+  const wc='#9aa08c';
+  effWalls(b).forEach(w=>{const H=E3.cut?Math.min(130,w.h):w.h,seg=(a,c,z0,z1)=>{const q=wseg(w,a,c);box(q[0],q[1],q[2],q[3],w.th,z0,z1,wc)};let a=w.a0;
+    w.ops.forEach(op=>{if(op.m0>a)seg(a,op.m0,0,H);a=Math.max(a,op.m1);const top=op.sill+op.h;
+      if(op.t==='fonster'){seg(op.m0,op.m1,0,Math.min(op.sill,H));const q=wseg(w,op.m0,op.m1),z1=Math.min(top,H);if(z1>op.sill)add([[q[0],q[1],op.sill],[q[2],q[3],op.sill],[q[2],q[3],z1],[q[0],q[1],z1]],'rgba(143,178,180,.35)','glass')}
+      if(!E3.cut&&top<w.h)seg(op.m0,op.m1,top,w.h)});
+    if(w.a1>a)seg(a,w.a1,0,H)});
   return F}
-function e3Proj(b,W,Hh){const o=EL_B[b].outline,xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,
+function e3Proj(b,W,Hh){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,
     ca=Math.cos(E3.az),sa=Math.sin(E3.az),se=Math.sin(E3.el),ce=Math.cos(E3.el),raw=p=>{const dx=p[0]-cx,dy=p[1]-cy,rx=dx*ca-dy*sa,ry=dx*sa+dy*ca;return[rx,ry*se-p[2]*ce,ry*ce+p[2]*se]};
-  // skala så att hela byggnaden (golv till lampor, plus lite utomhus) får plats
   const m=60,c=[];o.forEach(q=>[0,E3H[b]].forEach(z=>{c.push(raw([q[0]-m,q[1]-m,z]),raw([q[0]+m,q[1]+m,z]))}));
   const x0=Math.min(...c.map(q=>q[0])),x1=Math.max(...c.map(q=>q[0])),y0=Math.min(...c.map(q=>q[1])),y1=Math.max(...c.map(q=>q[1])),s=Math.min(W*.92/(x1-x0),Hh*.9/(y1-y0))*E3.zoom,ox=W/2-(x0+x1)/2*s,oy=Hh/2-(y0+y1)/2*s;
   return p=>{const r=raw(p);return[ox+r[0]*s,oy+r[1]*s,r[2],s]}}
-function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`);if(!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;
+function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`);if(!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
-  const P=e3Proj(b,W,Hh),F=e3Scene(b),light=[.45,-.6,.66];
-  const L=elLamps(b).filter(l=>l.on);
-  // golv först, sedan ljuset på golvet, sedan väggar bakifrån och fram
+  const P=e3Proj(b,W,Hh),F=e3Scene(b),light=[.45,-.6,.66],its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
   F.filter(f=>f.kind==='floor').forEach(f=>{const q=f.q.map(P);c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=f.col;c.fill()});
-  L.forEach(l=>{const g=P([l.x,l.y,0]),R=(l.t==='taklampa'?260:l.t==='utelampa'?200:170)*g[3],gr=c.createRadialGradient(g[0],g[1],0,g[0],g[1],R);gr.addColorStop(0,'rgba(255,214,130,.45)');gr.addColorStop(1,'rgba(255,190,90,0)');
-    c.save();if(l.t!=='utelampa'){const o=EL_B[b].outline.map(q=>P([q[0],q[1],0]));c.beginPath();o.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip()}   // ljuset inne stannar innanför väggarna
+  its.filter(l=>EL_T[l.t].lamp&&l.on).forEach(l=>{const g=P([l.x,l.y,0]),R=(l.t==='taklampa'?260:l.t==='utelampa'?200:170)*g[3],gr=c.createRadialGradient(g[0],g[1],0,g[0],g[1],R);gr.addColorStop(0,'rgba(255,214,130,.45)');gr.addColorStop(1,'rgba(255,190,90,0)');
+    c.save();if(l.t!=='utelampa'){const o=bOutline(b).map(q=>P([q[0],q[1],0]));c.beginPath();o.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip()}   // ljuset inne stannar innanför väggarna
     c.save();c.translate(g[0],g[1]);c.scale(1,Math.sin(E3.el));c.beginPath();c.arc(0,0,R,0,7);c.restore();c.fillStyle=gr;c.fill();c.restore()});
   const rest=F.filter(f=>f.kind!=='floor').map(f=>{const q=f.q.map(P);return{f,q,d:q.reduce((a,p)=>a+p[2],0)/q.length}});
-  // sakerna (uttag, brytare, lampor) sorteras in bland väggbitarna
-  const items=EL[b].items.filter(i=>EL_T[i.t]).map(i=>{const p=P([i.x,i.y,i.h??EL_T[i.t].h]);return{it:i,p,d:p[2]+1}});
+  const items=its.map(i=>{const p=P([i.x,i.y,i.h??EL_T[i.t].h]);return{it:i,p,d:p[2]+1}});
   const all=[...rest,...items].sort((a,b2)=>a.d-b2.d);E3.pts=[];
-  all.forEach(e=>{if(e.f){const{f,q}=e;
-      c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();
+  all.forEach(e=>{if(e.f){const{f,q}=e;c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();
       if(f.kind==='glass'){c.fillStyle=f.col;c.fill();return}
       const u=[f.q[1][0]-f.q[0][0],f.q[1][1]-f.q[0][1],f.q[1][2]-f.q[0][2]],v=[f.q[3][0]-f.q[0][0],f.q[3][1]-f.q[0][1],f.q[3][2]-f.q[0][2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],nl=Math.hypot(...n)||1;
       const k=f.kind==='top'?1:.55+.4*Math.abs((n[0]*light[0]+n[1]*light[1])/nl);c.fillStyle=f.kind==='top'?'#c9cdb8':shade(f.col,k);c.fill();
@@ -1510,11 +1597,10 @@ function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`
     else{const w=(it.t==='elcentral'?30:it.t==='brytare2'?14:9)*s,h=(it.t==='elcentral'?40:9)*s;c.fillStyle=it.t==='elcentral'?'#2a2418':'#e9e7dc';c.strokeStyle=it.t==='elcentral'?'#d9b96a':(T.btns&&elBtnOn(it,0)?BTN_COL[0]:'#6d7262');c.lineWidth=1.5;
       c.fillRect(p[0]-w/2,p[1]-h/2,w,h);c.strokeRect(p[0]-w/2,p[1]-h/2,w,h);if(T.btns===2){c.beginPath();c.moveTo(p[0],p[1]-h/2);c.lineTo(p[0],p[1]+h/2);c.stroke()}}
     E3.pts.push({id:it.id,x:p[0],y:p[1],r:Math.max(12,14*s)})});
-  // ledningar i taket: från brytare till lampa
-  c.setLineDash([5,4]);EL[b].items.forEach(sw=>(sw.links||[]).forEach((Lk,k)=>Lk.forEach(id=>{const l=elFind(b,id);if(!l)return;const a=P([sw.x,sw.y,sw.h??110]),m1=P([sw.x,sw.y,E3H[b]-5]),m2=P([l.x,sw.y,E3H[b]-5]),m3=P([l.x,l.y,E3H[b]-5]),z=P([l.x,l.y,l.h??240]);
+  c.setLineDash([5,4]);its.forEach(sw=>(sw.links||[]).forEach((Lk,k)=>Lk.forEach(id=>{const l=byId[id];if(!l)return;const top=E3H[b]-5,a=P([sw.x,sw.y,sw.h??110]),m1=P([sw.x,sw.y,top]),m2=P([l.x,sw.y,top]),m3=P([l.x,l.y,top]),z=P([l.x,l.y,l.h??240]);
     c.strokeStyle=BTN_COL[k];c.globalAlpha=l.on?.9:.45;c.lineWidth=1.4;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.lineTo(m3[0],m3[1]);c.lineTo(z[0],z[1]);c.stroke()})));
   c.setLineDash([]);c.globalAlpha=1;
-  if(b==='stugan'){c.font='600 12px Rajdhani,sans-serif';c.fillStyle='rgba(236,235,226,.6)';c.textAlign='center';CONFIG.rooms.forEach(r=>{const p=P([(r.r[0]+r.r[2])/2,(r.r[1]+r.r[3])/2,1]);c.fillText(r.name,p[0],p[1])})}}
+  if(b==='stugan'){c.font='600 12px Rajdhani,sans-serif';c.fillStyle='rgba(236,235,226,.6)';c.textAlign='center';CONFIG.rooms.forEach(r=>{const q=rmap(b,r.r),p=P([(q[0]+q[2])/2,(q[1]+q[3])/2,1]);c.fillText(r.name,p[0],p[1])})}}
 function shade(hex,k){const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,bl=n&255,f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return`rgb(${f(r)},${f(g)},${f(bl)})`}
 // snurra: dra åt sidan; luta: dra upp/ner; zooma: knappar eller två fingrar
 document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('canvas.e3');if(!cv)return;cv.setPointerCapture(e.pointerId);E3.ptr.set(e.pointerId,[e.clientX,e.clientY]);E3.drag={x:e.clientX,y:e.clientY,az:E3.az,el:E3.el,moved:false,d:null,z:E3.zoom}});
@@ -1528,7 +1614,7 @@ document.addEventListener('pointerup',e=>{if(!E3.ptr.has(e.pointerId))return;E3.
 document.addEventListener('pointercancel',e=>{E3.ptr.delete(e.pointerId);if(!E3.ptr.size)E3.drag=null});
 document.addEventListener('click',e=>{const z=e.target.closest('[data-e3]');if(!z)return;const b=z.closest('[data-elp]').dataset.elp,a=z.dataset.e3;
   if(a==='in')E3.zoom=Math.min(3,E3.zoom*1.25);else if(a==='out')E3.zoom=Math.max(.5,E3.zoom/1.25);else if(a==='left')E3.az-=Math.PI/8;else if(a==='right')E3.az+=Math.PI/8;else if(a==='top'){E3.el=1.5;E3.az=0}else if(a==='cut'){E3.cut=!E3.cut;z.textContent=E3.cut?'Hela väggar':'Låga väggar'}else if(a==='reset'){E3.az=-.55;E3.el=.62;E3.zoom=1}e3Draw(b)});
-addEventListener('resize',()=>{if(elUI.dim==='3d'&&elUI.b)e3Draw(elUI.b)});
+addEventListener('resize',()=>{if(elUI.dim==='3d'&&view==='installningar')e3Draw(elUI.b)});
 
 // klockan: alltid svensk tid (Europe/Stockholm), så sommar- och vintertid sköts automatiskt
 function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}).split(':'),
