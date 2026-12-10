@@ -623,7 +623,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:49';
+const BUILD='2026-12-10 15:56';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -712,7 +712,7 @@ function demo(){
     const w=[on[0]?850+r()*40:0,on[1]?1050+r()*40:0,on[2]?620+r()*30:0];
     kk+=w[0]/12000;km+=w[1]/12000;kb+=w[2]/12000;tin+=(w[0]+w[1]+w[2])/12000*.7-(tin-tout)*.012;
     const spot=150+110*Math.sin((h-11)/24*2*Math.PI)+70*Math.max(0,Math.sin((h-14)/6*Math.PI))+r()*20;
-    pts.push({t,kok_w:w[0],matrum_w:w[1],barn_w:w[2],kok_kwh:kk,matrum_kwh:km,barn_kwh:kb,homey_w:2,temp_in:+tin.toFixed(2),temp_out:+tout.toFixed(1),spot_ore:spot,total_ore:spot*1.25+97.99,stale:null})}
+    pts.push({t,motion_at:new Date(Date.now()-37*6e4).toISOString(),kok_w:w[0],matrum_w:w[1],barn_w:w[2],kok_kwh:kk,matrum_kwh:km,barn_kwh:kb,homey_w:2,temp_in:+tin.toFixed(2),temp_out:+tout.toFixed(1),spot_ore:spot,total_ore:spot*1.25+97.99,stale:null})}
   const days=[];const d0=new Date();d0.setHours(12,0,0,0);
   for(let i=120;i>=0;i--){const d=new Date(d0-i*864e5),doy=(d-new Date(d.getFullYear(),0,0))/864e5;
     const tout=2-6*Math.cos((doy-20)/365*2*Math.PI)+(r()-.5)*6,tot=Math.max(0,(13-tout)*1.15+(r()-.5)*3);
@@ -993,8 +993,14 @@ function renderFlow(kwNow,idle){const f=scene().flow,w=$('#flw');if(!w)return;co
       const k=[{strokeDashoffset:l,offset:0}];if(t0>0)k.push({strokeDashoffset:l,offset:Math.min(.98,t0/period)});k.push({strokeDashoffset:end,offset:Math.min(.99,t1/period)},{strokeDashoffset:end,offset:1});
       flowAnims.push(el.animate(k,{duration:period,iterations:Infinity,delay:-n*period/2}))})})}
 let selRoom=null;
+// senaste rörelse i vardagsrummet (Hue-sensorn, skickas av Homey som motion_at)
+function lastMotion(){const q=[...st.pts].reverse().find(x=>x.motion_at);if(!q)return'okänt';const t=new Date(q.motion_at);if(isNaN(t))return'okänt';
+  const min=(Date.now()-t)/6e4,tz={timeZone:'Europe/Stockholm'},hm=t.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}),
+    sameDay=d=>d.toLocaleDateString('sv-SE',tz),today=sameDay(new Date()),yest=sameDay(new Date(Date.now()-864e5));
+  if(min<2)return'nu';if(min<60)return hm+' ('+Math.round(min)+' min sedan)';if(sameDay(t)===today)return'idag '+hm;if(sameDay(t)===yest)return'igår '+hm;
+  return t.toLocaleDateString('sv-SE',{...tz,day:'numeric',month:'short'})+' '+hm}
 function roomInfo(r,p){
-  if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen',p.temp_in<10?'På (under 10 °C)':p.temp_in>11?'Av (över 11 °C)':'Oförändrat']],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
+  if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen',p.temp_in<10?'På (under 10 °C)':p.temp_in>11?'Av (över 11 °C)':'Oförändrat'],['Senaste rörelse',lastMotion()]],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
   const E=Object.values(ELS).find(e=>e.k===r.key);if(!E)return{val:'—',sub:'Ingen enhet',rows:[],none:true};
   const w=p[r.key+'_w']||0,en=energy([r.key],'today'),sl=isStale(E.dev);   // inga nya värden: okänt, inte noll
   return{val:sl?'– W':fmt(w,0)+' W',sub:'Element',heat:!sl&&w>5,rows:[['Effekt nu',sl?'okänt':fmt(w,0)+' W'],['Idag',sl?'okänt':fmt(en.kwh,2)+' kWh'],['Kostnad idag',sl?'okänt':fmt(en.kr,2)+' kr'],['Senaste mätarställning',fmt(p[r.key+'_kwh'],1)+' kWh']],href:'#'+Object.keys(ELS).find(k=>ELS[k]===E),stale:sl};
@@ -1038,7 +1044,7 @@ function roomElHTML(b,name){const R=roomRects(b).find(q=>q.name===name);if(!R)re
   const its=EL[b].items.filter(i=>EL_T[i.t]&&i.t!=='elcentral').filter(i=>{const m=elMap(b,i),q=roomAt(b,m.x,m.y);return q&&q.id===R.id});
   const G={};its.forEach(i=>{const k=effGrp(i)||'';(G[k]=G[k]||[]).push(i)});
   const gl=k=>{if(!k)return'Ingen säkring angiven';const x=grpOf(k);return x?grpLabel(x):'Okänd grupp'};
-  return`<div class="roomel"><span class="mono" style="font-size:11px;color:var(--mute)">El i rummet · ${m2(R.m2)} · ${roomDims(R)} cm</span>`+(its.length?Object.keys(G).sort().map(k=>{const out=k&&grpOut(k);
+  return`<div class="roomel"><div class="kv"><span>Yta</span><span class="num">${m2(R.m2)}</span></div><span class="mono" style="font-size:11px;color:var(--mute);display:block;margin-top:10px">Uttag, lampor och säkringar</span>`+(its.length?Object.keys(G).sort().map(k=>{const out=k&&grpOut(k);
     return`<div class="kv"><span>${esc(gl(k))}${out?' · <b style="color:var(--red)">ingen ström</b>':''}</span></div><p class="foot" style="margin:2px 0 8px">${G[k].map(i=>esc(i.name||EL_T[i.t].n)+(EL_T[i.t].lamp?(i.on&&!itOut(i)?' (tänd)':' (släckt)'):'')).join(', ')}</p>`}).join(''):'<p class="foot">Inga uttag eller lampor inlagda här än.</p>')+
     `<p style="margin-top:8px"><a class="back" href="#installningar" data-elgo="${b}">Ritning, el och säkringar →</a></p></div>`}
 function renderDevices(){
