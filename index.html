@@ -255,7 +255,7 @@ body.noscroll{overflow:hidden}
 .elgo{margin:12px 0 0}
 .elside ul.rl{margin:4px 0 0;padding-left:18px;color:var(--mute)}.elside ul.rl li{margin:2px 0}
 .elsvg .bd{cursor:pointer}
-.bplan{margin:4px 0 12px;background:#141612;border:1px solid var(--line)}.bplan svg{width:100%;height:auto;max-height:50vh;display:block;margin:0 auto}.bplan svg *{pointer-events:none}
+.bplan{margin:4px 0 12px;background:#141612;border:1px solid var(--line)}.bplan svg{width:100%;height:auto;max-height:calc(66vh / var(--uiz,1));display:block;margin:0 auto}.bplan svg *{pointer-events:none}
 .rmchk{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:14px}.rmchk .chk{margin:0}
 .roomel{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .elhint{background:#2a2418;border:1px solid #6b5a33;color:#ecdcb0;font-size:14px;padding:8px 10px;margin:0 0 10px}
@@ -622,7 +622,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:14';
+const BUILD='2026-12-10 15:20';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1490,12 +1490,15 @@ function roomsAuto(b){const key=JSON.stringify([b,EL[b].model,EL_B[b].outline]);
     while(q.length){const c=q.pop(),i=c%nx,j=(c-i)/nx;n++;if(i<i0)i0=i;if(i>i1)i1=i;if(j<j0)j0=j;if(j>j1)j1=j;
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(([di,dj])=>{const a=i+di,bj=j+dj;if(a<0||bj<0||a>=nx||bj>=ny)return;const k=bj*nx+a;if(G[k]===-1){G[k]=id;q.push(k)}})}
     comps.push({id,n,i0,i1,j0,j1,first})}
+  const Dd=new Int32Array(G.length).fill(-1),Q=[];for(let k=0;k<G.length;k++){if(G[k]<0)continue;const i=k%nx,j=(k-i)/nx;if(i===0||j===0||i===nx-1||j===ny-1||G[k-1]!==G[k]||G[k+1]!==G[k]||G[k-nx]!==G[k]||G[k+nx]!==G[k]){Dd[k]=0;Q.push(k)}}
+  for(let h=0;h<Q.length;h++){const k=Q[h],i=k%nx;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([di,dj])=>{const a=i+di,j=(k-i)/nx+dj;if(a<0||j<0||a>=nx||j>=ny)return;const n2=j*nx+a;if(G[n2]===G[k]&&Dd[n2]<0){Dd[n2]=Dd[k]+1;Q.push(n2)}})}
+  const pole={};for(let k=0;k<G.length;k++){const c=G[k];if(c<0)continue;if(!pole[c]||Dd[k]>pole[c].d)pole[c]={d:Dd[k],k}}
   const snap=(v,ori,sg)=>{let best=null;E.forEach(w=>{if(w.ori!==ori)return;const f=w.c+sg*w.th/2,d=Math.abs(f-v);if(d<=5&&(!best||d<best.d))best={d,f}});return best?best.f:v};
   const at=(x,y)=>{const i=Math.floor((x-X0)/st),j=Math.floor((y-Y0)/st);return i<0||j<0||i>=nx||j>=ny?-1:G[j*nx+i]};
   const N=rnames(b);let k=0;
   const rooms=comps.filter(c=>c.n*st*st>=2500).map(c=>{const x0=snap(X0+c.i0*st,'v',1),x1=snap(X0+(c.i1+1)*st,'v',-1),y0=snap(Y0+c.j0*st,'h',1),y1=snap(Y0+(c.j1+1)*st,'h',-1);
     const nm=N.find(q=>{const p=mapPt(b,q.x,q.y);return at(p[0],p[1])===c.id});const fi=c.first%nx,fj=(c.first-fi)/nx;
-    return{id:c.id,name:nm?nm.name:'',m2:c.n*st*st/1e4,x0,y0,x1,y1,w:Math.round(x1-x0),h:Math.round(y1-y0),lx:X0+fi*st,ly:Math.max(y0,Y0+fj*st),rect:Math.abs(c.n*st*st-(x1-x0)*(y1-y0))<(x1-x0+y1-y0)*6}});
+    const pk=pole[c.id].k,pi=pk%nx,pj=(pk-pi)/nx;return{id:c.id,name:nm?nm.name:'',m2:c.n*st*st/1e4,px:X0+(pi+.5)*st,py:Y0+(pj+.5)*st,x0,y0,x1,y1,w:Math.round(x1-x0),h:Math.round(y1-y0),lx:X0+fi*st,ly:Math.max(y0,Y0+fj*st),rect:Math.abs(c.n*st*st-(x1-x0)*(y1-y0))<(x1-x0+y1-y0)*6}});
   rooms.forEach(r=>{if(!r.name)r.name=rooms.length===1?EL_B[b].name:'Rum '+(++k)});
   const v={rooms,at};RC[b]={k:key,v};return v}
 function roomRects(b){return roomsAuto(b).rooms}
@@ -1533,11 +1536,17 @@ function elZoom(b,dim,f,px,py){const v=elVB(b,dim);const Z=ELZ[zkey(b,dim)]||{z:
 function elZApply(box){const svg=box.querySelector('.elsvg svg');if(!svg)return;const b=box.dataset.elp,dim=elUI.mode==='vaggar';svg.setAttribute('viewBox',elVBz(b,dim).join(' '));
   const Z=ELZ[zkey(b,dim)];box.querySelector('.elsvg').classList.toggle('zoomed',!!Z&&Z.z>1.001);const zl=box.querySelector('.zl');if(zl)zl.textContent=Math.round((Z?Z.z:1)*100)+' %'}
 // ---- ritningen (byggritning: golv, rum, väggar, fönster, dörrar, måttkedjor) ----
-function elVB(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),m=dim?150:Math.max(b==='stugan'?50:70,doorOut(b)+20);return[Math.min(...xs)-m,Math.min(...ys)-m-20,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m+40]}
+function elVB(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
+  if(dim)return[X0-150,Y0-170,X1-X0+300,Y1-Y0+340];
+  const D=doorSides(b),m=30;const l=X0-m-D.l,t=Y0-m-D.t,r=X1+m+D.r,bt=Y1+Math.max(m,D.b+14)+30;return[l,t,r-l,bt-t]}
+// hur långt dörrar och portar slår ut på varje sida av huset
+function doorSides(b){const R={l:0,r:0,t:0,b:0},o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  effWalls(b).forEach(w=>{if(w.extra||!isExt(b,w.base))return;w.ops.forEach(op=>{if(op.t!=='dorr'||opSide(b,w,op)===inSide(b,w))return;const W=op.m1-op.m0,sd=opSide(b,w,op);
+    if(w.ori==='h'){if(sd>0)R.b=Math.max(R.b,W);else R.t=Math.max(R.t,W)}else{if(sd>0)R.r=Math.max(R.r,W);else R.l=Math.max(R.l,W)}})});return R}
 function elBase(b,clickWalls){const o=bOutline(b),wc='#8d947f';let g=`<polygon points="${o.map(q=>q.join(',')).join(' ')}" fill="#191c17"/>`;
   if(b==='stugan')g+=`<g opacity=".6">${furnSVG(false)}</g>`;
   const rs=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);
-  const RF=b==='stugan'?16:19;roomRects(b).forEach(r=>{const A=roomsAuto(b),cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,inC=A.at(cx,cy)===r.id,lx=inC?cx:r.lx+8,ly=inC?cy-2:r.ly+RF+4,anc=inC?'middle':'start';
+  const RF=b==='stugan'?16:19;roomRects(b).forEach(r=>{const lx=r.px,ly=r.py-2,anc='middle';
     if(rs&&rs.id===r.id){const A=roomsAuto(b);g+=`<rect x="${r.x0}" y="${r.y0}" width="${r.x1-r.x0}" height="${r.y1-r.y0}" fill="#f26b2e" opacity=".08" pointer-events="none"/>`}
     g+=`<text x="${lx}" y="${ly}" text-anchor="${anc}" fill="#a4a898" opacity=".85" font-size="${RF}" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
       `<text x="${lx}" y="${ly+RF+2}" text-anchor="${anc}" fill="#d9b96a" opacity=".85" font-size="${RF-1}" font-weight="600" font-family="Rajdhani,sans-serif" pointer-events="none">${m2(r.m2)}</text>`});
@@ -1601,8 +1610,8 @@ function dimSVG(b){const E=effWalls(b),o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(
   return`<g pointer-events="none">${g}</g>`}
 // totala ytor, utanför huset
 function doorOut(b){let m=0;effWalls(b).forEach(w=>{if(w.extra||!isExt(b,w.base))return;w.ops.forEach(o=>{if(o.t==='dorr'&&opSide(b,w,o)!==inSide(b,w))m=Math.max(m,o.m1-o.m0)})});return m}
-function areaSVG(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),d=yttreTh(b)/2,a=areas(b),y=Math.max(...ys)+d+(dim?150:Math.max(34,doorOut(b)+14));
-  return`<text x="${Math.min(...xs)-d}" y="${y}" fill="#d9b96a" font-size="${dim?17:16}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(EL_B[b].name)}: golvyta invändigt ca ${m2(a.inne)} · byggnadsarea ${m2(a.bya)}</text>`}
+function areaSVG(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),d=yttreTh(b)/2,a=areas(b),y=Math.max(...ys)+d+(dim?150:Math.max(30,doorSides(b).b+14)+16);
+  return`<text x="${Math.min(...xs)-d}" y="${y}" fill="#d9b96a" font-size="${dim?17:b==='stugan'?16:19}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(EL_B[b].name)}: golvyta invändigt ca ${m2(a.inne)} · byggnadsarea ${m2(a.bya)}</text>`}
 function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,dim),its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
   let g=`<defs><radialGradient id="elglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
   g+=mode==='vaggar'?elBase(b,true)+boundSVG(b)+dimSVG(b):`<g pointer-events="none">${elBase(b,false)}</g>`;g+=areaSVG(b,dim);
@@ -1962,7 +1971,7 @@ function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`
   c.setLineDash([5,4]);its.forEach(sw=>(sw.links||[]).forEach((Lk,k)=>Lk.forEach(id=>{const l=byId[id];if(!l)return;const top=E3H[b]-5,a=P([sw.x,sw.y,sw.h??110]),m1=P([sw.x,sw.y,top]),m2=P([l.x,sw.y,top]),m3=P([l.x,l.y,top]),z=P([l.x,l.y,l.h??240]);
     c.strokeStyle=BTN_COL[k];c.globalAlpha=l.on?.9:.45;c.lineWidth=1.4;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(m1[0],m1[1]);c.lineTo(m2[0],m2[1]);c.lineTo(m3[0],m3[1]);c.lineTo(z[0],z[1]);c.stroke()})));
   c.setLineDash([]);c.globalAlpha=1;
-  c.textAlign='center';roomRects(b).forEach(r=>{const p=P([(r.x0+r.x1)/2,(r.y0+r.y1)/2,1]);c.font='600 13px Rajdhani,sans-serif';c.fillStyle='rgba(236,235,226,.75)';c.fillText(r.name,p[0],p[1]);
+  c.textAlign='center';roomRects(b).forEach(r=>{const p=P([r.px,r.py,1]);c.font='600 13px Rajdhani,sans-serif';c.fillStyle='rgba(236,235,226,.75)';c.fillText(r.name,p[0],p[1]);
     c.font='600 11px Rajdhani,sans-serif';c.fillStyle='rgba(217,185,106,.85)';c.fillText(m2(r.m2),p[0],p[1]+13)})}
 function shade(hex,k){const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,bl=n&255,f=x=>Math.max(0,Math.min(255,Math.round(x*k)));return`rgb(${f(r)},${f(g)},${f(bl)})`}
 // snurra: dra åt sidan; luta: dra upp/ner; zooma: knappar eller två fingrar
@@ -1989,7 +1998,7 @@ function uiZ(){const W=innerWidth;if(W<=900)return 1;const v=get('uiz');if(v&&v!
 function fitUI(){const W=innerWidth,z=uiZ();document.documentElement.style.setProperty('--uiz',z);
   const st=document.querySelector('.hero .stage');if(!st||!st.offsetParent)return;if(W<=700){document.documentElement.style.setProperty('--stz',1);return}
   const hero=st.parentElement,r=hero.getBoundingClientRect(),cs=getComputedStyle(hero),padV=(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight))*z,
-    top=r.top+scrollY,availW=r.width-padV,availH=Math.max(innerHeight*.6,innerHeight-Math.min(top,innerHeight*.4)-20),dh=781,s=Math.min(availW/1250,availH/dh);document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
+    top=r.top+scrollY,availW=r.width-padV,s=availW/1250;document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
 addEventListener('resize',fitUI);addEventListener('load',fitUI);fitUI();
 function uizMark(){const v=get('uiz')||'auto';document.querySelectorAll('[data-uiz]').forEach(b=>{b.classList.toggle('on',b.dataset.uiz===v);b.setAttribute('aria-pressed',b.dataset.uiz===v)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-uiz]');if(!b)return;set('uiz',b.dataset.uiz);uizMark();fitUI();if(view==='installningar')elRender(elUI.b)});uizMark();
