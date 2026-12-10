@@ -623,7 +623,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:46';
+const BUILD='2026-12-10 15:49';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -819,7 +819,7 @@ function line(svg,P,series,o={}){
   g+=`<line class="cur" y1="${Tp}" y2="${H-B}" stroke="#ecebe2" stroke-opacity=".35" style="display:none"/>`+series.map((se,i)=>`<circle class="dot" data-s="${i}" r="5" fill="${se.col}" stroke="#11130f" stroke-width="2" style="display:none"/>`).join('');
   if(o.unit)g+=`<text x="${L+6}" y="${Tp+2}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">${o.unit}</text>`;
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
-  s.onpointermove=e=>{const b=s.getBoundingClientRect(),m=e.clientX-b.left,t=t0+(m-L)/(W-L-R)*(t1-t0),p=P.reduce((a,c)=>Math.abs(c.t-t)<Math.abs(a.t-t)?c:a);if(Math.abs(p.t-t)>3*36e5){tip.style.display='none';return}
+  s.onpointermove=e=>{const b=s.getBoundingClientRect(),m=(e.clientX-b.left)*s.clientWidth/b.width,t=t0+(m-L)/(W-L-R)*(t1-t0),p=P.reduce((a,c)=>Math.abs(c.t-t)<Math.abs(a.t-t)?c:a);if(Math.abs(p.t-t)>3*36e5){tip.style.display='none';return}
     const c=s.querySelector('.cur');c.setAttribute('x1',x(+p.t));c.setAttribute('x2',x(+p.t));c.style.display='';tip.style.display='block';
     const my=e.clientY-b.top;let best=-1,bd=1e9;series.forEach((se,i)=>{const v=p[se.key];if(v==null)return;const d=Math.abs(y(v)-my);if(d<bd){bd=d;best=i}});
     s.querySelectorAll('path.ser').forEach(q=>{const on=series.length<2||+q.dataset.s===best;q.style.opacity=on?'1':'.25';q.setAttribute('stroke-width',on?'3':'2')});
@@ -842,7 +842,7 @@ function bars(svg,items,o){ // items: [{label, parts:[{v,col}], tip}]
   if(o.unit)g+=`<text x="${L+6}" y="${Tp+2}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">${o.unit}</text>`;
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
   s._reset=()=>{tip.style.display='none';s.querySelectorAll('rect[data-i]').forEach(q=>q.style.opacity='')};
-  s.onpointermove=e=>{const r=s.getBoundingClientRect(),m=e.clientX-r.left,i=Math.floor((m-L)/bw),it=items[i];if(!it){s._reset();return}
+  s.onpointermove=e=>{const r=s.getBoundingClientRect(),m=(e.clientX-r.left)*s.clientWidth/r.width,i=Math.floor((m-L)/bw),it=items[i];if(!it){s._reset();return}
     s.querySelectorAll('rect[data-i]').forEach(q=>q.style.opacity=+q.dataset.i===i?'1':'.3');
     tip.style.display='block';tip.textContent=it.tip;tip.style.left=Math.max(0,Math.min(m+12,W-240))+'px';tip.style.top='6px'};
   s.onpointerdown=s.onpointermove;s.onpointerleave=e=>{if(e.pointerType==='touch')return;s._reset()};
@@ -1112,7 +1112,7 @@ function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s
     if(!r){tip.style.display='none';s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity='');return}
     const m=M[+r.dataset.i],p=monthParts(m)[+r.dataset.j];
     s.querySelectorAll('rect[data-j]').forEach(x=>x.style.opacity=x===r?'1':'.3');
-    const b=s.getBoundingClientRect(),mx=e.clientX-b.left;
+    const b=s.getBoundingClientRect(),mx=(e.clientX-b.left)*s.clientWidth/b.width;
     tip.style.display='block';tip.style.whiteSpace='normal';tip.style.maxWidth='300px';
     tip.textContent=MONTHL[m.m]+' '+m.y+' · '+p.name+': '+p.txt+' Totalt '+(m.est?'≈ ':'')+fmt(m.total,0)+' kr.';
     tip.style.left=Math.max(0,Math.min(mx+12,W-310))+'px';tip.style.top='6px'};
@@ -1193,7 +1193,7 @@ function renderMonth(){
   g+=`<path d="${path}" fill="none" stroke="#8fb2b4" stroke-width="2.5"/><text x="${L+4}" y="${Tp}" fill="#f26b2e" font-size="12" font-family="Share Tech Mono">kWh</text><text x="${W-R-4}" y="${Tp}" fill="#8fb2b4" font-size="12" text-anchor="end" font-family="Share Tech Mono">°C</text>`;
   s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
   s._reset=()=>{tip.style.display='none';s.querySelectorAll('rect[data-i]').forEach(q=>q.style.opacity='')};
-  const sh=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left,i=Math.floor((mx-L)/bw),d=P[i];if(!d){s._reset();return}
+  const sh=e=>{const b=s.getBoundingClientRect(),mx=(e.clientX-b.left)*s.clientWidth/b.width,i=Math.floor((mx-L)/bw),d=P[i];if(!d){s._reset();return}
     s.querySelectorAll('rect[data-i]').forEach(q=>q.style.opacity=+q.dataset.i===i?'1':'.3');
     tip.style.display='block';tip.textContent=d.day.toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short'})+': '+fmt(d.t,1)+' °C ute · '+(d.k>.5?fmt(d.k,1)+' kWh · '+fmt(d.kr,0)+' kr':'elementen rapporterade inte');tip.style.left=Math.max(0,Math.min(mx+12,W-280))+'px';tip.style.top='6px'};
   s.onpointermove=sh;s.onpointerdown=sh;s.onpointerleave=e=>{if(e.pointerType==='touch')return;s._reset()};
@@ -1254,7 +1254,7 @@ function renderCompare(){archive();
         g+=`<g class="yr" data-y="${i}" style="transition:opacity .15s"><path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="${yr===cy?3:2}"/>${dots}</g>`});
       g+=`<text x="${L+6}" y="${Tp}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">${C.u}</text><line class="cur" y1="${Tp}" y2="${H-B}" stroke="#ecebe2" stroke-opacity=".35" style="display:none"/><circle class="dot" r="8" fill="none" stroke-width="2.5" style="display:none"/>`;
       s.innerHTML=g;const tip=s.parentNode.querySelector('.tip');
-      s.onpointermove=e=>{const r=s.getBoundingClientRect(),mm=e.clientX-r.left,m=Math.max(0,Math.min(11,Math.floor((mm-L)/(W-L-R)*12)));const cl=s.querySelector('.cur');cl.setAttribute('x1',x(m));cl.setAttribute('x2',x(m));cl.style.display='';
+      s.onpointermove=e=>{const r=s.getBoundingClientRect(),mm=(e.clientX-r.left)*s.clientWidth/r.width,m=Math.max(0,Math.min(11,Math.floor((mm-L)/(W-L-R)*12)));const cl=s.querySelector('.cur');cl.setAttribute('x1',x(m));cl.setAttribute('x2',x(m));cl.style.display='';
         const my=e.clientY-r.top;let best=-1,bd=1e9;years.forEach((yr,i)=>{const v=val(yr,m);if(v==null)return;const dd=Math.abs(y(v)-my);if(dd<bd){bd=dd;best=i}});
         s.querySelectorAll('g.yr').forEach(q=>q.style.opacity=years.length<2||+q.dataset.y===best?'1':'.25');
         const dt=s.querySelector('circle.dot');if(dt&&best>=0){dt.setAttribute('cx',x(m));dt.setAttribute('cy',y(val(years[best],m)));dt.setAttribute('stroke',cols[best]);dt.style.display=''}
