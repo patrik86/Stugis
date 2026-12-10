@@ -256,6 +256,8 @@ body.noscroll{overflow:hidden}
 .elside ul.rl{margin:4px 0 0;padding-left:18px;color:var(--mute)}.elside ul.rl li{margin:2px 0}
 .elsvg .bd{cursor:pointer}
 .bplan{margin:4px 0 12px;background:#141612;border:1px solid var(--line)}.bplan svg{width:100%;height:auto;max-height:50vh;display:block;margin:0 auto}.bplan svg *{pointer-events:none}
+.rmchk{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:14px}.rmchk .chk{margin:0}
+.roomel{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .elhint{background:#2a2418;border:1px solid #6b5a33;color:#ecdcb0;font-size:14px;padding:8px 10px;margin:0 0 10px}
 .elside .op.sel{box-shadow:inset 3px 0 #f26b2e;padding-left:10px}
 .elsvg [data-opk]{cursor:grab;touch-action:none}
@@ -618,7 +620,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:01';
+const BUILD='2026-12-10 15:06';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -902,7 +904,8 @@ function common(){applyName();
   $$('[data-demo]').forEach(e=>e.hidden=st.src!=='demodata');
   const ageMin=(Date.now()-p.t)/6e4;
   const PH=phaseState();
-  $$('[data-warn]').forEach(w=>{if(PH&&PH.warn){w.style.display='block';w.textContent=PH.text;return}if(st.src!=='demodata'&&ageMin>15){w.style.display='block';w.textContent='Stugan har inte rapporterat sedan '+p.t.toLocaleString('sv-SE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' ('+(ageMin<120?Math.round(ageMin)+' min':Math.round(ageMin/60)+' tim')+'). Troligen är internet (wifi-dongeln) eller strömmen borta. Värmen fortsätter ändå att styras av Homey i stugan.'}else if(p.stale){w.style.display='block';w.textContent='Homey får inga nya värden från: '+p.stale+'. Starta om Shelly-appen i Homey (Inställningar → Appar → Shelly) eller kontrollera wifi i stugan.'}else w.style.display='none'});
+  const OUT=outSummary().filter(o=>o.x.g.out),fw=OUT.length?'Säkring löst: '+OUT.map(o=>grpLabel(o.x)+(o.its.length?' – saknar ström: '+o.its.map(q=>q.i.name||EL_T[q.i.t].n).slice(0,6).join(', ')+(o.its.length>6?' m.fl.':''):'')).join('; ')+'. Markera säkringen som på igen under Inställningar → Ritningar & el när den är återställd.':'';
+  $$('[data-warn]').forEach(w=>{if(PH&&PH.warn){w.style.display='block';w.textContent=PH.text;return}if(fw){w.style.display='block';w.textContent=fw;return}if(st.src!=='demodata'&&ageMin>15){w.style.display='block';w.textContent='Stugan har inte rapporterat sedan '+p.t.toLocaleString('sv-SE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' ('+(ageMin<120?Math.round(ageMin)+' min':Math.round(ageMin/60)+' tim')+'). Troligen är internet (wifi-dongeln) eller strömmen borta. Värmen fortsätter ändå att styras av Homey i stugan.'}else if(p.stale){w.style.display='block';w.textContent='Homey får inga nya värden från: '+p.stale+'. Starta om Shelly-appen i Homey (Inställningar → Appar → Shelly) eller kontrollera wifi i stugan.'}else w.style.display='none'});
 }
 const WX={0:'Klart',1:'Mest klart',2:'Halvklart',3:'Mulet',45:'Dimma',48:'Rimfrost',51:'Duggregn',53:'Duggregn',55:'Duggregn',56:'Underkylt duggregn',57:'Underkylt duggregn',61:'Lätt regn',63:'Regn',65:'Kraftigt regn',66:'Underkylt regn',67:'Underkylt regn',71:'Lätt snö',73:'Snö',75:'Kraftig snö',77:'Snökorn',80:'Regnskurar',81:'Regnskurar',82:'Kraftiga skurar',85:'Snöbyar',86:'Snöbyar',95:'Åska',96:'Åska med hagel',99:'Åska med hagel'};
 let wx=null,wxAt=0;
@@ -1025,8 +1028,16 @@ function renderRooms(pl='#plan',sd='#roomSide'){
   const p=lastP(),R=CONFIG.rooms;if(selRoom==null)selRoom=R.findIndex(r=>r.key==='vardagsrum');
   $(pl).innerHTML=planSVG();
   const r=R[selRoom]||R[0],I=roomInfo(r,p);
-  $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum</span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(ELS_K[r.key]?'<div style="margin-top:12px">'+ctlHTML(r.key,true)+'</div>':'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'');
+  $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum</span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(ELS_K[r.key]?'<div style="margin-top:12px">'+ctlHTML(r.key,true)+'</div>':'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'')+roomElHTML('stugan',r.name);
 }
+// el i ett rum (för Rum & planlösning): saker och säkringar, från ritningen
+function roomElHTML(b,name){const R=roomRects(b).find(q=>q.name===name);if(!R)return'';
+  const its=EL[b].items.filter(i=>EL_T[i.t]&&i.t!=='elcentral').filter(i=>{const m=elMap(b,i),q=roomAt(b,m.x,m.y);return q&&q.id===R.id});
+  const G={};its.forEach(i=>{const k=effGrp(i)||'';(G[k]=G[k]||[]).push(i)});
+  const gl=k=>{if(!k)return'Ingen säkring angiven';const x=grpOf(k);return x?grpLabel(x):'Okänd grupp'};
+  return`<div class="roomel"><span class="mono" style="font-size:11px;color:var(--mute)">El i rummet · ${m2(R.m2)} · ${roomDims(R)} cm</span>`+(its.length?Object.keys(G).sort().map(k=>{const out=k&&grpOut(k);
+    return`<div class="kv"><span>${esc(gl(k))}${out?' · <b style="color:var(--red)">ingen ström</b>':''}</span></div><p class="foot" style="margin:2px 0 8px">${G[k].map(i=>esc(i.name||EL_T[i.t].n)+(EL_T[i.t].lamp?(i.on&&!itOut(i)?' (tänd)':' (släckt)'):'')).join(', ')}</p>`}).join(''):'<p class="foot">Inga uttag eller lampor inlagda här än.</p>')+
+    `<p style="margin-top:8px"><a class="back" href="#installningar" data-elgo="${b}">Ritning, el och säkringar →</a></p></div>`}
 function renderDevices(){
   const p=lastP(),fresh=Date.now()-p.t<20*6e4,R=[
     ['Element kök','Shelly-plugg',fmt(p.kok_w,0)+' W · '+fmt(p.kok_kwh,1)+' kWh',isStale('Element kök')],
@@ -1436,7 +1447,15 @@ function allGroups(){const G=[];Object.keys(EL_B).forEach(b=>EL[b].items.filter(
 const grpOf=ref=>allGroups().find(x=>x.ref===ref);
 function deadPhases(){const P=phaseState();return P&&P.warn?P.f.u.map((v,i)=>v!=null&&v<100?'L'+(i+1):null).filter(Boolean):[]}
 function grpOut(ref){const x=grpOf(ref);if(!x)return false;if(x.g.out)return true;const d=deadPhases();return d.length>0&&(d.includes(x.g.fas)||x.g.fas==='3-fas')}
-const itOut=it=>!!it.grp&&grpOut(it.grp);
+// vilken säkringsgrupp en sak sitter på: vald direkt på saken, annars gruppen som matar rummet den sitter i
+function itB(it){return Object.keys(EL_B).find(b=>EL[b].items.some(x=>x.id===it.id))}
+function itRoom(it){const b=itB(it);if(!b)return null;const o=EL[b].items.find(x=>x.id===it.id),m=elMap(b,o),r=roomAt(b,m.x,m.y);return r?b+':'+r.name:null}
+function effGrp(it){if(it.grp)return it.grp;const rk=itRoom(it);if(!rk)return null;const x=allGroups().find(q=>(q.g.rooms||[]).includes(rk));return x?x.ref:null}
+const itOut=it=>{const g=effGrp(it);return!!g&&grpOut(g)};
+// alla saker på en grupp (direkt eller via rummet)
+function grpItems(ref){const R=[];Object.keys(EL_B).forEach(b=>EL[b].items.forEach(i=>{if(EL_T[i.t]&&i.t!=='elcentral'&&effGrp(i)===ref)R.push({b,i})}));return R}
+// säkringar som har löst eller saknar fas, med det som saknar ström
+function outSummary(){return allGroups().filter(x=>grpOut(x.ref)).map(x=>({x,its:grpItems(x.ref)}))}
 const grpLabel=x=>`${EL_B[x.b].name}: grupp ${x.g.n||'?'}${x.g.a?' ('+x.g.a+' A)':''}${x.g.name?' – '+x.g.name:''}`;
 const elBtnOn=(it,k)=>{const L=(it.links&&it.links[k])||[];return L.length>0&&L.every(id=>{const l=elFind(elUI.b,id);return l&&l.on})};
 function elIcon(it){const on=!!it.on,c='#cfd2c4',bg='#151713',rot=it.ori==='v'?90:0;
@@ -1533,11 +1552,11 @@ function boundSVG(b){return boundsMapped(b).map(d=>{const q=d.ori==='h'?[d.a0,d.
   return`<g class="bd" data-bk="${d.id}"><line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="transparent" stroke-width="22"/><line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="${on?'#f26b2e':'#d9b96a'}" stroke-width="${on?3:1.5}" stroke-dasharray="8 6" opacity=".8"/></g>`}).join('')}
 // rummets panel: namn, yta, mått, och det som sitter i rummet med säkring
 function roomSide(b,r,edit){const its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>({i,m:elMap(b,i)})).filter(x=>{const q=roomAt(b,x.m.x,x.m.y);return q&&q.id===r.id}).map(x=>x.i);
-  const G={};its.forEach(i=>{const k=i.grp||'';(G[k]=G[k]||[]).push(i)});
+  const G={};its.forEach(i=>{const k=effGrp(i)||'';(G[k]=G[k]||[]).push(i)});
   const gl=k=>{if(!k)return'Ingen säkring angiven';const x=allGroups().find(q=>q.ref===k);return x?grpLabel(x):'Okänd grupp'};
   let h=`<h3>${edit?'Rum':esc(r.name)}</h3>`+(edit?`<label for="rname">Namn</label><input type="text" id="rname" maxlength="30" value="${esc(r.name)}">`:'')+
     `<p class="note" style="margin-top:${edit?8:0}px">${m2(r.m2)} · invändigt ${roomDims(r)} cm${r.rect?'':' (rummet är inte rektangulärt, måtten är ytterkanterna)'}</p>`;
-  if(!edit){h+=its.length?Object.keys(G).sort().map(k=>{const out=k&&grpOut(k);return`<div class="grp${out?' out':''}"><b>${esc(gl(k))}</b>${out?' · <span style="color:#e2553a">ingen ström</span>':''}<ul class="rl">${G[k].map(i=>`<li>${esc(i.name||EL_T[i.t].n)}${EL_T[i.t].lamp?(i.on?' · tänd':' · släckt'):''}</li>`).join('')}</ul></div>`}).join(''):
+  if(!edit){h+=its.length?Object.keys(G).sort().map(k=>{const out=k&&grpOut(k);return`<div class="grp${out?' out':''}"><b>${esc(gl(k))}</b>${out?' · <span style="color:#e2553a">ingen ström</span>':''}<ul class="rl">${G[k].map(i=>`<li>${esc(i.name||EL_T[i.t].n)}${EL_T[i.t].lamp?(i.on&&!itOut(i)?' · tänd':' · släckt'):''}</li>`).join('')}</ul></div>`}).join(''):
       `<p class="note">Inga uttag, brytare eller lampor i rummet än. Lägg in dem under El.</p>`;
     h+=`<div class="row"><button class="btn g" type="button" data-elact="rclose">Stäng</button></div>`}
   else h+=`<p class="note">Delas rummet av en ny vägg blir det två rum. Där rum går ihop utan vägg kan du dra en rumsgräns.</p><div class="row"><button class="btn g" type="button" data-elact="rclose">Klar</button></div>`;
@@ -1593,9 +1612,9 @@ function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,d
     if(sel){(EL_T[sel.t].wall?[sel.ori==='h'?'x':'y']:['x','y']).forEach(a=>{const m=elMeasure(b,sel,a);if(m.lo==null)return;
       const L=Math.round(m.s-m.lo),p1=a==='x'?[m.lo,sel.y+20]:[sel.x+20,m.lo],p2=a==='x'?[m.s,sel.y+20]:[sel.x+20,m.s];
       g+=`<g pointer-events="none"><line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#f26b2e" stroke-width="1.5"/><text x="${(p1[0]+p2[0])/2+(a==='y'?6:0)}" y="${(p1[1]+p2[1])/2+(a==='x'?16:4)}" text-anchor="${a==='x'?'middle':'start'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${L} cm</text></g>`})}
-    g+=its.map(i=>{const out=itOut(i),hl=elUI.hlGrp&&i.grp===elUI.hlGrp,fl=elUI.pulse&&elUI.pulse.lamps&&elUI.pulse.lamps.includes(i.id)&&Date.now()-elUI.pulse.t<1500;
-      return`<g class="it${i.id===elUI.sel&&mode==='el'?' sel':''}${out?' out':''}${fl?' flash':''}" data-id="${i.id}" transform="translate(${i.x} ${i.y})" role="button" tabindex="0" aria-label="${esc(i.name||EL_T[i.t].n)}${out?' – ingen ström':''}"><title>${esc(i.name||EL_T[i.t].n)}${i.grp&&grpOf(i.grp)?' · '+esc(grpLabel(grpOf(i.grp))):''}${out?' · INGEN STRÖM':''}</title><circle r="16" fill="transparent"/>`+
-        (hl?`<circle r="19" fill="none" stroke="#f26b2e" stroke-width="2.5"/>`:'')+`<g transform="rotate(${i.rot||0})">${elIcon(i)}${i.mount==='utanpa'?`<rect x="-15" y="-13" width="30" height="26" rx="3" fill="none" stroke="#cfd2c4" stroke-width="1" stroke-dasharray="3 2"/>`:''}</g>`+
+    g+=its.map(i=>{const eg=effGrp(i),out=!!eg&&grpOut(eg),hl=elUI.hlGrp&&eg===elUI.hlGrp,fl=elUI.pulse&&elUI.pulse.lamps&&elUI.pulse.lamps.includes(i.id)&&Date.now()-elUI.pulse.t<1500;
+      return`<g class="it${i.id===elUI.sel&&mode==='el'?' sel':''}${out?' out':''}${fl?' flash':''}" data-id="${i.id}" transform="translate(${i.x} ${i.y})" role="button" tabindex="0" aria-label="${esc(i.name||EL_T[i.t].n)}${out?' – ingen ström':''}"><title>${esc(i.name||EL_T[i.t].n)}${eg&&grpOf(eg)?' · '+esc(grpLabel(grpOf(eg))):''}${out?' · INGEN STRÖM':''}</title><circle r="16" fill="transparent"/>`+
+        (hl?`<circle r="19" fill="none" stroke="#f26b2e" stroke-width="2.5"/>`:'')+`<g transform="rotate(${i.rot||0})">${elIcon(out?{...i,on:false}:i)}${i.mount==='utanpa'?`<rect x="-15" y="-13" width="30" height="26" rx="3" fill="none" stroke="#cfd2c4" stroke-width="1" stroke-dasharray="3 2"/>`:''}</g>`+
         (out?`<path d="M-12 -12L12 12M12 -12L-12 12" stroke="#e2553a" stroke-width="3"/>`:'')+`</g>`}).join('')}
   else{const w=effWalls(b).find(x=>x.key===elUI.wsel);if(w){const n=w.ori==='h'?[0,1]:[1,0],off=w.th/2+16,side=inSide(b,w),so=elUI.osel&&elUI.osel.key===w.key?w.ops.find(o=>Math.abs(o.o0-elUI.osel.o0)<.5):null;
     const PP=wParts(b,w);let parts=PP;if(so){const p=PP.find(pp=>so.m0>=pp.s-1&&so.m0<=pp.e+1)||PP[0];parts=[{s:p.s,e:so.m0},{s:so.m0,e:so.m1},{s:so.m1,e:p.e}].filter(q=>q.e-q.s>.5).map(q=>({...q,L:q.e-q.s}))}
@@ -1606,13 +1625,13 @@ function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,d
   return`<svg viewBox="${vb.join(' ')}" role="group" aria-label="Ritning, ${esc(EL_B[b].name)}">${g}</svg>`}
 function elPalIcon(t){const it={t,x:0,y:0,ori:'h',side:-1,on:!!EL_T[t].lamp,links:[[],[]]};return`<svg viewBox="-18 -18 36 36">${elIcon(it)}</svg>`}
 function elSide(b){const mode=elUI.mode;
-  if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on).length,dp=deadPhases(),outG=allGroups().filter(x=>grpOut(x.ref));
+  if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on&&!itOut(l)).length,dp=deadPhases(),outG=allGroups().filter(x=>grpOut(x.ref));
     const C=elUI.csel&&elFind(b,elUI.csel);if(C)return cSide(b,C);
     const RS=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(RS)return roomSide(b,RS,false);
     const warn=(dp.length?`<p class="elwarn">Fas ${dp.join(' och ')} saknar spänning. ${outG.length?'Påverkade grupper: '+outG.map(x=>esc(grpLabel(x))).join(', ')+'.':'Koppla uttag och lampor till grupper för att se vad som påverkas.'}</p>`:'')+
-      (!dp.length&&outG.length?`<p class="elwarn">Säkring löst: ${outG.map(x=>esc(grpLabel(x))).join(', ')}. Det som saknar ström är överkryssat.</p>`:'');
+      (!dp.length&&outG.length?`<p class="elwarn">Säkring löst: ${outG.map(x=>{const n=grpItems(x.ref).length;return esc(grpLabel(x))+(n?` (${n} saker utan ström, överkryssade)`:' – inget är kopplat till gruppen ännu. Välj rum på gruppen i elcentralen under El, eller säkringsgrupp på varje sak.')}).join('; ')}</p>`:'');
     return warn+`<h3>Belysning</h3><p class="note" style="margin-top:0">${L.length?`${on} av ${L.length} lampor tända.`:'Inga lampor inlagda ännu. Lägg in dem under El.'} Tryck på en lampa eller strömbrytare för att tända och släcka. På en dubbel brytare styr vänster och höger halva var sin grupp.</p>`+
-      (L.length?`<div class="row">${L.map(l=>`<button class="btn g" type="button" data-eltoggle="${l.id}" aria-pressed="${!!l.on}" style="${l.on?'box-shadow:inset 0 -2px #ffcf7a':''}">${esc(l.name||EL_T[l.t].n)} ${l.on?'· tänd':'· släckt'}</button>`).join('')}</div>`:'')+
+      (L.length?`<div class="row">${L.map(l=>`<button class="btn g" type="button" data-eltoggle="${l.id}" aria-pressed="${!!l.on&&!itOut(l)}" style="${l.on&&!itOut(l)?'box-shadow:inset 0 -2px #ffcf7a':''}">${esc(l.name||EL_T[l.t].n)} ${itOut(l)?'· ingen ström':l.on?'· tänd':'· släckt'}</button>`).join('')}</div>`:'')+
       `<p class="note">Lampor med en Homey-enhet tänds och släcks även i stugan (Hue via Homey). Utebelysning syns också på översiktsbilden.</p><p class="note">Tryck på ett rum för att se vad som finns där och vilken säkring det sitter på. Tryck på elcentralen för alla säkringar.</p>`}
   if(mode==='vaggar')return wSide(b);
   const sel=elFind(b,elUI.sel);
@@ -1638,11 +1657,13 @@ function cEdit(c){c.groups=c.groups||[];
   <fieldset><legend>Grupper</legend>${c.groups.length?c.groups.map((g,i)=>`<div class="op"><div class="two"><div><label for="gn${i}">Nr</label><input type="text" id="gn${i}" data-g="${i}" data-gf="n" value="${esc(g.n||'')}" maxlength="6"></div><div><label for="ga${i}">Ampere</label><select id="ga${i}" data-g="${i}" data-gf="a"><option value="">?</option>${FUSE_A.map(a=>`<option ${+g.a===a?'selected':''}>${a}</option>`).join('')}</select></div></div>
     <label for="gm${i}">Vad gruppen matar</label><input type="text" id="gm${i}" data-g="${i}" data-gf="name" value="${esc(g.name||'')}" maxlength="40" placeholder="t.ex. Kök och hall">
     <div class="two"><div><label for="gf${i}">Fas</label><select id="gf${i}" data-g="${i}" data-gf="fas"><option value="">?</option>${PHASES.map(f=>`<option ${g.fas===f?'selected':''}>${f}</option>`).join('')}</select></div><div><label class="chk" style="margin-top:28px"><input type="checkbox" data-g="${i}" data-gf="jfb" ${g.jfb?'checked':''}>Jordfelsbrytare</label></div></div>
+    <p class="note" style="margin:8px 0 2px">Rum som gruppen matar (allt i rummet räknas till gruppen om inget annat är valt på saken):</p>
+    <div class="rmchk">${Object.keys(EL_B).flatMap(bb=>roomRects(bb).map(r=>bb+':'+r.name)).map(k=>`<label class="chk"><input type="checkbox" data-grm="${i}" value="${esc(k)}" ${(g.rooms||[]).includes(k)?'checked':''}>${esc(k.split(':')[0]==='stugan'?k.split(':')[1]:EL_B[k.split(':')[0]].name+': '+k.split(':')[1])}</label>`).join('')}</div>
     <div class="row" style="margin-top:6px"><button class="btn g" type="button" data-gdel="${i}" style="border-color:#7a3a2a;min-height:34px">Ta bort grupp</button></div></div>`).join(''):'<p class="note" style="margin:2px 0">Inga grupper inlagda. Elektrikern kan hjälpa dig kartlägga dem.</p>'}
   <div class="row"><button class="btn g" type="button" data-gadd>+ Grupp</button></div></fieldset>`}
 // elcentralen i Visa: grupperna, vad som sitter på dem, och vad som saknar ström
 function cSide(b,c){const dp=deadPhases(),G=(c.groups||[]).map(g=>({g,ref:c.id+':'+g.id}));
-  const cnt=ref=>Object.keys(EL_B).reduce((a,bb)=>a+EL[bb].items.filter(i=>i.grp===ref).length,0);
+  const cnt=ref=>grpItems(ref).length;
   return`<h3>${esc(c.name||'Elcentral')}</h3><p class="note" style="margin-top:0">${c.ctype==='propp'?'Proppar (glassäkringar)':'Automatsäkringar'}. ${dp.length?`<b style="color:#e2553a">Fas ${dp.join(' och ')} saknar spänning.</b>`:'Alla faser har spänning (om elmätaren rapporterar).'}</p>`+
     (G.length?G.map(({g,ref})=>{const o=grpOut(ref),ph=!g.out&&o;return`<div class="grp${o?' out':''}"><div><b>Grupp ${esc(g.n||'?')}</b>${g.a?' · '+g.a+' A':''}${g.fas?' · '+g.fas:''}${g.jfb?' · JFB':''}<br><span class="note">${esc(g.name||'Ingen beskrivning')} · ${cnt(ref)} saker${ph?' · ingen ström (fasen)':g.out?' · markerad som löst':''}</span></div>
       <div class="row" style="margin:6px 0 0"><button class="btn g" type="button" data-ghl="${ref}" aria-pressed="${elUI.hlGrp===ref}">${elUI.hlGrp===ref?'Dölj':'Visa på ritningen'}</button><button class="btn g" type="button" data-gout="${ref}">${g.out?'Säkringen är på igen':'Säkringen har löst'}</button></div></div>`}).join(''):'<p class="note">Inga grupper inlagda. Lägg in dem under El genom att trycka på elcentralen.</p>')+
@@ -1720,7 +1741,7 @@ async function elHue(dev,on){const tok=await authToken(sbU(),sbK());if(!tok)retu
 // utebelysning som lyser på drönarbilden. Bilden är ritad efter grundmåtten, så lamporna placeras med grundkoordinaterna.
 function elLit(){const L=$('#lit');if(!L)return;const f=scene().flow,pr=f&&f.proj;if(!pr||get('pic')||!PRIV[scene().day]){L.innerHTML='';return}
   let g='<defs><radialGradient id="litg"><stop offset="0" stop-color="#fff1c8" stop-opacity=".95"/><stop offset=".25" stop-color="#ffcf7a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>';
-  Object.keys(EL_B).forEach(b=>{const M=pr[b];if(!M)return;EL[b].items.filter(i=>i.t==='utelampa'&&i.on).forEach(i=>{const z=i.h??200,X=i.x*M[0][0]+i.y*M[1][0]+z*M[2][0]+M[3][0],Y=i.x*M[0][1]+i.y*M[1][1]+z*M[2][1]+M[3][1];
+  Object.keys(EL_B).forEach(b=>{const M=pr[b];if(!M)return;EL[b].items.filter(i=>i.t==='utelampa'&&i.on&&!itOut(i)).forEach(i=>{const z=i.h??200,X=i.x*M[0][0]+i.y*M[1][0]+z*M[2][0]+M[3][0],Y=i.x*M[0][1]+i.y*M[1][1]+z*M[2][1]+M[3][1];
     g+=`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="46" fill="url(#litg)"/><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#fff6dc"/>`})});
   L.innerHTML=g}
 function elPulse(p){elUI.pulse={...p,t:Date.now()};clearTimeout(elPulse.t);elPulse.t=setTimeout(()=>{elUI.pulse=null;if(view==='installningar')elRender(elUI.b)},1600)}
@@ -1732,7 +1753,7 @@ document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');i
   const ga=e.target.closest('[data-gadd]');if(ga){const c=elFind(b,elUI.sel);if(c){c.groups=c.groups||[];c.groups.push({id:Math.random().toString(36).slice(2,8),n:String(c.groups.length+1),a:10,name:'',fas:'',jfb:false});elSave(b);elRender(b)}return}
   const gd=e.target.closest('[data-gdel]');if(gd){const c=elFind(b,elUI.sel);if(c&&c.groups){const g=c.groups.splice(+gd.dataset.gdel,1)[0];if(g){const ref=c.id+':'+g.id;Object.keys(EL_B).forEach(bb=>EL[bb].items.forEach(i=>{if(i.grp===ref)delete i.grp}))}elSave(b);elRender(b)}return}
   const gh=e.target.closest('[data-ghl]');if(gh){elUI.hlGrp=elUI.hlGrp===gh.dataset.ghl?null:gh.dataset.ghl;elRender(b);return}
-  const go=e.target.closest('[data-gout]');if(go){const x=grpOf(go.dataset.gout);if(x){x.g.out=!x.g.out;elSave(x.b);elRender(b);elLit()}return}
+  const go=e.target.closest('[data-gout]');if(go){const x=grpOf(go.dataset.gout);if(x){x.g.out=!x.g.out;elSave(x.b);elRender(b);elLit();common()}return}
   const md=e.target.closest('[data-elmode]');if(md){elUI.mode=md.dataset.elmode;elUI.tool=null;elUI.sel=null;elUI.wsel=null;elUI.draw=null;elUI.place=null;elUI.osel=null;elUI.rsel=null;elUI.bsel=null;elUI.csel=null;elUI.hlGrp=null;elRender(b);return}
   const dm=e.target.closest('[data-eldim]');if(dm){elUI.dim=dm.dataset.eldim;if(elUI.dim==='3d')elUI.mode='visa';elRender(b);return}
   const tl=e.target.closest('[data-eltool]');if(tl){elUI.tool=elUI.tool===tl.dataset.eltool?null:tl.dataset.eltool;elUI.sel=null;elRender(b);return}
@@ -1810,6 +1831,7 @@ document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');
   else if(x.id==='elVar')sel.v=x.value;else if(x.id==='elMount')sel.mount=x.value;else if(x.id==='elCable')sel.cable=x.value;
   else if(x.id==='elGrp'){if(x.value)sel.grp=x.value;else delete sel.grp}
   else if(x.id==='cType')sel.ctype=x.value;
+  else if(x.dataset.grm!=null){const g=(sel.groups||[])[+x.dataset.grm];if(!g)return;g.rooms=g.rooms||[];if(x.checked){if(!g.rooms.includes(x.value))g.rooms.push(x.value)}else g.rooms=g.rooms.filter(k=>k!==x.value)}
   else if(x.dataset.g!=null){const g=(sel.groups||[])[+x.dataset.g];if(!g)return;const f=x.dataset.gf;g[f]=f==='jfb'?x.checked:f==='a'?(+x.value||''):x.value}
   else if(x.id==='elHue')sel.hue=x.value.trim();
   else if(x.id==='elH')sel.h=+x.value||EL_T[sel.t].h;
