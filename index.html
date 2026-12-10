@@ -622,7 +622,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:10';
+const BUILD='2026-12-10 15:14';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1902,12 +1902,13 @@ function e3Scene(b){const F=[],add=(q,col,kind)=>F.push({q,col,kind});
       add(p.map(q=>[q[0],q[1],z1]),col,'top')}};
   const o=bOutline(b);add(o.map(q=>[q[0],q[1],0]),'#20241d','floor');
   // fast inredning och element (bara överblick, står fast)
-  const prism=(pts,z0,z1,col)=>{for(let k=0;k<pts.length;k++){const u=pts[k],v=pts[(k+1)%pts.length];add([[u[0],u[1],z0],[v[0],v[1],z0],[v[0],v[1],z1],[u[0],u[1],z1]],col,'side')}add(pts.map(q=>[q[0],q[1],z1]),col,'ftop')};
+  const prism=(pts,z0,z1,col)=>{for(let k=0;k<pts.length;k++){const u=pts[k],v=pts[(k+1)%pts.length];add([[u[0],u[1],z0],[v[0],v[1],z0],[v[0],v[1],z1],[u[0],u[1],z1]],col,'side')}add(pts.map(q=>[q[0],q[1],z1]),col,'ftop');return F[F.length-1]};
+  const onTop=(top,pts,z,col)=>{add(pts.map(q=>[q[0],q[1],z]),col,'ftop');F[F.length-1].over=top};
   const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
   if(b==='stugan'){const off=(ax,ay)=>[fmap(b,'x',ax)+mvSum(b,'x',ax,ay,ay,60)-ax,fmap(b,'y',ay)+mvSum(b,'y',ay,ax,ax,60)-ay],sh=(o,P)=>P.map(q=>[q[0]+o[0],q[1]+o[1]]);
     let o=off(568,162);prism(sh(o,[[568,141],[589,162],[568,183],[547,162]]),0,95,'#3a3d35');prism(sh(o,rect(564,158,572,166)),95,E3.cut?140:E3H[b],'#3a3d35');
-    o=off(637,220);prism(sh(o,rect(595,140,680,305)),0,90,'#8e8a7c');add(sh(o,rect(602,150,674,210)).map(q=>[q[0],q[1],90.6]),'#2a2e27','ftop');add(sh(o,rect(605,262,673,300)).map(q=>[q[0],q[1],90.6]),'#9fb4b6','ftop');
-    o=off(809,225);prism(sh(o,rect(768,150,850,300)),0,E3.cut?140:185,'#d8d6cc');
+    o=off(637,220);const bank=prism(sh(o,rect(595,140,680,305)),0,90,'#8e8a7c');onTop(bank,sh(o,rect(602,150,674,210)),90.5,'#2a2e27');onTop(bank,sh(o,rect(605,262,638,300)),90.5,'#9fb4b6');onTop(bank,sh(o,rect(640,262,673,300)),90.5,'#9fb4b6');
+    o=off(809,225);prism(sh(o,rect(768,150,850,212)),0,E3.cut?140:185,'#d8d6cc');const b2=prism(sh(o,rect(768,212,850,300)),0,90,'#8e8a7c');
     o=off(1000,220);const wc8=[...Array(10)].map((_,i)=>[907+17*Math.cos(i*Math.PI/5),195+24*Math.sin(i*Math.PI/5)]);prism(sh(o,wc8),0,40,'#e9e7dc');prism(sh(o,rect(893,150,921,168)),0,80,'#e9e7dc');
     add(sh(o,rect(1008,140,1113,210)).map(q=>[q[0],q[1],1]),'#33403f','floor');prism(sh(o,rect(1015,238,1113,296)),0,85,'#e9e7dc');
     const p=lastP()||{};[['kok',690,144,60],['matrum',497,663,80],['barn',774,663,76]].forEach(([k,x0,y0,w])=>{const x=fmap(b,'x',x0),y=fmap(b,'y',y0),on=(p[k+'_w']||0)>5;prism(rect(x,y,x+w,y+10),18,68,on?'#d9824e':'#c9c7bc')})}
@@ -1919,10 +1920,10 @@ function e3Scene(b){const F=[],add=(q,col,kind)=>F.push({q,col,kind});
     if(w.a1>a)seg(a,w.a1,0,H)});
   return F}
 function e3Proj(b,W,Hh){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,
-    ca=Math.cos(E3.az),sa=Math.sin(E3.az),se=Math.sin(E3.el),ce=Math.cos(E3.el),raw=p=>{const dx=p[0]-cx,dy=p[1]-cy,rx=dx*ca-dy*sa,ry=dx*sa+dy*ca;return[rx,ry*se-p[2]*ce,ry*ce+p[2]*se]};
+    ca=Math.cos(E3.az),sa=Math.sin(E3.az),se=Math.sin(E3.el),ce=Math.cos(E3.el),raw=p=>{const dx=p[0]-cx,dy=p[1]-cy,rx=dx*ca-dy*sa,ry=dx*sa+dy*ca;return[rx,ry*se-p[2]*ce,ry*ce+p[2]*se,ry]};
   const m=60,c=[];o.forEach(q=>[0,E3H[b]].forEach(z=>{c.push(raw([q[0]-m,q[1]-m,z]),raw([q[0]+m,q[1]+m,z]))}));
   const x0=Math.min(...c.map(q=>q[0])),x1=Math.max(...c.map(q=>q[0])),y0=Math.min(...c.map(q=>q[1])),y1=Math.max(...c.map(q=>q[1])),s=Math.min(W*.92/(x1-x0),Hh*.9/(y1-y0))*E3.zoom,ox=W/2-(x0+x1)/2*s,oy=Hh/2-(y0+y1)/2*s;
-  return p=>{const r=raw(p);return[ox+r[0]*s,oy+r[1]*s,r[2],s]}}
+  return p=>{const r=raw(p);return[ox+r[0]*s,oy+r[1]*s,r[2],s,r[3]+p[2]*.02]}}
 function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`);if(!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;if(!W)return;
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
   const P=e3Proj(b,W,Hh),F=e3Scene(b),light=[.45,-.6,.66],its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
@@ -1930,16 +1931,17 @@ function e3Draw(b){const cv=document.querySelector(`[data-elp="${b}"] canvas.e3`
   its.filter(l=>EL_T[l.t].lamp&&l.on&&!itOut(l)).forEach(l=>{const g=P([l.x,l.y,0]),R=(l.t==='taklampa'?260:l.t==='utelampa'?200:170)*g[3],gr=c.createRadialGradient(g[0],g[1],0,g[0],g[1],R);gr.addColorStop(0,'rgba(255,214,130,.45)');gr.addColorStop(1,'rgba(255,190,90,0)');
     c.save();if(l.t!=='utelampa'){const o=bOutline(b).map(q=>P([q[0],q[1],0]));c.beginPath();o.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip()}   // ljuset inne stannar innanför väggarna
     c.save();c.translate(g[0],g[1]);c.scale(1,Math.sin(E3.el));c.beginPath();c.arc(0,0,R,0,7);c.restore();c.fillStyle=gr;c.fill();c.restore()});
-  const rest=F.filter(f=>f.kind!=='floor').map(f=>{const q=f.q.map(P);return{f,q,d:q.reduce((a,p)=>a+p[2],0)/q.length}});
+  const rest=F.filter(f=>f.kind!=='floor').map(f=>{const q=f.q.map(P);return{f,q,d:q.reduce((a,p)=>a+p[4],0)/q.length}});
+  rest.forEach(r=>{if(r.f.over){const o=rest.find(x=>x.f===r.f.over);if(o)r.d=o.d+.02}});   // spishäll och diskho ligger på bänken
   // saker på väggen: en liten platta på väggytan (syns bara från rätt håll), taklampor som en rund skiva i taket
   const H3=E3.cut?130:E3H[b],SZ={uttag:[12,12,'#ecebe2'],brytare1:[10,10,'#ecebe2'],brytare2:[17,10,'#ecebe2'],elcentral:[50,66,'#b9bcb2'],vagglampa:[16,16,'#d9d6c8'],utelampa:[16,22,'#3a3d35']};
   const items=[];its.forEach(it=>{const T=EL_T[it.t];let z=it.h??T.h;
     if(it.t==='taklampa'){if(E3.cut)z=Math.min(z,H3+35);const pts=[...Array(12)].map((_,k)=>[it.x+15*Math.cos(k*Math.PI/6),it.y+15*Math.sin(k*Math.PI/6),z]),q=pts.map(P);
-      items.push({it,q,d:q.reduce((a,p)=>a+p[2],0)/q.length+.5,c:P([it.x,it.y,z]),col:'#d9d6c8'});return}
+      items.push({it,q,d:q.reduce((a,p)=>a+p[4],0)/q.length+.5,c:P([it.x,it.y,z]),col:'#d9d6c8'});return}
     const S=SZ[it.t]||[12,12,'#ecebe2'],hz=it.ori!=='v',sd=it.side||1,fx=hz?it.x:it.x-sd*8.2,fy=hz?it.y-sd*8.2:it.y;if(E3.cut&&it.t!=='utelampa')z=Math.min(z,H3-S[1]/2-3);
     const A=(u,v)=>hz?[fx+u,fy,z+v]:[fx,fy+u,z+v],pts=[A(-S[0]/2,-S[1]/2),A(S[0]/2,-S[1]/2),A(S[0]/2,S[1]/2),A(-S[0]/2,S[1]/2)],q=pts.map(P);
     const c0=P(A(0,0)),c1=P(hz?[fx,fy+sd,z]:[fx+sd,fy,z]);if(c1[2]<=c0[2])return;   // vänd från oss: skymd av väggen
-    let d=q.reduce((a,p)=>a+p[2],0)/4;const face=rest.find(r=>r.f.kind==='side'&&r.f.q.every(v=>Math.abs((hz?v[1]:v[0])-(hz?fy-sd*.8:fx-sd*.8))<1.6)&&Math.min(...r.f.q.map(v=>hz?v[0]:v[1]))<=(hz?fx:fy)&&Math.max(...r.f.q.map(v=>hz?v[0]:v[1]))>=(hz?fx:fy));
+    let d=q.reduce((a,p)=>a+p[4],0)/4;const face=rest.find(r=>r.f.kind==='side'&&r.f.q.every(v=>Math.abs((hz?v[1]:v[0])-(hz?fy-sd*.8:fx-sd*.8))<1.6)&&Math.min(...r.f.q.map(v=>hz?v[0]:v[1]))<=(hz?fx:fy)&&Math.max(...r.f.q.map(v=>hz?v[0]:v[1]))>=(hz?fx:fy));
     if(face)d=face.d+.01;items.push({it,q,d,c:c0,col:S[2]})});
   const all=[...rest,...items].sort((a,b2)=>a.d-b2.d);E3.pts=[];
   all.forEach(e=>{const q=e.q;c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();
