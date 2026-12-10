@@ -622,7 +622,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-10 15:32';
+const BUILD='2026-12-10 15:32:1';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1998,7 +1998,7 @@ function uiZ(){const W=innerWidth;if(W<=900)return 1;const v=get('uiz');if(v&&v!
 function fitUI(){const W=innerWidth,z=uiZ();document.documentElement.style.setProperty('--uiz',z);
   const st=document.querySelector('.hero .stage');if(!st||!st.offsetParent)return;if(W<=700){document.documentElement.style.setProperty('--stz',1);return}
   const hero=st.parentElement,r=hero.getBoundingClientRect(),cs=getComputedStyle(hero),padV=(parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight))*z,
-    top=r.top+scrollY,availW=r.width-padV,s=availW/1250*.94;   // några procent mindre än hela rutan (användaren 10 dec 2026)document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
+    top=r.top+scrollY,availW=r.width-padV,s=availW/1250*.94;document.documentElement.style.setProperty('--stz',Math.max(.35,s/z).toFixed(4))}
 addEventListener('resize',fitUI);addEventListener('load',fitUI);fitUI();
 function uizMark(){const v=get('uiz')||'auto';document.querySelectorAll('[data-uiz]').forEach(b=>{b.classList.toggle('on',b.dataset.uiz===v);b.setAttribute('aria-pressed',b.dataset.uiz===v)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-uiz]');if(!b)return;set('uiz',b.dataset.uiz);uizMark();fitUI();if(view==='installningar')elRender(elUI.b)});uizMark();
