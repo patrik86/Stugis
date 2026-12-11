@@ -655,7 +655,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-11 16:30';
+const BUILD='2026-12-11 20:39';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1279,8 +1279,9 @@ function renderCompare(){archive();
   const years=[...new Set(Object.keys(M).map(k=>+k.slice(0,4)))].sort().slice(-4);
   const val=(y,m)=>M[MK(y,m)],f=v=>v==null?'–':fmt(v,C.d),pct=(a,b)=>{if(a==null||b==null)return'';if(C.u==='°C'){const d=a-b;return`<span class="${d<0?'up':'dn'}">${d>0?'+':''}${fmt(d,1)} °C</span>`}if(!b)return'';const d=(a-b)/Math.abs(b)*100;return`<span class="${d>0?'up':'dn'}">${d>0?'+':''}${fmt(d,0)} %</span>`};
   const pm=cm?[cy,cm-1]:[cy-1,11],a=val(cy,cm),b=val(...pm),c=val(cy-1,cm),part=C.sum?' hittills':'';
+  const dIn=(y,m)=>new Date(y,m+1,0).getDate(),dNow=Math.max(1,(now-new Date(cy,cm,1))/864e5),r=(v,d)=>v==null?null:C.sum?v/d:v;
   $('#cmpStats').innerHTML=stat(MONTHL[cm]+' '+cy+part,f(a),C.u,'Denna månad')+stat(MONTHL[pm[1]]+' '+pm[0],f(b),C.u,'Förra månaden')+stat(MONTHL[cm]+' '+(cy-1),f(c),C.u,'Samma månad i fjol')+
-    `<div class="stat"><div class="l mono">Förändring</div><div class="n" style="font-size:16px;line-height:1.6">Mot förra månaden: ${pct(a,b)||'–'}<br>Mot i fjol: ${pct(a,c)||'–'}</div></div>`;
+    `<div class="stat"><div class="l mono">Förändring${C.sum?' per dygn '+tipI('Pågående månad har bara gått '+fmt(dNow,0)+' dagar. Därför jämförs snittet per dygn: '+MONTHL[cm]+' hittills delat med dagarna hittills, mot hela '+MONTHL[pm[1]]+' delat med '+dIn(...pm)+' dagar.'):''}</div><div class="n" style="font-size:16px;line-height:1.6">Mot förra månaden: ${pct(r(a,dNow),r(b,dIn(...pm)))||'–'}<br>Mot i fjol: ${pct(r(a,dNow),r(c,dIn(cy-1,cm)))||'–'}</div></div>`;
   $('#cmpTitle').textContent=C.t+' per månad';$('#cmpSub').textContent=C.sub;
   const cols=years.map((y,i)=>YCOL[i+4-years.length]);
   $('#cmpLeg').innerHTML=years.map((y,i)=>`<span style="--c:${cols[i]}">${y}</span>`).join('');
