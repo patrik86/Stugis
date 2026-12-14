@@ -655,7 +655,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-11 20:39';
+const BUILD='2026-12-14 09:12';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1026,6 +1026,8 @@ function renderFlow(kwNow,idle){const f=scene().flow,w=$('#flw');if(!w)return;co
       flowAnims.push(el.animate(k,{duration:period,iterations:Infinity,delay:-n*period/2}))})})}
 let selRoom=null;
 // senaste rörelse i vardagsrummet (Hue-sensorn, skickas av Homey som motion_at)
+// utetemperaturens källa: Aqara-givaren ute om Homey har den, annars Open-Meteo
+const outSrc=p=>p&&p.temp_out_src==='aqara'?'Aqara-givaren':'Open-Meteo';
 function lastMotion(){const q=[...st.pts].reverse().find(x=>x.motion_at);if(!q)return'okänt';const t=new Date(q.motion_at);if(isNaN(t))return'okänt';
   const min=(Date.now()-t)/6e4,tz={timeZone:'Europe/Stockholm'},hm=t.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}),
     sameDay=d=>d.toLocaleDateString('sv-SE',tz),today=sameDay(new Date()),yest=sameDay(new Date(Date.now()-864e5));
@@ -1093,7 +1095,7 @@ function renderDevices(){
     ['Homey Pro','Egen förbrukning',fmt(p.homey_w,0)+' W',false],
     ['SE4 – Malmö','Spotpris (Happy Spot Price)',fmt(p.spot_ore,1)+' öre/kWh',false],
     ['Elpris totalt','Homey-variabel',fmt((p.total_ore||0)/100,2)+' kr/kWh',false],
-    ['Ute vid stugan','Open-Meteo',fmt(p.temp_out,1)+' °C',false]];
+    ['Ute vid stugan',outSrc(p),fmt(p.temp_out,1)+' °C',false]];
   {const PH=phaseState();if(PH)R.splice(5,0,['Elmätare, faser','Spänning och ström per fas',PH.f.u.map((v,i)=>'L'+(i+1)+' '+(v==null?'–':fmt(v,0)+' V')+' '+(PH.f.i[i]==null?'':fmt(PH.f.i[i],1)+' A')).join(' · '),PH.warn?'Fas saknas':false])}
   const sg=espSig();if(sg)R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);
   $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${typeof r[3]==='string'?esc(r[3]):r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
@@ -1111,7 +1113,7 @@ function renderRoom(){
   const p=lastP(),P=ptsIn(period),ins=P.map(x=>x.temp_in).filter(v=>v!=null);
   const state=p.temp_in<10?'PÅ':p.temp_in>11?'AV':'HÅLLER';
   const lo=ins.length?Math.min(...ins):null,av=ins.length?ins.reduce((a,b)=>a+b,0)/ins.length:null;
-  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu',fmt(p.temp_out,1),'°C','Open-Meteo',false,'Väderdata för stugan från Open-Meteo, hämtas av Homey var 5:e minut.')+stat('Automatiken säger',state,'',p.temp_in<10?'Under 10 °C – på':p.temp_in>11?'Över 11 °C – av':'Mellan 10 och 11 °C',state==='PÅ','Under 10 °C slås elementen på, över 11 °C slås de av. Mellan 10 och 11 behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
+  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu',fmt(p.temp_out,1),'°C',outSrc(p),false,p.temp_out_src==='aqara'?'Aqara-givaren utomhus vid stugan, läses av Homey var 5:e minut.':'Väderdata för stugan från Open-Meteo, hämtas av Homey var 5:e minut. När Aqara-givaren ute är på plats används den i stället.')+stat('Automatiken säger',state,'',p.temp_in<10?'Under 10 °C – på':p.temp_in>11?'Över 11 °C – av':'Mellan 10 och 11 °C',state==='PÅ','Under 10 °C slås elementen på, över 11 °C slås de av. Mellan 10 och 11 behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
   $('#ctlAll').innerHTML=ctlHTML('alla');
   line('#vrChart',P,[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11],...axis()});
 }
@@ -1258,7 +1260,7 @@ const CMP={
   kr:{t:'Kostnad',u:'kr',d:0,sum:true,sub:'Elhandel + elnät inkl. fast avgift och moms. Fakturor där de finns, annars uppskattning.'},
   spot:{t:'Spotpris',u:'öre/kWh',d:0,sub:'SE4 Malmö, månadsmedel inkl moms. Det Borås Elhandel debiterar.'},
   total:{t:'Totalpris',u:'öre/kWh',d:0,sub:'Spot + påslag + Kraftringen + energiskatt, inkl moms. Äldre år räknat med dagens avgifter.'},
-  ute:{t:'Ute vid stugan',u:'°C',d:1,sub:'Medeltemperatur per månad (Open-Meteo).'},
+  ute:{t:'Ute vid stugan',u:'°C',d:1,sub:'Medeltemperatur per månad (Aqara-givaren ute, annars Open-Meteo).'},
   inne:{t:'Inne, vardagsrum',u:'°C',d:1,sub:'Medeltemperatur per månad från Hue-sensorn.'}};
 let cmpKey=get('cmp')||'kwh';
 function monthly(key){const out={},c=CONFIG.prices,dd={};
@@ -2067,6 +2069,11 @@ function fitUI(){const W=innerWidth,z=uiZ();document.documentElement.style.setPr
 addEventListener('resize',fitUI);addEventListener('load',fitUI);fitUI();
 function uizMark(){const v=get('uiz')||'auto';document.querySelectorAll('[data-uiz]').forEach(b=>{b.classList.toggle('on',b.dataset.uiz===v);b.setAttribute('aria-pressed',b.dataset.uiz===v)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-uiz]');if(!b)return;set('uiz',b.dataset.uiz);uizMark();fitUI();if(view==='installningar')elRender(elUI.b)});uizMark();
+// appen startar alltid på översikten: vid ny start (ny flik eller appen öppnad på nytt) och efter mer än 10 min i bakgrunden.
+// Inte när sidan laddar om sig för en ny version (samma flik) och inte vid inloggningslänkar.
+function goHome(re){if(/access_token=|error_code=/.test(location.hash))return;if(location.hash&&location.hash!=='#oversikt'){history.replaceState(null,'',location.pathname+location.search+'#oversikt');selRoom=null;if(re)route()}scrollTo(0,0)}
+try{if(!sessionStorage.getItem('stugis_on')){sessionStorage.setItem('stugis_on','1');goHome(false)}}catch(e){}
+{let hid=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hid=Date.now();else{if(hid&&Date.now()-hid>6e5)goHome(true);hid=0}})}
 privFromCache();setPic();route();load();setInterval(load,3e5);setTimeout(fitUI,300);
 }
 </script>
