@@ -328,6 +328,7 @@ body.noscroll{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.flw .fb{stroke:rgba(236,246,206,.4)}}
 @media(max-width:700px){#ovW,#ovP,#ovC,.tops{position:static;width:auto;margin-top:10px}.ptl{left:3%;top:4%;max-width:60%}#ovC{grid-template-columns:1fr 1fr}}
 .radg{opacity:var(--o,.8);animation:radp 3.2s ease-in-out infinite}@keyframes radp{50%{opacity:calc(var(--o,.8)*.55)}}@media(prefers-reduced-motion:reduce){.radg{animation:none}}
+.esd{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7fc97a;box-shadow:0 0 6px #7fc97a;margin-right:5px;vertical-align:1px;font-style:normal}.esd.off{background:#e0705a;box-shadow:0 0 6px #e0705a}
 /* kompakt sidhuvud och rutor (10 dec) */
 @media(min-width:701px){
 .top{padding-bottom:8px;margin-bottom:12px}
@@ -655,7 +656,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-14 09:12';
+const BUILD='2026-12-14 09:27';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -964,7 +965,7 @@ function renderOverview(){
   const sg=espSig();
   // Elmätaren (ESP:n vid huvudsäkringarna i Barnens stuga) mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.
   const d0m=new Date();d0m.setHours(0,0,0,0);const mT=(st.meter||[]).filter(m=>m.t>=d0m&&m.kwh!=null),mKwh=mT.length>1?mT[mT.length-1].kwh-mT[0].kwh:null;
-  const fastEm=sg?(sg.off?`<em style="color:#e0705a">Elmätaren: ingen kontakt</em>`:`<em>${mKwh!=null?'Idag '+fmt(mKwh,1)+' kWh · ':''}Wifi ${sg.r==null?'–':sg.r+' dBm'} · ${sg.q}</em>`):`<em>Väntar på elmätaren</em>`;
+  const fastEm=sg?(sg.off?`<em style="color:#e0705a"><i class="esd off"></i>Elmätaren offline sedan ${sg.when}</em>`:`<em><i class="esd"></i>Online · ${mKwh!=null?'Idag '+fmt(mKwh,1)+' kWh · ':''}${sg.r==null?'–':sg.r+' dBm'} · ${sg.q}</em>`):`<em>Väntar på elmätaren</em>`;
   $('#tops').innerHTML=
     `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}</a>`+
     `<a class="tb${stS?' stale':''}" href="#rum" title="Elementen i stugan, mätta med Shelly-pluggarna. Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh idag"><span class="mono">Stugan · elementen<i></i></span><div class="tw">`+
@@ -979,11 +980,11 @@ function renderOverview(){
       return`<a href="${h}" aria-label="${n}">${sh[k].map(pt=>`<polygon points="${pt}"/>`).join('')}</a>`}).join('');hv.dataset.done='1'}
   $('#pins').innerHTML=(get('pic')||useSh?[]:scene().hits).map(q=>`<a class="hit" href="${q.href}" aria-label="${esc(q.name)}" title="${esc(q.name)}" style="left:${q.r[0]}%;top:${q.r[1]}%;width:${q.r[2]}%;height:${q.r[3]}%"></a>`).join('');
   // väder
-  const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat??56,CONFIG.lon??13.5)>0,t=c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
+  const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat??56,CONFIG.lon??13.5)>0,aq=p.temp_out_src==='aqara'&&p.temp_out!=null,t=aq?p.temp_out:c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
   const wxWhy=wx?'':CONFIG.lat==null?(st.src==='demodata'?'':'Saknar stugans position: plats.json hittas inte i Supabase.'):wxErr;
-  $('#ovW').innerHTML=(wxWhy?`<p class="wxwhy">${esc(wxWhy)}</p>`:'')+`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
-    [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',c?fmt(c.relative_humidity_2m,0)+' %':'–'],['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
+  $('#ovW').innerHTML=(wxWhy?`<p class="wxwhy">${esc(wxWhy)}</p>`:'')+`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${aq?'Givare · ':''}${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
+    [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',aq&&p.hum_out!=null?fmt(p.hum_out,0)+' %':c?fmt(c.relative_humidity_2m,0)+' %':'–'],['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
   // pris
   const pr=hourlyPrice();$('#ovPnow').innerHTML=fmt((p.total_ore||0)/100,2)+'<small>kr/kWh nu</small>';
   if(pr.length){const lo=pr.reduce((a,b)=>a.p<b.p?a:b),hi=pr.reduce((a,b)=>a.p>b.p?a:b);$('#ovPlh').textContent='Lägst '+fmt(lo.p/100)+' · Högst '+fmt(hi.p/100)+' · allt inräknat'}
@@ -1095,7 +1096,7 @@ function renderDevices(){
     ['Homey Pro','Egen förbrukning',fmt(p.homey_w,0)+' W',false],
     ['SE4 – Malmö','Spotpris (Happy Spot Price)',fmt(p.spot_ore,1)+' öre/kWh',false],
     ['Elpris totalt','Homey-variabel',fmt((p.total_ore||0)/100,2)+' kr/kWh',false],
-    ['Ute vid stugan',outSrc(p),fmt(p.temp_out,1)+' °C',false]];
+    ['Ute vid stugan',outSrc(p),fmt(p.temp_out,1)+' °C',false]].concat(p.hum_out!=null?[['Luftfuktighet ute','Aqara-givaren',fmt(p.hum_out,0)+' %',false]]:[]);
   {const PH=phaseState();if(PH)R.splice(5,0,['Elmätare, faser','Spänning och ström per fas',PH.f.u.map((v,i)=>'L'+(i+1)+' '+(v==null?'–':fmt(v,0)+' V')+' '+(PH.f.i[i]==null?'':fmt(PH.f.i[i],1)+' A')).join(' · '),PH.warn?'Fas saknas':false])}
   const sg=espSig();if(sg)R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);
   $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${typeof r[3]==='string'?esc(r[3]):r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
