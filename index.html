@@ -353,6 +353,7 @@ body.noscroll{overflow:hidden}
 .mfs{border:1px solid #33372d;border-radius:6px;padding:6px 10px 10px;margin:10px 0}.mfs legend{padding:0 4px;color:var(--mute,#a4a898);font-size:13px}
 .mp{margin:8px 0 10px}.mp>label{display:block;margin-bottom:4px}.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.m3 input{width:100%;box-sizing:border-box;min-width:0}
 .mp .msum{margin:4px 0}.mman{margin:-4px 0 8px}.mman summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}.mman input{margin-top:4px}
+.prs .prtak text{font-family:Arial,Helvetica,sans-serif;text-transform:none}
 /* kompakt sidhuvud och rutor (10 dec) */
 @media(min-width:701px){
 .top{padding-bottom:8px;margin-bottom:12px}
@@ -680,7 +681,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-14 10:08';
+const BUILD='2026-12-14 10:12';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1616,7 +1617,7 @@ function elVBz(b,dim){const v=elVB(b,dim),Z=ELZ[zkey(b,dim)];if(!Z||Z.z<=1.001)r
 function elZoom(b,dim,f,px,py){const v=elVB(b,dim);const Z=ELZ[zkey(b,dim)]||{z:1,cx:v[0]+v[2]/2,cy:v[1]+v[3]/2},nz=Math.max(1,Math.min(8,Z.z*f));
   if(px==null){px=Z.cx;py=Z.cy}const k=Z.z/nz;Z.cx=px+(Z.cx-px)*k;Z.cy=py+(Z.cy-py)*k;Z.z=nz;
   if(nz<=1.001){Z.cx=v[0]+v[2]/2;Z.cy=v[1]+v[3]/2}ELZ[zkey(b,dim)]=Z;return Z}
-function elZApply(box){const svg=box.querySelector('.elsvg svg');if(!svg)return;const b=box.dataset.elp,dim=elUI.mode==='vaggar';svg.setAttribute('viewBox',elVBz(b,dim).join(' '));
+function elZApply(box){const svg=box.querySelector('.elsvg svg');if(!svg)return;const b=box.dataset.elp,dim=elUI.mode==='vaggar';if(elUI.mode==='tak'){svg.setAttribute('viewBox',roofVB().join(' '));const zl=box.querySelector('.zl');if(zl)zl.textContent='100 %';return}svg.setAttribute('viewBox',elVBz(b,dim).join(' '));
   const Z=ELZ[zkey(b,dim)];box.querySelector('.elsvg').classList.toggle('zoomed',!!Z&&Z.z>1.001);const zl=box.querySelector('.zl');if(zl)zl.textContent=Math.round((Z?Z.z:1)*100)+' %'}
 // ---- ritningen (byggritning: golv, rum, väggar, fönster, dörrar, måttkedjor) ----
 function elVB(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys);
@@ -1696,7 +1697,7 @@ function dimSVG(b){const E=effWalls(b),o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(
 function doorOut(b){let m=0;effWalls(b).forEach(w=>{if(w.extra||!isExt(b,w.base))return;w.ops.forEach(o=>{if(o.t==='dorr'&&opSide(b,w,o)!==inSide(b,w))m=Math.max(m,o.m1-o.m0)})});return m}
 function areaSVG(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),d=yttreTh(b)/2,a=areas(b),y=Math.max(...ys)+d+(dim?150:Math.max(30,doorSides(b).b+14)+16);
   return`<text x="${Math.min(...xs)-d}" y="${y}" fill="#d9b96a" font-size="${dim?17:b==='stugan'?16:19}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(EL_B[b].name)}: golvyta invändigt ca ${m2(a.inne)} · byggnadsarea ${m2(a.bya)}</text>`}
-function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,dim),its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
+function elSVG(b){if(elUI.mode==='tak'&&b==='stugan'){const vb=roofVB();return`<svg viewBox="${vb.join(' ')}" role="img" aria-label="Takplan för stugan med solcellspaneler">${roofSVG(false,16)}</svg>`}elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,dim),its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
   let g=`<defs><radialGradient id="elglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
   g+=mode==='vaggar'?elBase(b,true)+boundSVG(b)+dimSVG(b):`<g pointer-events="none">${elBase(b,false)}</g>`;g+=areaSVG(b,dim);
   if(mode!=='vaggar'){
@@ -1721,7 +1722,7 @@ function elSVG(b){elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,d
   if(mode==='vaggar'&&elUI.draw&&elUI.draw.p0){const p0=elUI.draw.p0;g+=`<g pointer-events="none"><line id="wprev" x1="${p0.x}" y1="${p0.y}" x2="${p0.x}" y2="${p0.y}" stroke="#f26b2e" stroke-width="10" opacity=".7"/><circle cx="${p0.x}" cy="${p0.y}" r="6" fill="#f26b2e"/><text id="wprevt" x="${p0.x+10}" y="${p0.y-10}" fill="#f26b2e" font-size="16" font-weight="700" font-family="Rajdhani"></text></g>`}
   return`<svg viewBox="${vb.join(' ')}" role="group" aria-label="Ritning, ${esc(EL_B[b].name)}">${g}</svg>`}
 function elPalIcon(t){const it={t,x:0,y:0,ori:'h',side:-1,on:!!EL_T[t].lamp,links:[[],[]]};return`<svg viewBox="-18 -18 36 36">${elIcon(it)}</svg>`}
-function elSide(b){const mode=elUI.mode;
+function elSide(b){const mode=elUI.mode;if(mode==='tak')return roofSide();
   if(mode==='visa'){const L=elLamps(b),on=L.filter(l=>l.on&&!itOut(l)).length,dp=deadPhases(),outG=allGroups().filter(x=>grpOut(x.ref));
     const C=elUI.csel&&elFind(b,elUI.csel);if(C)return cSide(b,C);
     const feedN=EL[b].items.filter(i=>i.t==='uttag'||i.t==='brytare1'||i.t==='brytare2'),hasC=EL[b].items.some(i=>i.t==='elcentral'),noG=feedN.filter(i=>!effGrp(i)).length;
@@ -1820,15 +1821,16 @@ function wSetPart(b,w,i,val){const p=wParts(b,w)[i];if(!p||!Number.isFinite(val)
   if(!p.end.free&&!p.end.ext&&p.end.key){M.moves[p.end.key]=(M.moves[p.end.key]||0)+d;return}
   const at=p.end.free?p.end.base-.5:p.end.base-p.end.th/2-.5;M.stretch.push({ax:p.ax,at,d})}
 function wOps(b,w){const M=mdl(b);M.walls[w.key]=M.walls[w.key]||{};const ov=M.walls[w.key];if(!ov.ops)ov.ops=w.base.ops.map(o=>({...o}));return ov}
-function elRender(b){const box=document.querySelector('[data-elp]');if(!box)return;b=b||box.dataset.elp;box.dataset.elp=b;elUI.b=b;const mode=elUI.mode;
+function elRender(b){const box=document.querySelector('[data-elp]');if(!box)return;b=b||box.dataset.elp;box.dataset.elp=b;elUI.b=b;if(elUI.mode==='tak'&&b!=='stugan')elUI.mode='visa';const mode=elUI.mode;
   if(box.dataset.init!==b){box.innerHTML=`<div class="eltabs seg" role="tablist" aria-label="Byggnad">${Object.keys(EL_B).map(k=>`<button type="button" role="tab" data-elb="${k}">${esc(EL_B[k].name)}</button>`).join('')}</div>
-    <div class="eltools"><div class="seg" role="group" aria-label="Läge"><button type="button" data-elmode="visa">Visa</button><button type="button" data-elmode="el">El</button><button type="button" data-elmode="vaggar">Väggar &amp; mått</button></div>
+    <div class="eltools"><div class="seg" role="group" aria-label="Läge"><button type="button" data-elmode="visa">Visa</button><button type="button" data-elmode="el">El</button><button type="button" data-elmode="vaggar">Väggar &amp; mått</button><button type="button" data-elmode="tak">Tak &amp; sol</button></div>
     <div class="seg" role="group" aria-label="Vy"><button type="button" data-eldim="2d">2D</button><button type="button" data-eldim="3d">3D</button></div>
     <div class="seg e3c" role="group" aria-label="Snurra och zooma" hidden><button type="button" data-e3="left" aria-label="Snurra åt vänster">↺</button><button type="button" data-e3="right" aria-label="Snurra åt höger">↻</button><button type="button" data-e3="out" aria-label="Zooma ut">−</button><button type="button" data-e3="in" aria-label="Zooma in">+</button><button type="button" data-e3="top">Uppifrån</button><button type="button" data-e3="cut">Hela väggar</button><button type="button" data-e3="reset">Återställ</button></div>
     <div class="seg elzc" role="group" aria-label="Zooma ritningen"><button type="button" data-elz="out" aria-label="Zooma ut">−</button><span class="zl mono" aria-live="polite">100 %</span><button type="button" data-elz="in" aria-label="Zooma in">+</button><button type="button" data-elz="fit">Anpassa</button></div>
     <div class="seg" role="group" aria-label="Visning"><button type="button" data-elz="undo" aria-label="Ångra senaste ändringen">↶ Ångra</button><button type="button" data-elz="panel">Dölj panel</button><button type="button" data-elz="full">Helskärm</button><button type="button" data-pr="open">Skriv ut</button></div></div>
     <div class="elpal" hidden>${Object.keys(EL_T).map(t=>`<button type="button" data-eltool="${t}">${elPalIcon(t)}${esc(EL_T[t].n)}</button>`).join('')}</div>
     <div class="elwrap"><div><div class="elsvg"></div><div class="e3w" hidden><canvas class="e3" aria-label="3D-vy. Dra för att snurra och luta, tryck på en lampa för att tända."></canvas><p class="note e3n">Dra för att snurra och luta. Tryck på en lampa eller brytare för att tända och släcka. Byggs av samma mått som ritningen.</p></div></div><div class="elside"></div></div><p class="elmsg"></p>`;box.dataset.init=b}
+  {const tb=box.querySelector('[data-elmode="tak"]');if(tb)tb.hidden=b!=='stugan'}
   if(mode!=='visa'&&elUI.dim==='3d')elUI.dim='2d';const d3=elUI.dim==='3d';
   box.querySelectorAll('[data-elb]').forEach(x=>{x.classList.toggle('on',x.dataset.elb===b);x.setAttribute('aria-selected',x.dataset.elb===b)});
   box.querySelectorAll('[data-elmode]').forEach(x=>{x.classList.toggle('on',x.dataset.elmode===mode);x.setAttribute('aria-pressed',x.dataset.elmode===mode)});
@@ -1974,15 +1976,83 @@ document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');
 document.addEventListener('click',e=>{const a=e.target.closest('[data-elgo]');if(!a)return;elUI.b=a.dataset.elgo;const box=document.querySelector('[data-elp]');if(box){box.dataset.elp=a.dataset.elgo;box.dataset.init=''}});
 
 // ritningen på sidorna för Barnens stuga och vedboden: samma som i Visa, utan panel. Tryck för att öppna den under Inställningar.
+// ---- tak och solceller (bara stugan): sadeltak med nocken längs huset ----
+// Startvärden från drönarbildens modell (ungefärliga): lutning 32°, takutsprång 45 cm, nocken 277,5 cm från NO-fasaden,
+// SV-fasaden vetter mot ca 233°. Skorstenen sitter på NO-fallet. Allt kan ändras när taket är uppmätt.
+const ROOF0={pitch:32,ov:45,ridge:407.5,az:233,pw:113,ph:172,pwatt:430,edge:50,gap:2,land:false,faces:{sv:true,no:false},obs:[{id:'sk',name:'Skorsten',x:560,y:230,w:40,h:40}]};
+function roofCfg(){const r=EL.stugan.roof=EL.stugan.roof||{};for(const k in ROOF0)if(r[k]==null)r[k]=JSON.parse(JSON.stringify(ROOF0[k]));return r}
+const azName=a=>['norr','nordost','öster','sydost','söder','sydväst','väster','nordväst'][Math.round(((a%360)+360)%360/45)%8];
+// grov årsproduktion per kWp i Skåne: ca 950 kWh vid söder och 35–40°, mindre ju mer det avviker (±15 %)
+function roofYield(az,tilt){const d=Math.abs(((az-180+540)%360)-180)*Math.PI/180,t=Math.max(0,Math.min(60,tilt)),k=.45*Math.min(1.3,t/32+.1);
+  const ft=t<=40?.87+.13*Math.sin(t/40*Math.PI/2):1-(t-40)*.004;return Math.round(950*ft*(1-k*Math.pow((1-Math.cos(d))/2,1.2)))}
+function roofGeo(){const r=roofCfg(),o=bOutline('stugan'),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),wX0=Math.min(...xs),wX1=Math.max(...xs),wY0=Math.min(...ys),wY1=Math.max(...ys),
+  X0=wX0-r.ov,X1=wX1+r.ov,Y0=wY0-r.ov,Y1=wY1+r.ov,yr=fmap('stugan','y',r.ridge),c=Math.cos(r.pitch*Math.PI/180);
+  const F={no:{key:'no',az:(r.az+180)%360,y0:Y0,y1:yr,eave:Y0,dir:1},sv:{key:'sv',az:r.az,y0:yr,y1:Y1,eave:Y1,dir:-1}};
+  Object.values(F).forEach(f=>{f.name=azName(f.az);f.L=X1-X0;f.Sp=f.y1-f.y0;f.S=f.Sp/c;f.area=f.L*f.S/1e4;f.panels=r.faces[f.key]?roofPanels(r,f,X0,c):[];
+    f.kwp=f.panels.length*r.pwatt/1000;f.y1k=roofYield(f.az,r.pitch);f.kwh=Math.round(f.kwp*f.y1k)});
+  return{r,X0,X1,Y0,Y1,wX0,wX1,wY0,wY1,yr,c,F}}
+// paneler på ett takfall: rader från takfoten upp mot nocken, centrerade längs nocken; de som krockar med ett hinder (+20 cm) tas bort
+function roofPanels(r,f,X0,c){const a=r.land?r.ph:r.pw,bs=r.land?r.pw:r.ph,e=r.edge,g=r.gap,cols=Math.floor((f.L-2*e+g)/(a+g)),rows=Math.floor((f.S-2*e+g)/(bs+g));if(cols<1||rows<1)return[];
+  const u0=(f.L-(cols*a+(cols-1)*g))/2,P=[],cl=20;
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const u=u0+i*(a+g),s0=e+j*(bs+g),s1=s0+bs,ya=f.eave+f.dir*s0*c,yb=f.eave+f.dir*s1*c,p={x0:X0+u,x1:X0+u+a,y0:Math.min(ya,yb),y1:Math.max(ya,yb)};
+    if(r.obs.some(o=>p.x0<o.x+o.w+cl&&p.x1>o.x-cl&&p.y0<o.y+o.h+cl&&p.y1>o.y-cl))continue;P.push(p)}return P}
+// enkel måttlinje i ritningens koordinater
+function rDim(x1,y1,x2,y2,off,txt,fs,col){const hz=Math.abs(y2-y1)<Math.abs(x2-x1),ox=hz?0:off,oy=hz?off:0,a=[x1+ox,y1+oy],b=[x2+ox,y2+oy],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],t=fs*.3;
+  return`<g class="rd"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="${fs*.07}"/>${[a,b].map(p=>`<line x1="${p[0]-t}" y1="${p[1]+t}" x2="${p[0]+t}" y2="${p[1]-t}" stroke="${col}" stroke-width="${fs*.1}"/><line x1="${p[0]-(hz?0:off)}" y1="${p[1]-(hz?off:0)}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width="${fs*.04}" opacity=".5"/>`).join('')}`+
+    (hz?`<text x="${m[0]}" y="${m[1]-fs*.35}" text-anchor="middle" font-size="${fs}" fill="${col}">${txt}</text>`:`<text x="${m[0]-fs*.35}" y="${m[1]}" text-anchor="middle" font-size="${fs}" fill="${col}" transform="rotate(-90 ${m[0]-fs*.35} ${m[1]})">${txt}</text>`)+`</g>`}
+// takplanen uppifrån. pr = utskrift (svartvitt), annars mörka appen
+function roofSVG(pr,fs){const G=roofGeo(),{r,X0,X1,Y0,Y1,yr,F}=G,ink=pr?'#000':'#cfd2c4',mute=pr?'#888':'#7d8570',fsz=fs||16;let g='';
+  Object.values(F).forEach(f=>{g+=`<rect data-l="TAK" x="${X0}" y="${f.y0}" width="${X1-X0}" height="${f.y1-f.y0}" fill="${pr?(f.key==='sv'?'#f4f4f4':'#fff'):(f.key==='sv'?'#262a21':'#1d201a')}" stroke="${ink}" stroke-width="${fsz*.1}"/>`;
+    g+=`<g data-l="SOLCELL">`+f.panels.map(p=>`<rect x="${p.x0}" y="${p.y0}" width="${p.x1-p.x0}" height="${p.y1-p.y0}" fill="${pr?'#d9dee6':'#2b4a6b'}" stroke="${pr?'#000':'#7fa6d6'}" stroke-width="${fsz*.06}"/>`).join('')+'</g>';
+    const cy=f.dir>0?yr-fsz*2.1:yr+fsz*2.3,ax=X0+(X1-X0)*.05,ar=f.dir>0?-1:1;   // texten strax intill nocken (där kantavståndet är fritt), pil i fallriktningen mot takfoten
+    g+=`<g data-l="TAK-TEXT"><path d="M${ax} ${cy-ar*fsz*1.6}L${ax} ${cy+ar*fsz*1.6}M${ax-fsz*.5} ${cy+ar*fsz*.9}L${ax} ${cy+ar*fsz*1.6}L${ax+fsz*.5} ${cy+ar*fsz*.9}" fill="none" stroke="${ink}" stroke-width="${fsz*.1}"/>`+
+      `<text x="${ax+fsz*1.2}" y="${cy-fsz*.2}" font-size="${fsz}" font-weight="700" fill="${ink}">Takfall ${f.name} (${Math.round(f.az)}°) · lutning ${fmt(r.pitch,0)}°</text>`+
+      `<text x="${ax+fsz*1.2}" y="${cy+fsz*1.1}" font-size="${fsz*.85}" fill="${ink}">Sann längd takfot–nock ${Math.round(f.S)} cm · ${fmt(f.area,1)} m²${f.panels.length?` · ${f.panels.length} paneler, ${fmt(f.kwp,1)} kWp`:''}</text></g>`});
+  g+=`<polygon data-l="VAGG" points="${bOutline('stugan').map(q=>q.join(',')).join(' ')}" fill="none" stroke="${mute}" stroke-width="${fsz*.08}" stroke-dasharray="${fsz*.5} ${fsz*.3}"/>`;   // husets väggar under taket
+  g+=`<line data-l="TAK" x1="${X0}" y1="${yr}" x2="${X1}" y2="${yr}" stroke="${ink}" stroke-width="${fsz*.18}"/><text data-l="TAK-TEXT" x="${X1-fsz*.4}" y="${yr-fsz*.35}" text-anchor="end" font-size="${fsz*.8}" fill="${ink}">Nock</text>`;
+  g+=`<g data-l="HINDER">`+r.obs.map(o=>`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" fill="${pr?'#555':'#8d947f'}" stroke="${ink}" stroke-width="${fsz*.08}"/><text x="${o.x+o.w+fsz*.3}" y="${o.y+o.h/2+fsz*.3}" font-size="${fsz*.8}" fill="${ink}">${esc(o.name||'Hinder')}</text>`).join('')+'</g>';
+  g+=`<g data-l="MATT">`+rDim(X0,Y0,X1,Y0,-fsz*2.6,Math.round(X1-X0)+' (takfot)',fsz*.85,ink)+rDim(X0,Y0,X0,yr,-fsz*2.6,Math.round(yr-Y0),fsz*.85,ink)+rDim(X0,yr,X0,Y1,-fsz*2.6,Math.round(Y1-yr),fsz*.85,ink)+
+    rDim(X1,Y0,X1,Y1,fsz*2.6,Math.round(Y1-Y0)+' (i plan)',fsz*.85,ink)+`</g>`;
+  return g}
+function roofVB(){const G=roofGeo(),m=90;return[G.X0-m,G.Y0-m,G.X1-G.X0+2*m,G.Y1-G.Y0+2*m]}
+// sidopanelen i läget Tak & sol
+function roofSide(){const G=roofGeo(),{r,F}=G,num=(id,lab,v,st)=>`<div><label for="rf-${id}">${lab}</label><input type="number" inputmode="decimal" id="rf-${id}" data-rf="${id}" value="${v}" step="${st||1}"></div>`;
+  const tot=Object.values(F).reduce((a,f)=>({n:a.n+f.panels.length,kwp:a.kwp+f.kwp,kwh:a.kwh+f.kwh}),{n:0,kwp:0,kwh:0});
+  let h=`<h3>Tak och solceller</h3><p class="note" style="margin-top:0">Sadeltak med nocken längs huset. Startvärdena kommer från drönarbilden och är ungefärliga. Mät och skriv in de riktiga.</p>
+    <fieldset><legend>Taket</legend><div class="two">${num('pitch','Lutning, grader',r.pitch,.5)}${num('ov','Takutsprång, cm',r.ov)}</div>
+      <div class="two">${num('ridgeOff','Nock från NO-fasaden, cm',Math.round(G.yr-G.wY0))}${num('az','SV-fasaden vetter mot, grader',r.az)}</div><p class="note" style="margin:4px 0 0">180° = söder, 225° = sydväst, 270° = väster.</p></fieldset>
+    <fieldset><legend>Paneler</legend><div class="two">${num('pw','Bredd, cm',r.pw)}${num('ph','Höjd, cm',r.ph)}</div><div class="two">${num('pwatt','Effekt per panel, W',r.pwatt,5)}${num('edge','Kantavstånd, cm',r.edge)}</div>
+      <div class="two">${num('gap','Mellanrum, cm',r.gap)}<div><label class="chk" style="margin-top:22px"><input type="checkbox" data-rfc="land" ${r.land?'checked':''}>Liggande paneler</label></div></div>
+      <p class="note" style="margin:4px 0 2px">Takfall med paneler:</p>${Object.values(F).map(f=>`<label class="chk"><input type="checkbox" data-rface="${f.key}" ${r.faces[f.key]?'checked':''}>${f.name.replace(/^./,c=>c.toUpperCase())} (${Math.round(f.az)}°)</label>`).join(' ')}
+      <p class="note" style="margin:6px 0 0">Kantavståndet gäller mot takfot, gavlar och nock. Kolla vad installatören, försäkringen och räddningstjänsten vill ha.</p></fieldset>
+    <fieldset><legend>Hinder på taket</legend>${r.obs.map((o,i)=>`<div class="op"><div class="two"><div><label for="ro-n${i}">Namn</label><input type="text" id="ro-n${i}" data-ro="${i}" data-rof="name" value="${esc(o.name||'')}" maxlength="30"></div><div><label for="ro-w${i}">Storlek, cm (b × d)</label><div class="m3" style="grid-template-columns:1fr 1fr"><input type="number" id="ro-w${i}" data-ro="${i}" data-rof="w" value="${o.w}" aria-label="Bredd"><input type="number" data-ro="${i}" data-rof="h" value="${o.h}" aria-label="Djup"></div></div></div>
+      <div class="two"><div><label for="ro-x${i}">Från vänster gavel, cm</label><input type="number" id="ro-x${i}" data-ro="${i}" data-rof="x" value="${Math.round(o.x-G.wX0)}"></div><div><label for="ro-y${i}">Från NO-fasaden, cm</label><input type="number" id="ro-y${i}" data-ro="${i}" data-rof="y" value="${Math.round(o.y-G.wY0)}"></div></div>
+      <div class="row" style="margin-top:6px"><button class="btn g" type="button" data-rodel="${i}" style="border-color:#7a3a2a;min-height:34px">Ta bort</button></div></div>`).join('')}<div class="row"><button class="btn g" type="button" data-roadd="1">+ Lägg till hinder</button></div><p class="note" style="margin:4px 0 0">Skorsten, ventilationshuvar, antenner, takfönster. Mät till närmaste hörn i plan, uppifrån sett.</p></fieldset>
+    <h3>Resultat</h3>`+Object.values(F).map(f=>`<div class="kv"><span>${f.name.replace(/^./,c=>c.toUpperCase())}fallet</span><span class="num">${f.panels.length?`${f.panels.length} st · ${fmt(f.kwp,1)} kWp · ca ${fmt(f.kwh,0)} kWh/år`:'inga paneler'}</span></div>`).join('')+
+    `<div class="kv"><span><b>Totalt</b></span><span class="num"><b>${tot.n} st · ${fmt(tot.kwp,1)} kWp · ca ${fmt(tot.kwh,0)} kWh/år</b></span></div>
+    <p class="note">Grov uppskattning, ±15 %: ca ${Object.values(F).map(f=>`${fmt(f.y1k,0)} kWh per kWp mot ${f.name}`).join(', ')} vid ${fmt(r.pitch,0)}° lutning. Räkna exakt med EU:s verktyg PVGIS (re.jrc.ec.europa.eu/pvg_tools) med stugans position, lutning och väderstreck. Skuggning från träd är inte med.</p>
+    <div class="row"><button class="btn g" type="button" data-pr="open">Skriv ut takbladet</button><button class="btn g" type="button" data-roreset="1">Återställ startvärden</button></div>`;
+  return h}
+document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');if(!box||elUI.mode!=='tak')return;const x=e.target,r=roofCfg(),G=roofGeo();
+  if(x.dataset.rf){const v=+String(x.value).replace(',','.');if(!Number.isFinite(v))return;const k=x.dataset.rf;
+    if(k==='ridgeOff')r.ridge=finv('stugan','y',G.wY0+v);else if(k==='pitch')r.pitch=Math.max(0,Math.min(70,v));else if(k==='az')r.az=((v%360)+360)%360;else if(v>=0)r[k]=v}
+  else if(x.dataset.rfc)r[x.dataset.rfc]=x.checked;else if(x.dataset.rface)r.faces[x.dataset.rface]=x.checked;
+  else if(x.dataset.ro!=null){const o=r.obs[+x.dataset.ro];if(!o)return;const f=x.dataset.rof;if(f==='name')o.name=x.value.trim();else{const v=+x.value;if(!Number.isFinite(v))return;if(f==='x')o.x=G.wX0+v;else if(f==='y')o.y=G.wY0+v;else if(v>0)o[f]=v}}
+  else return;elSave('stugan');elRender('stugan')});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-elp]')||elUI.mode!=='tak')return;const r=roofCfg(),G=roofGeo();
+  if(e.target.closest('[data-roadd]')){r.obs.push({id:Math.random().toString(36).slice(2,7),name:'Hinder',x:(G.wX0+G.wX1)/2,y:G.wY1-120,w:30,h:30})}
+  else if(e.target.closest('[data-rodel]'))r.obs.splice(+e.target.closest('[data-rodel]').dataset.rodel,1);
+  else if(e.target.closest('[data-roreset]')){if(!confirm('Återställa taket till startvärdena från drönarbilden?'))return;EL.stugan.roof={};roofCfg()}
+  else return;elSave('stugan');elRender('stugan')});
 // ---- utskrift: ritningsblad i skala på A4/A3 (planritning, elplan, gruppförteckning) och DXF för CAD ----
 // Modellen är i cm. På papperet räknas allt i mm: 1 cm i verkligheten = 10/S mm vid skala 1:S.
 const PAPER={A4:[297,210],A3:[420,297]},PR_SC=[20,25,50,100,200],PR_M=10,PR_TB=34;
-const PR_KIND={plan:'Planritning',el:'Elplan',grp:'Gruppförteckning'};
-function prOpts(){const d={b:[elUI.b||'stugan'],sheets:['plan','el','grp'],paper:'A3',orient:'auto',wires:false,north:false,northDeg:0,by:'',addr:''};
+const PR_KIND={plan:'Planritning',el:'Elplan',tak:'Tak och solceller',grp:'Gruppförteckning'};
+function prOpts(){const d={b:[elUI.b||'stugan'],sheets:['plan','el','grp'],paper:'A3',orient:'auto',wires:false,north:false,northDeg:180-((EL.stugan&&EL.stugan.roof&&EL.stugan.roof.az)||233),by:'',addr:''};
   try{return Object.assign(d,JSON.parse(localStorage.getItem('print_v1')||'{}'))}catch(e){return d}}
 const prSave=o=>{try{localStorage.setItem('print_v1',JSON.stringify(o))}catch(e){}};
 // ritningens utbredning i cm (med måttkedjor för planritningen)
-function prExt(b,kind){const v=elVB(b,kind==='plan');if(kind==='plan')return[v[0]+20,v[1]+40,v[2]-40,v[3]-30];return[v[0]-30,v[1]-30,v[2]+60,v[3]+40]}
+function prExt(b,kind){if(kind==='tak'){const v=roofVB();return[v[0]-10,v[1]-10,v[2]+20,v[3]+20]}const v=elVB(b,kind==='plan');if(kind==='plan')return[v[0]+20,v[1]+40,v[2]-40,v[3]-30];return[v[0]-30,v[1]-30,v[2]+60,v[3]+40]}
 // största standardskala som får plats; vid "auto" det håll som ger störst ritning
 function prFit(ext,paper,orient){const P=PAPER[paper],tries=orient==='auto'?['land','port']:[orient];let best=null;
   tries.forEach(o=>{const W=o==='land'?P[0]:P[1],H=o==='land'?P[1]:P[0],aw=W-2*PR_M-6,ah=H-2*PR_M-PR_TB-8;
@@ -2019,6 +2089,7 @@ function prItems(b,u,wires){const its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>el
   return g}
 // modellinnehållet för ett blad (i cm)
 function prModel(b,kind,S,o){const k=10/S,u=1/k;
+  if(kind==='tak')return`<g class="prtak">${roofSVG(true,2.6*u)}</g>`;
   if(kind==='plan')return`<g class="pp">${b==='stugan'?`<g class="fu" data-l="INREDNING">${furnSVG(false)}</g>`:''}${prWalls(b)}${prRooms(b,(S>=100?2.4:3.2)*u,true)}<g class="dm" data-l="MATT">${dimSVG(b)}</g></g>`;
   return`<g class="pe">${prWalls(b)}${prRooms(b,2.4*u,false)}${prItems(b,u,o.wires)}</g>`}
 // skalstock: hela meter, svart/vitt
@@ -2037,6 +2108,10 @@ function prTitle(W,H,o,b,kind,S,page,pages){const w=W>=400?118:100,h=PR_TB-2,x=W
   return`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width=".5"/><path d="M${x} ${y+h/3}H${x+w}M${x} ${y+2*h/3}H${x+w}M${x+w*.59} ${y+h/3}V${y+h}M${x+w*.8} ${y+h/3}V${y+h}" stroke="#000" stroke-width=".25"/>`+
     c(x,y,'Objekt',obj,obj.length>34?2.8:3.4)+c(x,y+h/3,'Ritning',PR_KIND[kind])+c(x+w*.59,y+h/3,'Skala',S?'1:'+S:'–')+c(x+w*.8,y+h/3,'Blad',page+'/'+pages)+
     c(x,y+2*h/3,'Uppmätt av'+(o.by?'':' (fyll i)'),o.by||' ',3)+c(x+w*.59,y+2*h/3,'Datum',d,3)+c(x+w*.8,y+2*h/3,o.paper,'Stugkoll',2.6)+`</g>`}
+function prRoofSum(x,y){const G=roofGeo(),F=Object.values(G.F),t=F.reduce((a,f)=>({n:a.n+f.panels.length,kwp:a.kwp+f.kwp,kwh:a.kwh+f.kwh}),{n:0,kwp:0,kwh:0}),r=G.r;
+  return`<text x="${x}" y="${y}" font-size="3.4" font-weight="700">Solceller: ${t.n} paneler · ${fmt(t.kwp,1)} kWp · ca ${fmt(t.kwh,0)} kWh/år</text>`+
+    `<text x="${x}" y="${y+4.6}" font-size="2.4">Paneler ${r.pw}×${r.ph} cm, ${r.pwatt} W${r.land?', liggande':''} · kantavstånd ${r.edge} cm · mellanrum ${r.gap} cm · lutning ${fmt(r.pitch,0)}° · takutsprång ${r.ov} cm</text>`+
+    `<text x="${x}" y="${y+8.4}" font-size="2.4">${F.map(f=>`${f.name.replace(/^./,c=>c.toUpperCase())} ${Math.round(f.az)}°: ${f.panels.length} st, ca ${fmt(f.kwh,0)} kWh/år`).join(' · ')} · grov uppskattning ±15 %, räkna exakt i PVGIS</text>`}
 function prFrame(W,H){return`<rect x="${PR_M}" y="${PR_M}" width="${W-2*PR_M}" height="${H-2*PR_M}" fill="none" stroke="#000" stroke-width=".5"/>`}
 // gruppförteckning: alla centraler och grupper med vad de matar
 function prGroups(){const C=[];Object.keys(EL_B).forEach(b=>EL[b].items.filter(i=>i.t==='elcentral').forEach(c=>C.push({b,c})));
@@ -2058,11 +2133,11 @@ function prSheet(o,b,kind,page,pages){const P=PAPER[o.paper];
   const fs=S>=100?1.8:2.2,css=`.prs${page} .dm text{font-size:${fs/k}px}.prs${page} .dm text[font-size="11"]{font-size:${fs*.82/k}px}`;
   return`<section class="prs prs${page}" style="width:${W}mm;height:${H}mm"><style>${css}</style><svg width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif">${prFrame(W,H)}
     <g transform="translate(${tx} ${ty}) scale(${k})">${prModel(b,kind,S,o)}</g>
-    ${o.north?prNorth(W-PR_M-12,PR_M+14,+o.northDeg||0):''}${prBar(PR_M+6,H-PR_M-PR_TB+8,S)}${kind==='el'?(W>=400?prLegend(PR_M+120,H-PR_M-PR_TB+3,54,2.3):prLegend(PR_M+92,H-PR_M-PR_TB+3,44,2)):''}${prTitle(W,H,o,b,kind,S,page,pages)}</svg></section>`}
+    ${kind==='tak'?prNorth(W-PR_M-12,PR_M+14,180-roofCfg().az)+prRoofSum(PR_M+6,PR_M+8):o.north?prNorth(W-PR_M-12,PR_M+14,+o.northDeg||0):''}${prBar(PR_M+6,H-PR_M-PR_TB+8,S)}${kind==='el'?(W>=400?prLegend(PR_M+120,H-PR_M-PR_TB+3,54,2.3):prLegend(PR_M+92,H-PR_M-PR_TB+3,44,2)):''}${prTitle(W,H,o,b,kind,S,page,pages)}</svg></section>`}
 // en orientering för hela utskriften: den som ger störst ritningar totalt (vid lika: liggande)
-function prOrient(o){if(o.orient!=='auto')return o.orient;const L=o.b.flatMap(b=>o.sheets.filter(k=>k!=='grp').map(k=>prExt(b,k)));if(!L.length)return'land';
+function prOrient(o){if(o.orient!=='auto')return o.orient;const L=o.b.flatMap(b=>o.sheets.filter(k=>k!=='grp'&&(k!=='tak'||b==='stugan')).map(k=>prExt(b,k)));if(!L.length)return'land';
   const sum=or=>L.reduce((a,e)=>a+prFit(e,o.paper,or).S,0);return sum('port')<sum('land')?'port':'land'}
-function prBuild(o){o={...o,orient:prOrient(o)};const L=[];o.b.forEach(b=>o.sheets.filter(s=>s!=='grp').forEach(s=>L.push([b,s])));if(o.sheets.includes('grp'))L.push([null,'grp']);
+function prBuild(o){o={...o,orient:prOrient(o)};const L=[];o.b.forEach(b=>o.sheets.filter(s=>s!=='grp'&&(s!=='tak'||b==='stugan')).forEach(s=>L.push([b,s])));if(o.sheets.includes('grp'))L.push([null,'grp']);
   return{L,html:L.map((q,i)=>prSheet(o,q[0],q[1],i+1,L.length)).join('')}}
 // förhandsvisning + utskrift
 function prDialog(){const o=prOpts(),ck=(n,v,on,lab)=>`<label class="chk"><input type="checkbox" name="${n}" value="${v}" ${on?'checked':''}>${lab}</label>`,rd=(n,v,on,lab)=>`<label class="chk"><input type="radio" name="${n}" value="${v}" ${on?'checked':''}>${lab}</label>`;
@@ -2079,7 +2154,7 @@ function prDialog(){const o=prOpts(),ck=(n,v,on,lab)=>`<label class="chk"><input
 function prRead(){const d=document.getElementById('prDlg'),v=n=>[...d.querySelectorAll(`[name="${n}"]:checked`)].map(x=>x.value);
   const o={b:v('b'),sheets:v('sheets'),paper:v('paper')[0]||'A3',orient:v('orient')[0]||'auto',wires:v('wires').length>0,by:d.querySelector('#prBy').value.trim(),addr:d.querySelector('#prAddr').value.trim(),north:d.querySelector('#prN').checked,northDeg:+d.querySelector('#prND').value||0};prSave(o);return o}
 function prInfo(){const d=document.getElementById('prDlg');if(!d||d.hidden)return;const o=prRead(),i=d.querySelector('#prInfo');
-  const or=prOrient(o),s=o.b.flatMap(b=>o.sheets.filter(x=>x!=='grp').map(k=>`${EL_B[b].name}, ${PR_KIND[k].toLowerCase()}: 1:${prFit(prExt(b,k),o.paper,or).S}`));
+  const or=prOrient(o),s=o.b.flatMap(b=>o.sheets.filter(x=>x!=='grp'&&(x!=='tak'||b==='stugan')).map(k=>`${EL_B[b].name}, ${PR_KIND[k].toLowerCase()}: 1:${prFit(prExt(b,k),o.paper,or).S}`));
   if(s.length)s[0]=(or==='land'?'Liggande. ':'Stående. ')+s[0];
   i.textContent=s.length||o.sheets.includes('grp')?s.join(' · ')+(o.sheets.includes('grp')?(s.length?' · ':'')+'gruppförteckning':''):'Välj minst en byggnad och ett blad.'}
 function prShow(o){const{L,html}=prBuild(o);if(!L.length)return;let v=document.getElementById('prOut');if(!v){v=document.createElement('div');v.id='prOut';document.body.appendChild(v)}
@@ -2095,10 +2170,11 @@ function prDXF(o){const host=document.createElement('div');host.style.cssText='p
   const ln=(l,a,b)=>add(l,`0\nLINE\n8\n$L\n10\n${f(a[0])}\n20\n${f(a[1])}\n30\n0\n11\n${f(b[0])}\n21\n${f(b[1])}\n31\n0\n`);
   const pl=(l,P,cl)=>add(l,`0\nPOLYLINE\n8\n$L\n66\n1\n70\n${cl?1:0}\n10\n0\n20\n0\n30\n0\n`+P.map(p=>`0\nVERTEX\n8\n$L\n10\n${f(p[0])}\n20\n${f(p[1])}\n30\n0\n`).join('')+'0\nSEQEND\n8\n$L\n');
   const tx=(l,p,h,s,rot,c)=>add(l,`0\nTEXT\n8\n$L\n10\n${f(p[0])}\n20\n${f(p[1])}\n30\n0\n40\n${f(h)}\n1\n${s}\n50\n${f(rot)}\n`+(c?`72\n1\n11\n${f(p[0])}\n21\n${f(p[1])}\n31\n0\n`:''));
-  o.b.forEach(b=>{const ext=prExt(b,'plan');host.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" overflow="visible" font-family="Arial">${prModel(b,'plan',50,o)}${prItems(b,5,o.wires)}</svg>`;
+  const jobs=o.b.map(b=>[b,'plan']).concat(o.sheets.includes('tak')&&o.b.includes('stugan')?[['stugan','tak']]:[]);
+  jobs.forEach(([b,kind])=>{const ext=prExt(b,kind);host.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" overflow="visible" font-family="Arial">${kind==='tak'?roofSVG(true,16):prModel(b,'plan',50,o)+prItems(b,5,o.wires)}</svg>`;
     const svg=host.firstChild,dx=ox-ext[0]*10;
     const pt=(M,x,y)=>[(M.a*x+M.c*y+M.e)*10+dx,Y((M.b*x+M.d*y+M.f)*10)];
-    tx('TEXT',[dx+ext[0]*10,Y((ext[1]-20)*10)],120,dxfTxt(EL_B[b].name+' - Stugkoll '+new Date().toLocaleDateString('sv-SE')),0,false);
+    tx('TEXT',[dx+ext[0]*10,Y((ext[1]-20)*10)],120,dxfTxt(EL_B[b].name+(kind==='tak'?' - tak och solceller':'')+' - Stugkoll '+new Date().toLocaleDateString('sv-SE')),0,false);
     svg.querySelectorAll('line,circle,rect,path,polygon,text').forEach(el=>{const M=el.getCTM();if(!M)return;const L=(el.closest('[data-l]')||{}).dataset?.l||'0',cs=getComputedStyle(el),st=el.getAttribute('stroke')||cs.stroke;
       if(st==='transparent'||el.getAttribute('stroke')==='#11130f')return;
       const tag=el.tagName.toLowerCase();
