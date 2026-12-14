@@ -682,7 +682,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-14 11:51';
+const BUILD='2026-12-14 21:02';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -846,8 +846,8 @@ function months(){const g={},now=new Date();
   return Object.keys(g).map(Number).sort((a,b)=>a-b).map(k=>{const m=g[k],dim=new Date(m.y,m.m+1,0).getDate();
     m.cur=m.y===now.getFullYear()&&m.m===now.getMonth();m.tout=A(m.to);m.tin=A(m.ti);
     if(m.inv){const f=m.inv,sp=(typeof SPOT!=='undefined'&&SPOT[m.y]||[])[m.m],eh=f.elhandel!=null?f.elhandel:(sp!=null?f.kwh*(sp*1.25+CONFIG.prices.paslag)/100:0);
-      m.kwh=f.kwh;m.fixed=CONFIG.fixedPerMonth;m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'elhandel uppskattad':''}
-    else{m.kwh=m.el+m.homey;m.fixed=CONFIG.fixedPerMonth*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}
+      m.kwh=f.kwh;m.fixed=gridFixed(new Date(m.y,m.m,15));m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'elhandel uppskattad':''}
+    else{m.kwh=m.el+m.homey;m.fixed=gridFixed(new Date(m.y,m.m,15))*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}
     return m})}
 const isStale=name=>{const s=(lastP().stale||'').toLowerCase();return !!name&&s.includes(name.toLowerCase())};
 
@@ -981,7 +981,7 @@ function fcast(){const h=wx&&wx.hourly;if(!h||!h.time)return'';const now=Date.no
     return`<div title="${esc(WX[h.weather_code[i]]||'')}"><div style="color:var(--mute)">${String(t.getHours()).padStart(2,'0')}</div><b class="num">${fmt(h.temperature_2m[i],0)}°</b><div style="color:var(--cool)">${pp!=null?pp+' %':''}</div></div>`}).join('')+'</div>'}
 const cloud='<svg viewBox="0 0 48 48"><path d="M14 36h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z"/></svg>',sunI='<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5L37 37M11 37l3.5-3.5M33.5 14.5L37 11"/></svg>',moon='<svg viewBox="0 0 48 48"><path d="M32 34A14 14 0 0 1 22 10a14 14 0 1 0 10 24z"/></svg>';
 function renderOverview(){
-  const p=lastP(),T=energy(['kok','matrum','barn','homey'],'today'),d0=new Date(),dim=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),fixed=CONFIG.fixedPerMonth/dim,hw=heatW(p);
+  const p=lastP(),T=energy(['kok','matrum','barn','homey'],'today'),d0=new Date(),dim=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),fixed=gridFixed()/dim,hw=heatW(p);
   const state=p.temp_in<10?'Element på':p.temp_in>11?'Element av':'Håller läget';
   const kw=w=>fmt((w||0)/1000,2),eK=energy(['kok'],'today'),eM=energy(['matrum'],'today'),eB=energy(['barn'],'today'),tot=eK.kwh+eM.kwh+eB.kwh;
   const stS=isStale('Element kök')&&isStale('Element Matrum')&&isStale('Barnens rum');
@@ -1019,7 +1019,7 @@ function renderOverview(){
   const el=energy(['kok','matrum','barn'],'today'),hk=energy(['homey'],'today');
   const mn=MONTHL[d0.getMonth()],Mn=mn[0].toUpperCase()+mn.slice(1),E=F&&!F.mtd.meas?'≈ ':'';
   {const c=CONFIG.prices,kwhD=F?F.today.kwh:T.kwh,krD=F?F.today.kr:T.kr+fixed,eD=F&&!F.today.meas?'≈ ':'',fixD=F?F.fix*((d0-new Date(d0.toDateString()))/864e5):fixed;
-   const net=kwhD*(c.overf+c.skatt)*1.25/100,parts=[['Elhandel',Math.max(0,krD-fixD-net)],['Överföring',kwhD*c.overf*1.25/100],['Energiskatt',kwhD*c.skatt*1.25/100],['Fast avgift',fixD]];
+   const ov=gridOverf(d0,lastP().spot_ore),net=kwhD*(ov+c.skatt)*1.25/100,parts=[['Elhandel',Math.max(0,krD-fixD-net)],['Överföring',kwhD*ov*1.25/100],['Energiskatt',kwhD*c.skatt*1.25/100],['Fast avgift',fixD]];
    const ro=(a,b,cl='')=>`<div class="ro${cl}"><span>${a}</span><span class="num">${b}</span></div>`;
    $('#ovC').innerHTML=`<div class="cc"><span class="mono">Idag / hittills</span><div class="lb">Kostnad</div><span class="bg num" style="color:var(--acc)">${eD}${fmt(krD,2)}<small>kr</small></span>`+
      `<div class="su">${eD}${fmt(kwhD,1)} kWh förbrukat</div>`+parts.map((r,i)=>ro(r[0],eD+fmt(r[1],2)+' kr',i?' det':' sum det')).join('')+`</div>`+
@@ -1162,15 +1162,15 @@ function renderElement(slug){
 function renderPrice(){
   const p=lastP(),pr=hourlyPrice(),srt=[...pr].sort((a,b)=>a.p-b.p),c=CONFIG.prices;
   const lo=srt[0],hi=srt[srt.length-1];
-  const ALL='Allt inräknat: spotpris, Borås påslag, Kraftringens överföring och energiskatt, inklusive moms. Den fasta avgiften 620 kr/mån ingår inte.';
+  const ALL='Allt inräknat: spotpris, Borås påslag, Kraftringens överföring och energiskatt, inklusive moms. Den fasta avgiften '+gridFixed()+' kr/mån ingår inte.';
   $('#epStats').innerHTML=stat('Totalpris nu',fmt((p.total_ore||0)/100,2),'kr/kWh','Per kWh, allt inräknat',p.total_ore>=(hi?hi.p*.9:Infinity),ALL)+stat('Spotpris nu',fmt(p.spot_ore,0),'öre','SE4, utan moms och avgifter',false,'Nord Pools timpris för elområde 4 (Malmö), innan moms, påslag, överföring och skatt. Ert avtal Smart Start debiterar månadens snittspot.')+stat('Billigast idag',lo?String(lo.h).padStart(2,'0')+':00':'–','',lo?fmt(lo.p/100)+' kr/kWh, allt inräknat':'',false,'Timmen med lägst totalpris idag. '+ALL)+stat('Dyrast idag',hi?String(hi.h).padStart(2,'0')+':00':'–','',hi?fmt(hi.p/100)+' kr/kWh, allt inräknat':'',true,'Timmen med högst totalpris idag. '+ALL);
   priceBars('#epChart');
   const sp=p.spot_ore||0;
-  $('#epBreak').innerHTML=[['Spotpris × 1,25 (moms)',fmt(sp*1.25,1)+' öre'],['Borås påslag (inkl moms)',fmt(c.paslag,1)+' öre'],['Kraftringen överföring × 1,25',fmt(c.overf*1.25,1)+' öre'],['Energiskatt × 1,25',fmt(c.skatt*1.25,1)+' öre'],['Totalt per kWh',fmt(sp*1.25+c.paslag+(c.overf+c.skatt)*1.25,1)+' öre'],['Fast nätavgift',CONFIG.fixedPerMonth+' kr/mån']].map((r,i)=>`<div class="kv"${i===4?' style="font-weight:700"':''}><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+'<p class="foot">Avtalet Smart Start debiterar månadens snittspot – när på dygnet ni använder el påverkar inte elhandelsfakturan.</p>';
+  $('#epBreak').innerHTML=[['Spotpris × 1,25 (moms)',fmt(sp*1.25,1)+' öre'],['Borås påslag (inkl moms)',fmt(c.paslag,1)+' öre'],['Kraftringen överföring × 1,25',fmt(gridOverf(new Date(),sp)*1.25,1)+' öre'],['Energiskatt × 1,25',fmt(c.skatt*1.25,1)+' öre'],['Totalt per kWh',fmt(sp*1.25+c.paslag+(gridOverf(new Date(),sp)+c.skatt)*1.25,1)+' öre'],['Fast nätavgift',gridFixed()+' kr/mån']].map((r,i)=>`<div class="kv"${i===4?' style="font-weight:700"':''}><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+'<p class="foot">Avtalet Smart Start debiterar månadens snittspot – när på dygnet ni använder el påverkar inte elhandelsfakturan.</p>';
 }
 function monthParts(m){const T=v=>(m.est?'≈ ':'')+fmt(v,0)+' kr';
   if(m.inv){const nat=Math.max(0,m.elnat-m.fixed);return[
-    {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr = 496 kr + 25 % moms. Samma varje månad, oavsett hur mycket el ni använder.'},
+    {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr inkl moms (16 A: 620 kr/mån 2026, 590 kr från januari 2027). Samma varje månad, oavsett hur mycket el ni använder.'},
     {v:nat,col:'#d9b96a',name:'Elnät rörligt (Kraftringen)',txt:fmt(nat,0)+' kr: överföring + energiskatt + moms för '+fmt(m.kwh,0)+' kWh.'},
     {v:Math.max(0,m.elhandel),col:'#f26b2e',name:'Elhandel (Borås)',txt:T(m.elhandel)+': själva elen (spotpris) + påslag + moms för '+fmt(m.kwh,0)+' kWh.'+(m.est?' Uppskattat tills Borås räkning kommer.':'')}]}
   return[{v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift',txt:fmt(m.fixed,0)+' kr'+(m.cur?' hittills (620 kr × '+new Date().getDate()+'/'+new Date(m.y,m.m+1,0).getDate()+' dagar).':'.')},
@@ -1204,9 +1204,15 @@ function model(){ // elementens kWh/dygn mot utetemp + övrig förbrukning (frå
   if(V.length<5)return null;const n=V.length,mx=V.reduce((a,d)=>a+d.t,0)/n,my=V.reduce((a,d)=>a+d.k,0)/n,sxy=V.reduce((a,d)=>a+(d.t-mx)*(d.k-my),0),sxx=V.reduce((a,d)=>a+(d.t-mx)**2,0),k=sxx?sxy/sxx:0,m0=my-k*mx;
   let base=null;months().filter(m=>m.inv&&m.n>=15).forEach(m=>{const dim=new Date(m.y,m.m+1,0).getDate();base=Math.max(0,(m.kwh-m.el/m.n*dim)/dim)});
   return{el:t=>Math.max(0,m0+k*t),base:base??3,n}}
+// Kraftringens elnät per datum. Till och med 2026: fast avgift 620 kr/mån (16 A) och överföring 29,07 öre/kWh exkl moms (räknat ur fakturorna).
+// Från 1 jan 2027 (prislista och nyhetsbrev 14 dec 2026): 590 kr/mån, överföring 13,5 öre/kWh inkl moms + 11,8 % av spotpriset (+ moms; kontrolleras mot januarifakturan).
+const GRID=[{from:'2027-01-01',fixed:590,fast:13.5,pct:.118}];
+function gridAt(d){const k=(d||new Date()).toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});let g=null;GRID.forEach(x=>{if(k>=x.from)g=x});return g}
+function gridFixed(d){const g=gridAt(d);return g?g.fixed:CONFIG.fixedPerMonth}
+function gridOverf(d,spot){const g=gridAt(d);return g?g.fast/1.25+g.pct*(spot||0):CONFIG.prices.overf}
 function priceNow(){const d0=pMonth('month'),P=st.pts.filter(p=>p.t>=d0&&p.total_ore!=null);return P.length?P.reduce((a,p)=>a+p.total_ore,0)/P.length/100:(lastP().total_ore||0)/100}
 function meterBetween(a,b){const M=st.meter||[];const x=M.filter(m=>m.t>=a&&m.t<b);return x.length>1?Math.max(0,x[x.length-1].kwh-x[0].kwh):null}
-function fcCalc(){const M=model(),pr=priceNow(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),fix=CONFIG.fixedPerMonth/dim;if(!M)return null;
+function fcCalc(){const M=model(),pr=priceNow(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),fix=gridFixed()/dim;if(!M)return null;
   const tempOf=dd=>{const f=fc&&fc.daily.time.findIndex(t=>new Date(t+'T12:00:00').toDateString()===dd.toDateString());if(f!=null&&f>=0&&fc.daily.temperature_2m_mean[f]!=null)return fc.daily.temperature_2m_mean[f];
     const h=st.days.find(x=>x.day.toDateString()===dd.toDateString());if(h&&h.temp_out!=null)return+h.temp_out;const P=st.pts.filter(p=>p.temp_out!=null).slice(-288);return P.length?P.reduce((a,p)=>a+p.temp_out,0)/P.length:2};
   const dayKwh=dd=>{const a=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate()),b=new Date(+a+864e5),mt=meterBetween(a,b);if(mt!=null&&b<=now)return{kwh:mt,meas:true};
@@ -1217,8 +1223,8 @@ function fcCalc(){const M=model(),pr=priceNow(),now=new Date(),dim=new Date(now.
   const t0=new Date(now.toDateString()),mtToday=meterBetween(t0,now),todayFull=(M.el(tempOf(t0))+M.base),todayKwh=mtToday!=null?mtToday:todayFull*frac;
   const mtdK=mk+todayKwh,mtdKr=mtdK*pr+fix*(now.getDate()-1+frac);
   let rest=todayFull*(1-frac);for(let i=now.getDate()+1;i<=dim;i++){const dd=new Date(now.getFullYear(),now.getMonth(),i);rest+=M.el(tempOf(dd))+M.base}
-  return{pr,fix,dim,today:{kwh:todayKwh,kr:todayKwh*pr+fix*frac,full:todayFull,meas:mtToday!=null},mtd:{kwh:mtdK,kr:mtdKr,meas:meas&&mtToday!=null},month:{kwh:mtdK+rest,kr:(mtdK+rest)*pr+CONFIG.fixedPerMonth}}}
-function renderForecast(){forecastWx();const M=model(),pr=priceNow(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),fix=CONFIG.fixedPerMonth/dim;
+  return{pr,fix,dim,today:{kwh:todayKwh,kr:todayKwh*pr+fix*frac,full:todayFull,meas:mtToday!=null},mtd:{kwh:mtdK,kr:mtdKr,meas:meas&&mtToday!=null},month:{kwh:mtdK+rest,kr:(mtdK+rest)*pr+gridFixed()}}}
+function renderForecast(){forecastWx();const M=model(),pr=priceNow(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),fix=gridFixed()/dim;
   if(!M||!fc){$('#pStats').innerHTML='';$('#pTab').innerHTML='';$('#pFoot').textContent=M?'Hämtar väderprognos…':'Behöver minst fem dygn då elementen rapporterat.';return}
   const D=fc.daily.time.map((t,i)=>({d:new Date(t+'T12:00:00'),t:fc.daily.temperature_2m_mean[i],c:fc.daily.weather_code[i]})).filter(x=>x.t!=null);
   const day=x=>{const kwh=M.el(x.t)+M.base;return{kwh,kr:kwh*pr+fix}};
@@ -1245,7 +1251,7 @@ function whyText(M){const C=M.filter(m=>m.inv);if(C.length<2)return'';const a=C[
 function renderMonth(){
   const M=months().slice(-24);
   monthBars('#mChart');
-  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast '+tipI('Kraftringens fasta avgift är 496 kr/mån utan moms. Med 25 % moms blir det 620 kr. Pågående månad visar bara dagarna hittills, t.ex. 620 kr × 9/31 dagar = 180 kr.')+'</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
+  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast '+tipI('Kraftringens fasta avgift för 16 A, inkl moms: 620 kr/mån 2026 och 590 kr/mån från januari 2027. Pågående månad visar bara dagarna hittills, t.ex. 620 kr × 9/31 dagar = 180 kr.')+'</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
   const E=M.filter(m=>m.inv&&m.est).map(m=>MONTHL[m.m]+': elnät '+fmt(m.elnat,0)+' kr (Kraftringen) + elhandel ≈ '+fmt(m.elhandel,0)+' kr ('+fmt(m.kwh,0)+' kWh × snittspot '+fmt(((SPOT[m.y]||[])[m.m]||0)*1.25/100,2)+' kr inkl moms + Borås påslag). Byts mot rätt belopp när Borås novemberräkning kommer.');
   archive();$('#mWhy').innerHTML=whyText(M);renderForecast();
   $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+(M.some(m=>m.cur)?' Pågående månad räknas på elementen tills månaden är slut.':'');
@@ -1303,7 +1309,7 @@ function monthly(key){const out={},c=CONFIG.prices,dd={};
   else if(key==='ute'){if(arch)Object.assign(out,arch);Object.keys(dd).forEach(k=>{if(out[k]==null){const v=avg(dd[k].map(d=>d.temp_out).filter(x=>x!=null).map(Number));if(v!=null)out[k]=v}})}
   else{Object.keys(SPOT).forEach(y=>SPOT[y].forEach((v,m)=>{if(v!=null)out[MK(+y,m)]=v}));
     [rp,ex].forEach(src=>Object.keys(src).forEach(k=>{if(src===ex||out[k]==null)out[k]=avg(src[k])}));
-    Object.keys(out).forEach(k=>out[k]=key==='spot'?out[k]*1.25:out[k]*1.25+c.paslag+(c.overf+c.skatt)*1.25)}
+    Object.keys(out).forEach(k=>out[k]=key==='spot'?out[k]*1.25:out[k]*1.25+c.paslag+(gridOverf(new Date(),out[k])+c.skatt)*1.25)}
   return out}
 const YCOL=['#5f6853','#8fb2b4','#d9b96a','#f26b2e'];
 function renderCompare(){archive();
