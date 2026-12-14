@@ -682,7 +682,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-14 11:15';
+const BUILD='2026-12-14 11:51';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1086,8 +1086,11 @@ function furnSVG(withIn){const fu='stroke="#5c6352" stroke-width="2" fill="none"
     <g transform="${T(1000,220)}"><ellipse cx="907" cy="195" rx="17" ry="24" ${fu}/><rect x="893" y="150" width="28" height="18" rx="4" ${fu}/><path d="M1008 140v35q0 35 35 35h70" ${fu}/><rect x="1015" y="238" width="98" height="58" ${fu}/><text x="1064" y="273" text-anchor="middle" fill="#a4a898" font-size="17" font-family="Rajdhani" font-weight="700">TM</text></g>
     ${withIn?`<g transform="${T(960,367)}"><path d="M960 325H1045A85 85 0 0 1 960 410" stroke="#d9b96a" stroke-width="2" fill="none"/><text x="1008" y="352" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">IN</text></g>`:''}
     <g transform="${T(250,200)}"><circle cx="250" cy="200" r="7" fill="#8fb2b4"/><circle cx="250" cy="200" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/></g></g>`}
-function planSVG(){const p=lastP(),R=CONFIG.rooms,wc='#8d947f',fu='stroke="#5c6352" stroke-width="2" fill="none"',X=v=>fmap('stugan','x',v),Y=v=>fmap('stugan','y',v),T=(x,y)=>`translate(${X(x)+mvSum('stugan','x',x,y,y,60)-x} ${Y(y)+mvSum('stugan','y',y,x,x,60)-y})`;
-  let g=R.map((r,i)=>{const I=roomInfo(r,p),[x0,y0,x1,y1]=rmap('stugan',r.r),cx=(x0+x1)/2,cy=(y0+y1)/2,w=x1-x0,small=w<230,ht=I.heat?Math.min(1,(p[r.key+'_w']||0)/1100):0;
+// rummen på Rum & planlösning: samma rum som ritningen räknar fram ur väggarna. Namnet kopplar till enheterna (kök, matplats, barnens rum, vardagsrum).
+function planRooms(){const A=roomRects('stugan'),used=new Set(),L=CONFIG.rooms.map(c=>{const a=A.find(q=>q.name.toLowerCase()===c.name.toLowerCase());if(a)used.add(a.id);return{...c,geo:a?[a.x0,a.y0,a.x1,a.y1]:rmap('stugan',c.r)}});
+  A.forEach(a=>{if(!used.has(a.id))L.push({name:a.name,key:null,geo:[a.x0,a.y0,a.x1,a.y1]})});return L}
+function planSVG(){const p=lastP(),R=planRooms(),wc='#8d947f',fu='stroke="#5c6352" stroke-width="2" fill="none"',X=v=>fmap('stugan','x',v),Y=v=>fmap('stugan','y',v),T=(x,y)=>`translate(${X(x)+mvSum('stugan','x',x,y,y,60)-x} ${Y(y)+mvSum('stugan','y',y,x,x,60)-y})`;
+  let g=R.map((r,i)=>{const I=roomInfo(r,p),[x0,y0,x1,y1]=r.geo,cx=(x0+x1)/2,cy=(y0+y1)/2,w=x1-x0,small=w<230,ht=I.heat?Math.min(1,(p[r.key+'_w']||0)/1100):0;
     return`<g class="rm${i===selRoom?' sel':''}" data-room="${i}" tabindex="0" role="button" aria-label="${esc(r.name)}: ${esc(I.val)}"><rect x="${x0}" y="${y0}" width="${w}" height="${y1-y0}"/>`+
       (ht?`<rect x="${x0}" y="${y0}" width="${w}" height="${y1-y0}" style="fill:#f26b2e;opacity:${(.12+ht*.25).toFixed(2)}" pointer-events="none"/>`:'')+
       `<text x="${cx}" y="${I.none?cy+7:cy-8}" text-anchor="middle" fill="#ecebe2" font-size="${small?19:21}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(r.name)}</text>`+
@@ -1101,7 +1104,7 @@ function planSVG(){const p=lastP(),R=CONFIG.rooms,wc='#8d947f',fu='stroke="#5c63
   const o=bOutline('stugan'),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),pd=yttreTh('stugan')/2+6,D=doorSides('stugan'),vx=Math.min(...xs)-pd-D.l,vy=Math.min(...ys)-pd-D.t;   // hela ytterväggen syns (förut klipptes halva bort uppe och till höger)
   return`<svg viewBox="${vx} ${vy} ${Math.max(...xs)+pd+D.r-vx} ${Math.max(...ys)+pd+D.b-vy}" role="group" aria-label="Planlösning, stugan">${g}</svg>`}
 function renderRooms(pl='#plan',sd='#roomSide'){
-  const p=lastP(),R=CONFIG.rooms;if(selRoom==null)selRoom=R.findIndex(r=>r.key==='vardagsrum');
+  const p=lastP(),R=planRooms();if(selRoom==null||!R[selRoom])selRoom=R.findIndex(r=>r.key==='vardagsrum');
   $(pl).innerHTML=planSVG();
   const r=R[selRoom]||R[0],I=roomInfo(r,p);
   $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum</span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(ELS_K[r.key]?'<div style="margin-top:12px">'+ctlHTML(r.key,true)+'</div>':'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'')+roomElHTML('stugan',r.name);
@@ -1498,7 +1501,8 @@ const wseg=(w,a,c)=>w.ori==='h'?[a,w.c,c,w.c,w.th]:[w.c,a,w.c,c,w.th];
 function elWalls(b){const S=[];effWalls(b).forEach(w=>{let a=w.a0;w.ops.forEach(o=>{if(o.m0>a)S.push(wseg(w,a,o.m0));a=Math.max(a,o.m1)});if(w.a1>a)S.push(wseg(w,a,w.a1))});return S}
 // väggens delar mellan tvärgående väggar (invändiga mått, så som man mäter med laser)
 function wParts(b,w){const E=effWalls(b),ax=w.ori==='h'?'x':'y';
-  const C=E.filter(p=>p.ori!==w.ori&&p.c>=w.a0-1&&p.c<=w.a1+1&&w.c>=p.a0-p.th/2-1&&w.c<=p.a1+p.th/2+1).map(p=>({pos:p.c,th:p.th,base:p.base.c,key:p.key,ext:isExt(b,p.base)})).sort((a,c)=>a.pos-c.pos);
+  // även väggar som slutar mot väggens yta (t.ex. egna väggar) delar den
+  const C=E.filter(p=>p.ori!==w.ori&&p.c>=w.a0-1&&p.c<=w.a1+1&&w.c>=p.a0-p.th/2-w.th/2-1&&w.c<=p.a1+p.th/2+w.th/2+1).map(p=>({pos:p.c,th:p.th,base:p.base.c,key:p.key,ext:isExt(b,p.base)})).sort((a,c)=>a.pos-c.pos);
   const P=[];if(!C.length||C[0].pos-C[0].th/2>w.a0+2)P.push({pos:w.a0,th:0,base:w.base.a0,free:true});
   C.forEach(c=>{if(!P.length||c.pos-P[P.length-1].pos>2)P.push(c)});
   if(P[P.length-1].pos+P[P.length-1].th/2<w.a1-2)P.push({pos:w.a1,th:0,base:w.base.a1,free:true});
@@ -1719,7 +1723,8 @@ function elSVG(b){if(elUI.mode==='tak'&&b==='stugan'){const vb=roofVB();return`<
   else{const w=effWalls(b).find(x=>x.key===elUI.wsel);if(w){const n=w.ori==='h'?[0,1]:[1,0],off=w.th/2+16,side=inSide(b,w),so=elUI.osel&&elUI.osel.key===w.key?w.ops.find(o=>Math.abs(o.o0-elUI.osel.o0)<.5):null;
     const PP=wParts(b,w);let parts=PP;if(so){const p=PP.find(pp=>so.m0>=pp.s-1&&so.m0<=pp.e+1)||PP[0];parts=[{s:p.s,e:so.m0},{s:so.m0,e:so.m1},{s:so.m1,e:p.e}].filter(q=>q.e-q.s>.5).map(q=>({...q,L:q.e-q.s}))}
     parts.forEach(p=>{const q=wseg(w,p.s,p.e),dx=n[0]*off*side,dy=n[1]*off*side,mx=(q[0]+q[2])/2+dx,my=(q[1]+q[3])/2+dy;
-      g+=`<g pointer-events="none"><line x1="${q[0]+dx}" y1="${q[1]+dy}" x2="${q[2]+dx}" y2="${q[3]+dy}" stroke="#f26b2e" stroke-width="1.5"/>`+[[q[0],q[1]],[q[2],q[3]]].map(e=>`<line x1="${e[0]+dx-n[1]*6}" y1="${e[1]+dy-n[0]*6}" x2="${e[0]+dx+n[1]*6}" y2="${e[1]+dy+n[0]*6}" stroke="#f26b2e" stroke-width="1.5" transform="rotate(0)"/>`).join('')+
+      const t=[n[1],n[0]],gp=2;   // varje del en egen måttlinje, med tvärstreck där den möter väggarna
+      g+=`<g pointer-events="none"><line x1="${q[0]+dx+t[0]*gp}" y1="${q[1]+dy+t[1]*gp}" x2="${q[2]+dx-t[0]*gp}" y2="${q[3]+dy-t[1]*gp}" stroke="#f26b2e" stroke-width="2"/>`+[[q[0],q[1]],[q[2],q[3]]].map(e=>`<line x1="${e[0]+dx-n[0]*9}" y1="${e[1]+dy-n[1]*9}" x2="${e[0]+dx+n[0]*9}" y2="${e[1]+dy+n[1]*9}" stroke="#f26b2e" stroke-width="2.5"/><line x1="${e[0]}" y1="${e[1]}" x2="${e[0]+dx}" y2="${e[1]+dy}" stroke="#f26b2e" stroke-width="1" opacity=".5"/>`).join('')+
         `<text x="${mx+(w.ori==='v'?8*side:0)}" y="${my+(w.ori==='h'?(side>0?16:-6):4)}" text-anchor="${w.ori==='h'?'middle':side>0?'start':'end'}" fill="#f26b2e" font-size="15" font-weight="700" font-family="Rajdhani">${Math.round(p.L)} cm</text></g>`})}}
   if(mode==='vaggar'&&elUI.draw&&elUI.draw.p0){const p0=elUI.draw.p0;g+=`<g pointer-events="none"><line id="wprev" x1="${p0.x}" y1="${p0.y}" x2="${p0.x}" y2="${p0.y}" stroke="#f26b2e" stroke-width="10" opacity=".7"/><circle cx="${p0.x}" cy="${p0.y}" r="6" fill="#f26b2e"/><text id="wprevt" x="${p0.x+10}" y="${p0.y-10}" fill="#f26b2e" font-size="16" font-weight="700" font-family="Rajdhani"></text></g>`}
   return`<svg viewBox="${vb.join(' ')}" role="group" aria-label="Ritning, ${esc(EL_B[b].name)}">${g}</svg>`}
