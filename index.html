@@ -350,6 +350,9 @@ body.noscroll{overflow:hidden}
 .prg table{width:100%;border-collapse:collapse}.prg th,.prg td{border:.25mm solid #000;padding:1.1mm 1.6mm;text-align:left;vertical-align:top}.prg th{background:#eee;color:#000;font-weight:700}.prg h2,.prg h3,.prg td{color:#000;font-family:Arial,Helvetica,sans-serif}.prg .nt{font-size:2.6mm;color:#444;margin-top:5mm}
 @media print{body.prmode>*:not(#prOut){display:none!important}body.prmode{background:#fff!important;margin:0;overflow:visible}#prOut{position:static;background:#fff;overflow:visible}.prbar{display:none!important}.prpages{padding:0}
  .prs{zoom:1!important;margin:0;box-shadow:none;break-after:page;page-break-after:always}.prs:last-child{break-after:auto;page-break-after:auto}}
+.mfs{border:1px solid #33372d;border-radius:6px;padding:6px 10px 10px;margin:10px 0}.mfs legend{padding:0 4px;color:var(--mute,#a4a898);font-size:13px}
+.mp{margin:8px 0 10px}.mp>label{display:block;margin-bottom:4px}.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.m3 input{width:100%;box-sizing:border-box;min-width:0}
+.mp .msum{margin:4px 0}.mman{margin:-4px 0 8px}.mman summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}.mman input{margin-top:4px}
 /* kompakt sidhuvud och rutor (10 dec) */
 @media(min-width:701px){
 .top{padding-bottom:8px;margin-bottom:12px}
@@ -677,7 +680,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-14 10:05';
+const BUILD='2026-12-14 10:08';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1407,7 +1410,8 @@ $('#u').value=get('sb_url')||CONFIG.supabaseUrl;$('#k').value=get('sb_key')||CON
 $('#cfg').addEventListener('submit',e=>{e.preventDefault();set('sb_demo')('');set('sb_url')($('#u').value.trim());set('sb_key')($('#k').value.trim());$('#msg').textContent='Hämtar…';load()});
 $('#demo').addEventListener('click',()=>{set('sb_demo')('1');$('#msg').textContent='Demoläge.';load()});
 $$('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#'+b.dataset.copy).textContent);b.textContent='Kopierat!'}catch(e){b.textContent='Markera och kopiera'}setTimeout(()=>b.textContent='Kopiera',2000)}));
-const ro=new ResizeObserver(()=>render());ro.observe(document.querySelector('main'));
+// rita om bara när bredden ändras (inte när innehållet blir högre, då tappar man fokus i rutor man skriver i)
+let roW=0;const ro=new ResizeObserver(E=>{const w=Math.round(E[0].contentRect.width);if(w===roW)return;roW=w;render()});ro.observe(document.querySelector('main'));
 
 function authFromLink(){const h=location.hash.slice(1);if(!/access_token=|error_code=/.test(h))return false;
   const q=new URLSearchParams(h);history.replaceState(null,'',location.pathname+'#oversikt');
@@ -1764,13 +1768,26 @@ function cSide(b,c){const dp=deadPhases(),G=(c.groups||[]).map(g=>({g,ref:c.id+'
     (G.length?G.map(({g,ref})=>{const o=grpOut(ref),ph=!g.out&&o;return`<div class="grp${o?' out':''}"><div><i class="gsw" style="background:${grpCol(ref)}"></i><b>Grupp ${esc(g.n||'?')}</b>${g.a?' · '+g.a+' A':''}${g.fas?' · '+g.fas:''}${g.jfb?' · JFB':''}<br><span class="note">${esc(g.name||'Ingen beskrivning')} · ${cnt(ref)} saker${ph?' · ingen ström (fasen)':g.out?' · markerad som löst':''}</span></div>
       <div class="row" style="margin:6px 0 0"><button class="btn g" type="button" data-ghl="${ref}" aria-pressed="${elUI.hlGrp===ref}">${elUI.hlGrp===ref?'Dölj':'Visa på ritningen'}</button><button class="btn g" type="button" data-gout="${ref}">${g.out?'Säkringen är på igen':'Säkringen har löst'}</button></div></div>`}).join(''):'<p class="note">Inga grupper inlagda. Lägg in dem under El genom att trycka på elcentralen.</p>')+
     `<div class="row"><button class="btn g" type="button" data-elact="cclose">Tillbaka</button></div>`}
+// ---- uppmätning: 2–3 mätvärden per väggdel och takhöjd, medel förs in i ritningen ----
+// värden sparas i modellen (meas), nyckel "väggnyckel|del" eller "väggnyckel|h". Meter (4,553) räknas om till cm.
+const mParse=v=>{v=String(v||'').trim().replace(',','.').replace(/[^\d.]/g,'');if(!v)return null;let n=+v;if(!Number.isFinite(n)||n<=0)return null;if(n<20)n*=100;return Math.round(n*10)/10};
+function mStats(e){const v=((e&&e.v)||[]).filter(x=>x!=null);if(!v.length)return null;const avg=v.reduce((a,c)=>a+c,0)/v.length;return{n:v.length,avg:Math.round(avg*10)/10,spread:Math.round((Math.max(...v)-Math.min(...v))*10)/10}}
+function mSumTxt(e,cur){const S=mStats(e);if(!S)return'Inte uppmätt än.';const d=Math.round((S.avg-cur)*10)/10;
+  return`Medel <b>${fmt(S.avg,1)} cm</b> av ${S.n} mätning${S.n>1?'ar':''}${S.n>1?` · skillnad ${fmt(S.spread,1)} cm${S.spread>1?' <b style="color:#e0a24f">⚠ över 1 cm: väggen lutar eller är skev, mät gärna en gång till</b>':''}`:' · mät minst en gång till'}`+
+    (Math.abs(d)>=.5?` · ritningen ${d>0?'är '+fmt(d,1)+' cm kortare':'är '+fmt(-d,1)+' cm längre'}`:' · stämmer med ritningen')}
+function mBlock(b,w,k,lab,cur,n){const M=mdl(b),e=(M.meas||{})[w.key+'|'+k],S=mStats(e),ok=S&&Math.abs(S.avg-cur)>=.5;
+  return`<div class="mp" data-mk-box="${k}"><label>${lab}: <b>${Math.round(cur)} cm</b> på ritningen</label><div class="m3">${[...Array(n)].map((_,i)=>`<input type="text" inputmode="decimal" autocomplete="off" aria-label="${lab}, mätning ${i+1}" placeholder="Mät ${i+1}" data-mk="${k}" data-mi="${i}" value="${e&&e.v&&e.v[i]!=null?String(e.v[i]).replace('.',','):''}">`).join('')}</div>`+
+    `<p class="note msum">${mSumTxt(e,cur)}</p><button class="btn g" type="button" data-mapply="${k}" ${ok?'':'hidden'}>Använd medel ${S?fmt(S.avg,1):''} cm</button></div>`}
+function mStart(b){const all=effWalls(b).filter(x=>!x.extra),done=all.filter(x=>mDone(b,x)).length;
+  return`<h3>Mät upp ${esc(EL_B[b].name)}</h3><p class="note" style="margin-top:0">${done} av ${all.length} väggar uppmätta (minst 2 mätningar per del och takhöjden). Knappen tar dig vägg för vägg.</p><div class="row"><button class="btn" type="button" data-mnext="1">${done?'Fortsätt mäta':'Börja mäta'} →</button></div>`}
+const mDone=(b,w)=>{const M=mdl(b).meas||{},P=w.extra?[]:wParts(b,w);return P.every((_,i)=>((M[w.key+'|'+i]||{}).v||[]).filter(x=>x!=null).length>=2)&&((M[w.key+'|h']||{}).v||[]).filter(x=>x!=null).length>=1};
 function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel),pl=elUI.place,dr=elUI.draw;
   const nb=`<div class="row" style="margin:0 0 10px"><button class="btn${dr?'':' g'}" type="button" data-elact="wdraw">+ Ny vägg</button>${['fonster','dorr'].map(t=>`<button class="btn${pl===t?'':' g'}" type="button" data-opadd="${t}">+ ${OP_N[t]}</button>`).join('')}<button class="btn${dr&&dr.kind==='bound'?'':' g'}" type="button" data-elact="bdraw">+ Rumsgräns</button>${dr||pl?'<button class="btn g" type="button" data-elact="wdrawx">Avbryt</button>':''}</div>`+
     (dr?`<p class="elhint">${dr.kind==='bound'?(dr.p0?'Tryck där rumsgränsen slutar.':'Tryck där rumsgränsen börjar, nära en vägg.'):dr.p0?'Tryck där väggen slutar. Den stannar vid första väggen i vägen och fästs kant i kant.':'Tryck där väggen börjar. Trycker du nära en vägg fästs den i väggens kant, rakt ut från den.'}</p>`:'')+
     (pl?`<p class="elhint">Tryck på väggen där ${pl==='fonster'?'fönstret':'dörren'} ska sitta. Sedan kan du dra den längs väggen och skriva in exakta mått.</p>`:'');
   if(!w&&elUI.bsel){const d=rbounds(b).find(x=>x.id===elUI.bsel);if(d)return nb+`<h3>Rumsgräns</h3><p class="note" style="margin-top:0">En osynlig gräns som delar en öppen yta i två rum. Den syns bara här under Väggar &amp; mått.</p><div class="row"><button class="btn g" type="button" data-elact="bdel" style="border-color:#7a3a2a">Ta bort rumsgränsen</button><button class="btn g" type="button" data-elact="rclose">Klar</button></div>`}
   if(!w&&elUI.rsel){const r=roomAt(b,elUI.rsel.x,elUI.rsel.y);if(r)return nb+roomSide(b,r,true)}
-  if(!w)return nb+`<h3>Väggar, fönster och dörrar</h3><p class="note" style="margin-top:0">Måtten runt huset är som på en byggritning: närmast huset fönster och dörrar, sedan väggar och rum (från ytterväggens utsida, väggtjocklekar och rummens invändiga mått) och ytterst hela längden.</p><p class="note">Tryck på en vägg för att ändra dess mått, takhöjd och öppningar. Fönster och dörrar kan du dra längs väggen. Tryck i ett rum för att ge det ett namn.</p><p class="note">Översiktsbilden ritas om för hand när måtten är klara.</p>`;
+  if(!w)return nb+mStart(b)+`<h3>Väggar, fönster och dörrar</h3><p class="note" style="margin-top:0">Måtten runt huset är som på en byggritning: närmast huset fönster och dörrar, sedan väggar och rum (från ytterväggens utsida, väggtjocklekar och rummens invändiga mått) och ytterst hela längden.</p><p class="note">Tryck på en vägg för att ändra dess mått, takhöjd och öppningar. Fönster och dörrar kan du dra längs väggen. Tryck i ett rum för att ge det ett namn.</p><p class="note">Översiktsbilden ritas om för hand när måtten är klara.</p>`;
   const P=wParts(b,w),dir=w.ori==='h'?['vänster','höger','vågrät']:['övre','nedre','lodrät'],ext=!w.extra&&isExt(b,w.base);
   let h=`<h3>${w.extra?'Egen vägg':ext?'Yttervägg':'Innervägg'}, ${dir[2]}</h3><p class="note" style="margin-top:0">${w.th} cm tjock.${w.extra?'':' Delarna räknas från '+dir[0]+' till '+dir[1]+', invändigt mellan väggarna.'}</p>`;
   if(w.extra){const X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key)||{},both=X.j0&&X.j1,mv=X.fix||(X.j1&&!X.j0?'a0':'a1');
@@ -1780,8 +1797,10 @@ function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel),pl=elUI.place,d
     const ax=w.ori==='h'?'y':'x',m=elMeasure(b,w.ori==='h'?{x:(w.a0+w.a1)/2,y:w.c}:{x:w.c,y:(w.a0+w.a1)/2},ax),lo=m.lo==null?'':Math.round(w.c-w.th/2-m.lo),hi=m.hi==null?'':Math.round(m.hi-(w.c+w.th/2)),N=w.ori==='h'?['övre','nedre']:['vänster','höger'];
     h+=`<div class="two"><div><label for="wpl">Från ${N[0]} vägg, cm</label><input type="number" inputmode="numeric" id="wpl" data-wpos="lo" value="${lo}" ${m.lo==null?'disabled':''}></div><div><label for="wph">Från ${N[1]} vägg, cm</label><input type="number" inputmode="numeric" id="wph" data-wpos="hi" value="${hi}" ${m.hi==null?'disabled':''}></div></div>`+
       `<label for="wth">Väggens tjocklek, cm</label><input type="number" inputmode="numeric" id="wth" value="${w.th}">`}
-  else h+=P.map((p,i)=>`<label for="wp${i}">Del ${i+1}, invändigt mått, cm</label><input type="number" inputmode="numeric" id="wp${i}" data-wpart="${i}" value="${Math.round(p.L)}">`).join('');
-  h+=`<label for="wh">Takhöjd vid väggen, cm</label><input type="number" inputmode="numeric" id="wh" value="${w.h}">`;
+  else h+=`<fieldset class="mfs"><legend>Uppmätning</legend><p class="note" style="margin:0 0 6px">Mät mellan väggarnas ytor, 2–3 gånger längs väggen (t.ex. nära golvet, mitt på och nära taket). Skriv i cm eller som lasern visar i meter.</p>`+
+    P.map((p,i)=>mBlock(b,w,i,P.length>1?`Del ${i+1}, invändigt`:'Invändigt mått',p.L,3)+`<details class="mman"><summary>Skriv in måttet direkt</summary><input type="number" inputmode="numeric" id="wp${i}" data-wpart="${i}" value="${Math.round(p.L)}" aria-label="Del ${i+1}, invändigt mått, cm"></details>`).join('')+
+    mBlock(b,w,'h','Takhöjd vid väggen',w.h,2)+`</fieldset>`;
+  if(w.extra)h+=`<label for="wh">Takhöjd vid väggen, cm</label><input type="number" inputmode="numeric" id="wh" value="${w.h}">`;
   const sideN=sd=>{if(ext)return sd===inSide(b,w)?'Inåt':'Utåt';const m=(w.a0+w.a1)/2,k=w.th/2+20,r=roomAt(b,w.ori==='h'?m:w.c+sd*k,w.ori==='h'?w.c+sd*k:m);return r?'Mot '+r.name.toLowerCase():w.ori==='h'?(sd>0?'Nedåt på ritningen':'Uppåt på ritningen'):(sd>0?'Åt höger på ritningen':'Åt vänster på ritningen')};
   const sel=(id,f,i,opts,v)=>`<select id="${id}${i}" data-op="${i}" data-f="${f}">${opts.map(([k,n])=>`<option value="${k}" ${String(v)===String(k)?'selected':''}>${n}</option>`).join('')}</select>`;
   h+=`<fieldset><legend>Fönster och dörrar</legend>`+(w.ops.length?w.ops.map((o,i)=>{const pi=P.findIndex(p=>o.m0>=p.s-1&&o.m0<=p.e+1),p=P[pi]||P[0],off=Math.round(o.m0-(p?p.s:w.a0)),off2=Math.round((p?p.e:w.a1)-o.m1),sd=opSide(b,w,o),on=elUI.osel&&elUI.osel.key===w.key&&Math.abs(elUI.osel.o0-o.o0)<.5;
@@ -1792,7 +1811,7 @@ function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel),pl=elUI.place,d
       if((o.win||'fast')!=='fast')f+=`<div class="two"><div><label for="osd${i}">Åt vilket håll</label>${sel('osd','side',i,[[-1,sideN(-1)],[1,sideN(1)]],sd)}</div>${(o.win||'fast')==='sido'?`<div><label for="ohg${i}">Gångjärn</label>${sel('ohg','hinge',i,[[0,dir[0].replace(/^./,c=>c.toUpperCase())+' sida'],[1,dir[1].replace(/^./,c=>c.toUpperCase())+' sida']],o.hinge?1:0)}</div>`:'<div></div>'}</div>`}
     if(o.t==='dorr')f+=`<div class="two"><div><label for="osd${i}">Öppnas</label>${sel('osd','side',i,[[-1,sideN(-1)],[1,sideN(1)]],sd)}</div><div><label for="ohg${i}">Gångjärn</label>${sel('ohg','hinge',i,[[0,dir[0].replace(/^./,c=>c.toUpperCase())+' sida'],[1,dir[1].replace(/^./,c=>c.toUpperCase())+' sida']],o.hinge?1:0)}</div></div>`;
     return f+`<div class="row" style="margin-top:6px"><button class="btn g" type="button" data-opdel="${i}" style="border-color:#7a3a2a;min-height:34px">Ta bort</button></div></div>`}).join(''):'<p class="note" style="margin:2px 0">Inga på den här väggen. Använd knapparna överst och tryck på väggen.</p>')+`</fieldset>`;
-  h+=`<div class="row"><button class="btn g" type="button" data-elact="wdone">Klar</button>${w.extra?'<button class="btn g" type="button" data-elact="wdel" style="border-color:#7a3a2a">Ta bort väggen</button>':'<button class="btn g" type="button" data-elact="wreset">Återställ väggen</button>'}</div>`;
+  h+=`<div class="row"><button class="btn" type="button" data-mnext="1">Nästa vägg att mäta →</button><button class="btn g" type="button" data-elact="wdone">Klar</button>${w.extra?'<button class="btn g" type="button" data-elact="wdel" style="border-color:#7a3a2a">Ta bort väggen</button>':'<button class="btn g" type="button" data-elact="wreset">Återställ väggen</button>'}</div>`;
   return nb+h}
 // ändra ett mått: sträck ritningen vid väggen där delen slutar
 // innervägg i slutet: bara den väggen flyttas (rummen bredvid ändras). Yttervägg eller fri ände: huset sträcks, allt bortom följer med.
@@ -1825,7 +1844,8 @@ const ELH={st:{},last:{},busy:false};
 function elSave(b){const cur=JSON.stringify(EL[b]);if(!ELH.busy&&ELH.last[b]!=null&&ELH.last[b]!==cur){(ELH.st[b]=ELH.st[b]||[]).push(ELH.last[b]);if(ELH.st[b].length>60)ELH.st[b].shift()}ELH.last[b]=cur;try{localStorage.setItem('elplan_v1',JSON.stringify(EL))}catch(e){}clearTimeout(elSaveT);elSaveT=setTimeout(()=>elPush(b),700)}
 async function elPush(b){if(elUI.remote===false)return;const tok=await authToken(sbU(),sbK());if(!tok)return;
   try{const r=await fetch(`${sbU()}/rest/v1/el_plan`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+tok,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{building:b,data:EL[b],updated_at:new Date().toISOString()}])});
-    if(!r.ok){elUI.remote=false}else{elUI.remote=true;elUI.msg='Sparat.'}}catch(e){}if(view==='installningar')elRender(elUI.b)}
+    if(!r.ok){elUI.remote=false}else{elUI.remote=true;elUI.msg='Sparat.'}}catch(e){}
+  const bx=document.querySelector('[data-elp]'),ae=document.activeElement;if(bx&&ae&&bx.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)){const m=bx.querySelector('.elmsg');if(m)m.textContent=elUI.remote===false?'Sparas bara på den här enheten tills tabellen el_plan finns i Supabase.':elUI.msg||''}else if(view==='installningar')elRender(elUI.b)}
 async function elLoadRemote(u,k){const tok=await authToken(u,k);if(!tok)return;
   try{const r=await fetch(`${u}/rest/v1/el_plan?select=building,data`,{headers:{apikey:k,Authorization:'Bearer '+tok}});
     if(!r.ok){elUI.remote=false;return}elUI.remote=true;const rows=await r.json();rows.forEach(x=>{if(EL[x.building]&&x.data&&Array.isArray(x.data.items)){EL[x.building]=x.data;ELH.last[x.building]=null;ELH.st[x.building]=[]}});
@@ -1904,12 +1924,23 @@ document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');i
   const pos=T.wall?elSnap(b,t,q.x,q.y):{x:q.x,y:q.y,ori:'h',side:1};if(!pos){elUI.msg='Hittade ingen vägg att fästa den på.';elRender(b);return}
   const bp=elInvPt(b,pos.x,pos.y),it={id:Math.random().toString(36).slice(2,9),t,x:Math.round(bp[0]),y:Math.round(bp[1]),ori:pos.ori,side:pos.side,h:T.h,name:'',on:false,links:T.btns?Array.from({length:T.btns},()=>[]):undefined};
   EL[b].items.push(it);elUI.sel=it.id;elSave(b);elRender(b)});
+document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp;
+  const ap=e.target.closest('[data-mapply]');if(ap){const w=effWalls(b).find(q=>q.key===elUI.wsel);if(!w)return;const k=ap.dataset.mapply,S=mStats((mdl(b).meas||{})[w.key+'|'+k]);if(!S)return;
+    if(k==='h'){const M=mdl(b);M.walls[w.key]=M.walls[w.key]||{};M.walls[w.key].h=Math.round(S.avg)}else wSetPart(b,w,+k,Math.round(S.avg));
+    elUI.msg='Medelvärdet är infört i ritningen. Ångra med ↶ om det blev fel.';elSave(b);elRender(b);if(view==='rum')renderRooms();return}
+  if(e.target.closest('[data-mnext]')){const W=effWalls(b).filter(x=>!x.extra),i0=W.findIndex(x=>x.key===elUI.wsel),L=[...W.slice(i0+1),...W.slice(0,i0+1)],nx=L.find(x=>!mDone(b,x)&&x.key!==elUI.wsel);
+    if(!nx){elUI.msg='Alla väggar är uppmätta.';elUI.wsel=null;elRender(b);return}elUI.wsel=nx.key;elUI.osel=null;elUI.msg='';elRender(b);
+    setTimeout(()=>{const f=box.querySelector('[data-mk]');if(f){f.focus({preventScroll:true});f.closest('.mfs').scrollIntoView({block:'nearest'})}},50)}});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const ig=e.target.closest&&e.target.closest('.elsvg .it');if(ig){e.preventDefault();const r=ig.getBoundingClientRect();ig.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2}))}});
 document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]');if(!box)return;const b=box.dataset.elp,x=e.target;
   if(x.id==='rname'&&elUI.rsel){const r=roomAt(b,elUI.rsel.x,elUI.rsel.y),A=roomsAuto(b);if(!r)return;const N=rnamesEdit(b),nm=x.value.trim();
     const i=N.findIndex(q=>{const p=mapPt(b,q.x,q.y);return A.at(p[0],p[1])===r.id});if(i>=0){if(nm)N[i].name=nm;else N.splice(i,1)}else if(nm){const bp=elInvPt(b,elUI.rsel.x,elUI.rsel.y);N.push({x:Math.round(bp[0]),y:Math.round(bp[1]),name:nm})}
     elSave(b);elRender(b);return}
   if(elUI.mode==='vaggar'){const w=effWalls(b).find(q=>q.key===elUI.wsel);if(!w)return;
+    if(x.dataset.mk!=null){const M=mdl(b);M.meas=M.meas||{};const k=w.key+'|'+x.dataset.mk,e=M.meas[k]=M.meas[k]||{v:[]},v=mParse(x.value);e.v[+x.dataset.mi]=v;e.d=new Date().toISOString().slice(0,10);
+      if(v!=null)x.value=String(v).replace('.',',');const P=wParts(b,w),cur=x.dataset.mk==='h'?w.h:(P[+x.dataset.mk]||{}).L||0,bx=x.closest('[data-mk-box]'),S=mStats(e);
+      if(bx){bx.querySelector('.msum').innerHTML=mSumTxt(e,cur);const ab=bx.querySelector('[data-mapply]');ab.hidden=!(S&&Math.abs(S.avg-cur)>=.5);if(S)ab.textContent='Använd medel '+fmt(S.avg,1)+' cm'}
+      elSave(b);return}
     if(x.dataset.wpart!=null)wSetPart(b,w,+x.dataset.wpart,+x.value);
     else if(x.id==='wlen'&&w.extra){const X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key),v=+x.value;if(X&&v>=20){const d=Math.round(v-(w.a1-w.a0)),mv=X.fix||(X.j1&&!X.j0?'a0':'a1');if(mv==='a1')X.a1+=d;else X.a0-=d}}
     else if(x.id==='wfix'&&w.extra){const X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key);if(X)X.fix=x.value}
