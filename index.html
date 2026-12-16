@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 17:59';
+const BUILD='2026-12-16 19:10';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -875,20 +875,23 @@ function months(){const g={},now=new Date();
     if(m.inv){const f=m.inv,sp=(typeof SPOT!=='undefined'&&SPOT[m.y]||[])[m.m],eh=f.elhandel!=null?f.elhandel:(sp!=null?f.kwh*(sp*1.25+CONFIG.prices.paslag)/100:0);
       m.kwh=f.kwh;m.fixed=gridFixed(new Date(m.y,m.m,15));m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'elhandel uppskattad':''}
     else{const W=wholeMonth(m.y,m.m);
-      if(W){m.whole=true;m.kwh=W.kwh;m.fixed=W.fixed;m.total=W.kr;m.var=W.kr-W.fixed;m.est=true;m.fc=W.fc;m.src=(W.meas?'elmätaren':W.part?'elmätaren + uppskattning':'uppskattning')+(m.cur?' · pågår':'')}
+      if(W){m.whole=true;m.kwh=W.kwh;m.fixed=W.fixed;m.total=W.kr;m.var=W.kr-W.fixed;m.est=true;m.fc=W.fc;m.elhandel=W.elhandel;m.natR=W.natRorligt;m.sp=W.sp;m.meas=W.meas;m.src=(W.meas?'elmätaren':W.part?'elmätaren + uppskattning':'uppskattning')+(m.cur?' · pågår':'')}
       else{m.kwh=m.el+m.homey;m.fixed=gridFixed(new Date(m.y,m.m,15))*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}}
     if(m.inv)m.whole=true;
     return m})}
 // hela fastigheten en månad utan räkning: elmätaren (glapp tappar inget), dagar före elmätaren uppskattas från elementen + övrig förbrukning.
 // Pris: månadens snitt av totalpriset (Borås tar månadens snittpris), plus fast avgift. Pågående månad: hittills och beräknat hela månaden (fcCalc).
 function wholeMonth(y,mo){const s0=meterFirstT(),now=new Date(),a=new Date(y,mo,1),e=new Date(y,mo+1,1);if(!s0||s0>=e||a>now)return null;
-  const cur=now>=a&&now<e;if(cur){const F=fcCalc();if(!F)return null;const dim=F.dim;return{kwh:F.mtd.kwh,kr:F.mtd.kr,fixed:gridFixed()*(now.getDate()-1+(now-new Date(now.toDateString()))/864e5)/dim,meas:F.mtd.meas,part:true,fc:F.month}}
+  // månadens snittspot (öre/kWh utan moms): sparade dygnsvärden, annars sidans spottabell
+  const SX=(st.extra||[]).filter(x=>x.spot_ore!=null&&x.day>=a&&x.day<e),SP=st.pts.filter(p=>p.spot_ore!=null&&p.t>=a&&p.t<e),
+    sp=SX.length?SX.reduce((s,x)=>s+ +x.spot_ore,0)/SX.length:SP.length?SP.reduce((s,p)=>s+p.spot_ore,0)/SP.length:((SPOT[y]||[])[mo]??100),
+    split=(kwh,fixed)=>{const eh=kwh*(sp*1.25+CONFIG.prices.paslag)/100,nat=kwh*(gridOverf(new Date(y,mo,15),sp)+CONFIG.prices.skatt)*1.25/100;return{elhandel:eh,natRorligt:nat,fixed,kr:eh+nat+fixed}};
+  const cur=now>=a&&now<e;if(cur){const F=fcCalc();if(!F)return null;const dim=F.dim,fx=gridFixed()*(now.getDate()-1+(now-new Date(now.toDateString()))/864e5)/dim,S=split(F.mtd.kwh,fx),SF=split(F.month.kwh,gridFixed());
+    return{kwh:F.mtd.kwh,...S,meas:F.mtd.meas,part:true,sp,fc:{kwh:F.month.kwh,kr:SF.kr}}}
   const M=model(),tempOf=dd=>{const h=st.days.find(x=>x.day.toDateString()===dd.toDateString());return h&&h.temp_out!=null?+h.temp_out:2};
   let kwh=0,meas=true,any=false;for(let d=new Date(a);d<e;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){const r=dayUse(d,M,tempOf);kwh+=r.kwh;meas=meas&&r.meas;any=any||r.meas}
   if(!any)return null;
-  const X=(st.extra||[]).filter(x=>x.total_ore!=null&&x.day>=a&&x.day<e),P=st.pts.filter(p=>p.total_ore!=null&&p.t>=a&&p.t<e);
-  const pr=X.length?X.reduce((s,x)=>s+ +x.total_ore,0)/X.length/100:P.length?P.reduce((s,p)=>s+p.total_ore,0)/P.length/100:priceNow(),fixed=gridFixed(new Date(y,mo,15));
-  return{kwh,kr:kwh*pr+fixed,fixed,meas,part:!meas}}
+  return{kwh,...split(kwh,gridFixed(new Date(y,mo,15))),meas,part:!meas,sp}}
 const isStale=name=>{const s=(lastP().stale||'').toLowerCase();return !!name&&s.includes(name.toLowerCase())};
 
 // ---- grafer ----
@@ -1247,6 +1250,10 @@ function monthParts(m){const T=v=>(m.est?'≈ ':'')+fmt(v,0)+' kr';
     {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr inkl moms (16 A: 620 kr/mån 2026, 590 kr från januari 2027). Samma varje månad, oavsett hur mycket el ni använder.'},
     {v:nat,col:'#d9b96a',name:'Elnät rörligt (Kraftringen)',txt:fmt(nat,0)+' kr: överföring + energiskatt + moms för '+fmt(m.kwh,0)+' kWh.'},
     {v:Math.max(0,m.elhandel),col:'#f26b2e',name:'Elhandel (Borås)',txt:T(m.elhandel)+': själva elen (spotpris) + påslag + moms för '+fmt(m.kwh,0)+' kWh.'+(m.est?' Uppskattat tills Borås räkning kommer.':'')}]}
+  if(m.whole){const ek=m.n&&m.el>.5&&m.el<=m.kwh?' Varav elementen '+fmt(m.el,0)+' kWh.':'',hur=m.meas?'uppmätt med elmätaren':'elmätaren'+(m.cur?'':'')+' + uppskattning för dagar utan mätning',pa=m.cur?' hittills':'';return[
+    {v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift (Kraftringen)',txt:fmt(m.fixed,0)+' kr inkl moms'+(m.cur?' hittills ('+fmt(gridFixed(),0)+' kr × '+new Date().getDate()+'/'+new Date(m.y,m.m+1,0).getDate()+' dagar).':' (16 A).')},
+    {v:m.natR,col:'#d9b96a',name:'Elnät rörligt (Kraftringen)',txt:T(m.natR)+pa+': överföring + energiskatt + moms för '+fmt(m.kwh,0)+' kWh ('+hur+').'+ek},
+    {v:m.elhandel,col:'#f26b2e',name:'Elhandel (Borås)',txt:T(m.elhandel)+pa+': '+fmt(m.kwh,0)+' kWh × månadens snittpris '+fmt((m.sp||0)*1.25/100,2)+' kr inkl moms + påslag.'+(m.fc?' Hela månaden ≈ '+fmt(m.fc.kr,0)+' kr.':'')}]}
   return[{v:m.fixed,col:'#6f7a5e',name:'Fast nätavgift',txt:fmt(m.fixed,0)+' kr'+(m.cur?' hittills (620 kr × '+new Date().getDate()+'/'+new Date(m.y,m.m+1,0).getDate()+' dagar).':'.')},
     {v:Math.max(0,m.var),col:'#f26b2e',name:'Rörligt, bara elementen',txt:T(m.var)+' för elementens '+fmt(m.el,0)+' kWh (el + nät + skatt + moms).'}]}
 function monthBars(sel){const M=months().slice(-24),s=$(sel),W=s.clientWidth,H=s.clientHeight;if(!W)return;
