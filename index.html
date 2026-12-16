@@ -682,7 +682,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 14:57';
+const BUILD='2026-12-16 15:44';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1010,7 +1010,7 @@ function renderOverview(){
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
   const wxWhy=wx?'':CONFIG.lat==null?(st.src==='demodata'?'':'Saknar stugans position: plats.json hittas inte i Supabase.'):wxErr;
   $('#ovW').innerHTML=(wxWhy?`<p class="wxwhy">${esc(wxWhy)}</p>`:'')+`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${aq?'Givare · ':''}${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
-    [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',aq&&p.hum_out!=null?fmt(p.hum_out,0)+' %':c?fmt(c.relative_humidity_2m,0)+' %':'–'],['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
+    [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',aq&&p.hum_out!=null?fmt(p.hum_out,0)+' %':c?fmt(c.relative_humidity_2m,0)+' %':'–'],...(aq&&p.press_out!=null?[['Lufttryck',fmt(p.press_out,0)+' hPa']]:[]),['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
   // pris
   const pr=hourlyPrice();$('#ovPnow').innerHTML=fmt((p.total_ore||0)/100,2)+'<small>kr/kWh nu</small>';
   if(pr.length){const lo=pr.reduce((a,b)=>a.p<b.p?a:b),hi=pr.reduce((a,b)=>a.p>b.p?a:b);$('#ovPlh').textContent='Lägst '+fmt(lo.p/100)+' · Högst '+fmt(hi.p/100)+' · allt inräknat'}
@@ -1126,7 +1126,7 @@ function renderDevices(){
     ['Homey Pro','Egen förbrukning',fmt(p.homey_w,0)+' W',false],
     ['SE4 – Malmö','Spotpris (Happy Spot Price)',fmt(p.spot_ore,1)+' öre/kWh',false],
     ['Elpris totalt','Homey-variabel',fmt((p.total_ore||0)/100,2)+' kr/kWh',false],
-    ['Ute vid stugan',outSrc(p),fmt(p.temp_out,1)+' °C',false]].concat(p.hum_out!=null?[['Luftfuktighet ute','Givaren under taket',fmt(p.hum_out,0)+' %',false]]:[]);
+    ['Ute vid stugan',outSrc(p),fmt(p.temp_out,1)+' °C',false]].concat(p.hum_out!=null?[['Luftfuktighet ute','Givaren under taket',fmt(p.hum_out,0)+' %',false]]:[]).concat(p.press_out!=null?[['Lufttryck ute','Givaren under taket',fmt(p.press_out,0)+' hPa',false]]:[]);
   {const PH=phaseState();if(PH)R.splice(5,0,['Elmätare, faser','Spänning och ström per fas',PH.f.u.map((v,i)=>'L'+(i+1)+' '+(v==null?'–':fmt(v,0)+' V')+' '+(PH.f.i[i]==null?'':fmt(PH.f.i[i],1)+' A')).join(' · '),PH.warn?'Fas saknas':false])}
   const sg=espSig();if(sg)R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);
   $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${typeof r[3]==='string'?esc(r[3]):r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
