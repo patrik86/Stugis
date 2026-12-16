@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 21:06';
+const BUILD='2026-12-16 22:27';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1150,21 +1150,29 @@ let RADN=0;
 function radSVG(X,Y){const id='radglow'+(++RADN);return`<defs><radialGradient id="${id}"><stop offset="0" stop-color="#ff5a30" stop-opacity=".6"/><stop offset=".5" stop-color="#ff3a1a" stop-opacity=".22"/><stop offset="1" stop-color="#ff3a1a" stop-opacity="0"/></radialGradient></defs>`+RADS.map(([k,x0,y0,w,dir])=>{const x=X(x0),y=Y(y0),H=heatOf(k),cx=x+w/2,cy=y+5+dir*28;
   return`<g pointer-events="none">${H.on?`<ellipse class="radg" cx="${cx}" cy="${cy}" rx="${(w*.9+40*H.f).toFixed(0)}" ry="${(45+35*H.f).toFixed(0)}" fill="url(#${id})" style="--o:${(.55+.45*H.f).toFixed(2)}"/>`:''}<rect x="${x}" y="${y}" width="${w}" height="10" rx="2" fill="${H.on?'#e2482c':'#4d5446'}" stroke="${H.on?'#ff9a6a':'#7d8570'}" stroke-width="1.5"/>${[1,2,3,4,5].map(i=>`<line x1="${x+w*i/6}" y1="${y+1}" x2="${x+w*i/6}" y2="${y+9}" stroke="${H.on?'#7a1d10':'#1b1e18'}" stroke-width="1"/>`).join('')}</g>`}).join('')}
 // inredningen ritas i förhållande till rummen (kök, WC, vardagsrum), så att den följer med när måtten ändras
-function furnSVG(withIn){const fu='stroke="#5c6352" stroke-width="2" fill="none"',RR=roomRects('stugan'),rm=n=>RR.find(r=>r.name===n),lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="#a4a898" font-size="15" font-family="Rajdhani" font-weight="700">${t}</text>`;let g='';
-  const V=rm('Vardagsrum');if(V){const kx=V.x1-24,ky=V.y0+24;g+=`<g transform="translate(${kx} ${ky}) rotate(45)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#2a2e27" stroke="#d9b96a" stroke-width="2"/><circle r="7" fill="none" stroke="#d9b96a" stroke-width="1.5"/></g><text x="${kx-30}" y="${ky+34}" text-anchor="middle" fill="#d9b96a" font-size="13" font-weight="700" font-family="Rajdhani">Kamin</text>`+
-    `<circle cx="${V.x0+120}" cy="${V.y0+60}" r="7" fill="#8fb2b4"/><circle cx="${V.x0+120}" cy="${V.y0+60}" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/>`}
+// inredningens läge räknas ut en gång ur rummen och väggarna och används av både planen och 3D-vyn, så de alltid stämmer med varandra och följer ändrade mått
+function furnGeo(){const RR=roomRects('stugan'),rm=n=>RR.find(r=>r.name===n),G={};
+  const V=rm('Vardagsrum');if(V)G.V={kx:V.x1-24,ky:V.y0+24,sx:V.x0+120,sy:V.y0+60};
   // köket: bänk längs väggen mot vardagsrummet med spisen innerst och diskbänken ytterst mot hallen, så långt som väggen går;
-  // längs väggen mot WC kyl/frys innerst och en bänk ut till väggens ände
-  const K=rm('Kök');if(K){const EW=effWalls('stugan'),end=(face,s)=>{const w=EW.find(q=>q.ori==='v'&&Math.abs(q.c+s*q.th/2-face)<4&&q.a0<K.y0+5);return w?Math.max(K.y1,w.a1):K.y1},d=60,x=K.x0,y=K.y0,yl=end(K.x0,1),h=yl-y,sp=Math.min(60,h/2),dk=Math.min(50,h-sp);
-    g+=`<rect x="${x}" y="${y}" width="${d}" height="${h}" ${fu}/><rect x="${x+5}" y="${y+5}" width="${d-10}" height="${sp-10}" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>`+
-      [[.3,.3,8],[.7,.28,9],[.3,.72,7],[.7,.72,6]].map(c=>`<circle cx="${x+5+(d-10)*c[0]}" cy="${y+5+(sp-10)*c[1]}" r="${c[2]}" ${fu}/>`).join('')+
-      `<rect x="${x+6}" y="${yl-dk}" width="${d-12}" height="${dk-6}" rx="3" ${fu}/><path d="M${x+d/2} ${yl-dk}v${dk-6}" ${fu}/>`;
-    const yr=end(K.x1,-1),kw=60,kd=Math.min(62,yr-y);g+=`<rect x="${K.x1-kw}" y="${y}" width="${kw}" height="${kd}" ${fu}/>`+lab(K.x1-kw/2,y+kd/2+6,'K/F')+(yr-y-kd>20?`<rect x="${K.x1-kw}" y="${y+kd}" width="${kw}" height="${yr-y-kd}" ${fu}/>`:'')}
+  // längs väggen mot WC kyl/frys innerst och en bänk ut till väggens ände. Överskåp över båda bänkarna, fläkt över spisen.
+  const K=rm('Kök');if(K){const EW=effWalls('stugan'),end=(face,s)=>{const w=EW.find(q=>q.ori==='v'&&Math.abs(q.c+s*q.th/2-face)<4&&q.a0<K.y0+5);return w?Math.max(K.y1,w.a1):K.y1};
+    const y=K.y0,yl=end(K.x0,1),h=yl-y,sp=Math.min(60,h/2),yr=end(K.x1,-1);G.K={x:K.x0,y,d:60,yl,sp,dk:Math.min(50,h-sp),xr:K.x1,yr,kw:60,kd:Math.min(62,yr-y)}}
   // WC: toalett vid övre väggen, duschhörna uppe till höger, tvättmaskin nere till höger
-  const W=rm('WC / dusch');if(W){const ww=W.x1-W.x0,wh=W.y1-W.y0,ds=Math.min(80,wh*.6,ww*.4),tm=Math.min(58,wh-ds),tx=W.x0+Math.min(28,ww*.2);
-    g+=`<rect x="${tx-14}" y="${W.y0+4}" width="28" height="16" rx="4" ${fu}/><ellipse cx="${tx}" cy="${W.y0+20+Math.min(18,wh*.14)}" rx="13" ry="${Math.min(18,wh*.14)}" ${fu}/>`+
-      `<path d="M${W.x1-ds} ${W.y0}v${ds*.45}q0 ${ds*.55} ${ds*.55} ${ds*.55}h${ds*.45}" ${fu}/>`+lab(W.x1-ds/2+6,W.y0+ds/2,'')+
-      (tm>=35?`<rect x="${W.x1-60}" y="${W.y1-tm}" width="58" height="${tm-2}" ${fu}/>`+lab(W.x1-31,W.y1-tm/2+5,'TM'):'')}
+  const W=rm('WC / dusch');if(W){const ww=W.x1-W.x0,wh=W.y1-W.y0,ds=Math.min(80,wh*.6,ww*.4);G.W={x0:W.x0,y0:W.y0,x1:W.x1,y1:W.y1,ds,tm:Math.min(58,wh-ds),tx:W.x0+Math.min(28,ww*.2),ry:Math.min(18,wh*.14)}}
+  return G}
+function furnSVG(withIn){const fu='stroke="#5c6352" stroke-width="2" fill="none"',fo='stroke="#5c6352" stroke-width="1.5" stroke-dasharray="4 3" fill="none"',lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="#a4a898" font-size="15" font-family="Rajdhani" font-weight="700">${t}</text>`,G=furnGeo();let g='';
+  if(G.V){const{kx,ky,sx,sy}=G.V;g+=`<g transform="translate(${kx} ${ky}) rotate(45)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#2a2e27" stroke="#d9b96a" stroke-width="2"/><circle r="7" fill="none" stroke="#d9b96a" stroke-width="1.5"/></g><text x="${kx-30}" y="${ky+34}" text-anchor="middle" fill="#d9b96a" font-size="13" font-weight="700" font-family="Rajdhani">Kamin</text>`+
+    `<circle cx="${sx}" cy="${sy}" r="7" fill="#8fb2b4"/><circle cx="${sx}" cy="${sy}" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/>`}
+  if(G.K){const{x,y,d,yl,sp,dk,xr,yr,kw,kd}=G.K;
+    g+=`<rect x="${x}" y="${y}" width="${d}" height="${yl-y}" ${fu}/><rect x="${x+5}" y="${y+5}" width="${d-10}" height="${sp-10}" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>`+
+      [[.3,.3,8],[.7,.28,9],[.3,.72,7],[.7,.72,6]].map(c=>`<circle cx="${x+5+(d-10)*c[0]}" cy="${y+5+(sp-10)*c[1]}" r="${c[2]}" ${fu}/>`).join('')+
+      `<rect x="${x+6}" y="${yl-dk}" width="${d-12}" height="${dk-6}" rx="3" ${fu}/><path d="M${x+d/2} ${yl-dk}v${dk-6}" ${fu}/>`+
+      `<rect x="${x}" y="${y+sp}" width="35" height="${yl-y-sp}" ${fo}/>`;
+    g+=`<rect x="${xr-kw}" y="${y}" width="${kw}" height="${kd}" ${fu}/>`+lab(xr-kw/2,y+kd/2+6,'K/F')+(yr-y-kd>20?`<rect x="${xr-kw}" y="${y+kd}" width="${kw}" height="${yr-y-kd}" ${fu}/><rect x="${xr-35}" y="${y+kd}" width="35" height="${yr-y-kd}" ${fo}/>`:'')}
+  if(G.W){const{x0,y0,x1,y1,ds,tm,tx,ry}=G.W;
+    g+=`<rect x="${tx-14}" y="${y0+4}" width="28" height="16" rx="4" ${fu}/><ellipse cx="${tx}" cy="${y0+20+ry}" rx="13" ry="${ry}" ${fu}/>`+
+      `<path d="M${x1-ds} ${y0}v${ds*.45}q0 ${ds*.55} ${ds*.55} ${ds*.55}h${ds*.45}" ${fu}/>`+
+      (tm>=35?`<rect x="${x1-60}" y="${y1-tm}" width="58" height="${tm-2}" ${fu}/>`+lab(x1-31,y1-tm/2+5,'TM'):'')}
   // ytterdörren (IN) ritas vid dörren i ytterväggen
   if(withIn){const d=effWalls('stugan').find(w=>w.ori==='v'&&w.ops.some(o=>o.t==='dorr')&&!roomAt('stugan',w.c+w.th/2+20,(w.ops.find(o=>o.t==='dorr').m0+w.ops.find(o=>o.t==='dorr').m1)/2));if(d){const o=d.ops.find(q=>q.t==='dorr'),W2=o.m1-o.m0,c=d.c;
     g+=`<path d="M${c} ${o.m0}H${c+W2}A${W2} ${W2} 0 0 1 ${c} ${o.m1}" stroke="#d9b96a" stroke-width="2" fill="none"/><text x="${c+W2*.55}" y="${o.m0+W2*.33}" fill="#d9b96a" font-size="14" font-family="'Share Tech Mono',monospace">IN</text>`}}
@@ -1990,6 +1998,9 @@ function rmMig(b){const M=mdl(b),R=roomRects(b);let ch=0;if(!M.rm)return 0;const
     const wd=q.o1-q.o0;q.o0=bo.o0;q.o1=bo.o0+wd;ch=1;R.forEach(r=>{const e=M.rm[r.name];if(e&&e.op&&e.op[w.key+'#'+i])delete e.op[w.key+'#'+i].a})})});
   // egna väggar vars uppmätta längd fördes in före 16 dec 18:00 hamnade fel när ritningen var sträckt; rättas en gång
   if(!M.mig||!M.mig.xwlen){M.mig=M.mig||{};M.mig.xwlen=1;effWalls(b).filter(w=>w.extra).forEach(w=>{const id=w.key.slice(2),X=(M.extra||[]).find(q=>q.id===id),S=rmAvg(((M.xw||{})[id]||{}).len);if(X&&S&&!(X.j0&&X.j1)&&Math.abs(S.avg-(w.a1-w.a0))>=1){xwSetLen(b,w,X,S.avg);ch=1}})}
+  // uttag som ritats på 30 cm bakom köksbänken sitter i själva verket ovanför bänkskivan, under överskåpen (ca 110 cm)
+  if(b==='stugan'&&(!M.mig||!M.mig.kuttag)){M.mig=M.mig||{};M.mig.kuttag=1;const G=furnGeo().K;if(G)(EL[b].items||[]).forEach(it=>{if(it.t!=='uttag'&&it.t!=='uttag2'||it.h>=90)return;
+    const L=it.x>=G.x-8&&it.x<=G.x+G.d&&it.y>=G.y&&it.y<=G.yl,R=it.x>=G.xr-G.kw&&it.x<=G.xr+8&&it.y>=G.y+G.kd&&it.y<=G.yr;if(L||R){it.h=110;ch=1}})}
   if(!M.mig||!M.mig.oph){M.mig=M.mig||{};M.mig.oph=1;R.forEach(r=>{const e=M.rm[r.name];Object.entries((e&&e.op)||{}).forEach(([key,v])=>{if(v.h==null||v.s==null)return;const[wk,ix]=key.split('#'),w=effWalls(b).find(q=>q.key===wk);if(!w)return;
     const ov=(M.walls[wk]||{}).ops,q=ov&&ov.find(z=>Math.abs(fmap(b,w.ori==='h'?'x':'y',z.o0)-w.ops[+ix].m0)<.5&&z.t==='fonster');if(q&&q.h===Math.round(v.h)&&q.sill===Math.round(v.s)){q.h=Math.round(v.h-v.s);ch=1}})})}
   return ch}
@@ -2583,12 +2594,16 @@ function e3Scene(b){const F=[],add=(q,col,kind)=>F.push({q,col,kind});
   const prism=(pts,z0,z1,col)=>{for(let k=0;k<pts.length;k++){const u=pts[k],v=pts[(k+1)%pts.length];add([[u[0],u[1],z0],[v[0],v[1],z0],[v[0],v[1],z1],[u[0],u[1],z1]],col,'side')}add(pts.map(q=>[q[0],q[1],z1]),col,'ftop');return F[F.length-1]};
   const onTop=(top,pts,z,col)=>{add(pts.map(q=>[q[0],q[1],z]),col,'ftop');F[F.length-1].over=top};
   const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
-  if(b==='stugan'){const off=(ax,ay)=>[fmap(b,'x',ax)+mvSum(b,'x',ax,ay,ay,60)-ax,fmap(b,'y',ay)+mvSum(b,'y',ay,ax,ax,60)-ay],sh=(o,P)=>P.map(q=>[q[0]+o[0],q[1]+o[1]]);
-    let o=off(568,162);prism(sh(o,[[568,141],[589,162],[568,183],[547,162]]),0,95,'#3a3d35');prism(sh(o,rect(564,158,572,166)),95,E3.cut?140:E3H[b],'#3a3d35');
-    o=off(637,220);const bank=prism(sh(o,rect(595,140,680,305)),0,90,'#8e8a7c');onTop(bank,sh(o,rect(602,150,674,210)),90.5,'#2a2e27');onTop(bank,sh(o,rect(605,262,638,300)),90.5,'#9fb4b6');onTop(bank,sh(o,rect(640,262,673,300)),90.5,'#9fb4b6');
-    o=off(809,225);prism(sh(o,rect(768,150,850,212)),0,E3.cut?140:185,'#d8d6cc');const b2=prism(sh(o,rect(768,212,850,300)),0,90,'#8e8a7c');
-    o=off(1000,220);const wc8=[...Array(10)].map((_,i)=>[907+17*Math.cos(i*Math.PI/5),195+24*Math.sin(i*Math.PI/5)]);prism(sh(o,wc8),0,40,'#e9e7dc');prism(sh(o,rect(893,150,921,168)),0,80,'#e9e7dc');
-    add(sh(o,rect(1008,140,1113,210)).map(q=>[q[0],q[1],1]),'#33403f','floor');prism(sh(o,rect(1015,238,1113,296)),0,85,'#e9e7dc');
+  if(b==='stugan'){const G=furnGeo();
+    if(G.V){const{kx,ky}=G.V;prism([[kx,ky-21],[kx+21,ky],[kx,ky+21],[kx-21,ky]],0,95,'#3a3d35');prism(rect(kx-4,ky-4,kx+4,ky+4),95,E3.cut?140:E3H[b],'#3a3d35')}
+    if(G.K){const{x,y,d,yl,sp,dk,xr,yr,kw,kd}=G.K,BK='#8e8a7c',SK='#e4e2d8';
+      const bank=prism(rect(x,y,x+d,yl),0,90,BK);onTop(bank,rect(x+5,y+5,x+d-5,y+sp-5),90.5,'#2a2e27');onTop(bank,rect(x+6,yl-dk,x+d/2-1,yl-6),90.5,'#9fb4b6');onTop(bank,rect(x+d/2+1,yl-dk,x+d-6,yl-6),90.5,'#9fb4b6');
+      prism(rect(x,y,x+d-8,y+sp),150,172,'#b9b7ad');if(yl-y-sp>10)prism(rect(x,y+sp,x+35,yl),145,215,SK);
+      prism(rect(xr-kw,y,xr,y+kd),0,185,'#d8d6cc');prism(rect(xr-kw,y,xr,y+kd),190,222,SK);
+      if(yr-y-kd>10){prism(rect(xr-kw,y+kd,xr,yr),0,90,BK);prism(rect(xr-35,y+kd,xr,yr),145,215,SK)}}
+    if(G.W){const{x0,y0,x1,y1,ds,tm,tx,ry}=G.W,wc8=[...Array(10)].map((_,i)=>[tx+13*Math.cos(i*Math.PI/5),y0+20+ry+ry*Math.sin(i*Math.PI/5)]);
+      prism(wc8,0,40,'#e9e7dc');prism(rect(tx-14,y0+2,tx+14,y0+20),0,80,'#e9e7dc');
+      add(rect(x1-ds,y0,x1,y0+ds).map(q=>[q[0],q[1],1]),'#33403f','floor');if(tm>=35)prism(rect(x1-60,y1-tm,x1-2,y1-2),0,85,'#e9e7dc')}
     RADS.forEach(([k,x0,y0,w])=>{const x=fmap(b,'x',x0),y=fmap(b,'y',y0),H=heatOf(k);prism(rect(x,y,x+w,y+10),18,68,H.on?'#e2482c':'#c9c7bc');if(H.on)F.push({kind:'heat',x:x+w/2,y:y+5,f:H.f})})}
   const wc='#9aa08c';
   effWalls(b).forEach(w=>{const H=E3.cut?Math.min(130,w.h):w.h,seg=(a,c,z0,z1)=>{const q=wseg(w,a,c);box(q[0],q[1],q[2],q[3],w.th,z0,z1,wc)};let a=w.a0;
