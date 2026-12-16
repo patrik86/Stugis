@@ -354,7 +354,7 @@ body.noscroll{overflow:hidden}
 .mp{margin:8px 0 10px}.mp>label{display:block;margin-bottom:4px}.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.m3 input{width:100%;box-sizing:border-box;min-width:0}
 .mp .msum{margin:4px 0}.mman{margin:-4px 0 8px}.mman summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}.mman input{margin-top:4px}
 .prs .prtak text{font-family:Arial,Helvetica,sans-serif;text-transform:none}
-[data-ml].on{stroke-width:5}.rml{display:block;font-size:13px;margin:2px 0 3px;color:var(--mute,#a4a898)}.rmh{display:block;margin:8px 0 4px}.rmtip{border-left:3px solid #f26b2e;padding:4px 8px;background:#1d1f19}.rmmv{margin:2px 0 6px}.rmmv summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}
+[data-ml].on{stroke-width:5}.rml{display:block;font-size:13px;margin:2px 0 3px;color:var(--mute,#a4a898)}.rmh{display:block;margin:8px 0 4px}.rmtip{border-left:3px solid #f26b2e;padding:4px 8px;background:#1d1f19}.rmmv{margin:2px 0 6px}.rmop{border-top:1px solid #343a2f;padding-top:6px;margin-top:6px}.mlo.on line{stroke-width:4}.mlo.on text{font-size:15px}.rmmv summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}
 /* kompakt sidhuvud och rutor (10 dec) */
 @media(min-width:701px){
 .top{padding-bottom:8px;margin-bottom:12px}
@@ -682,7 +682,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 13:30';
+const BUILD='2026-12-16 13:50';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1815,12 +1815,15 @@ const RM_HINT={'Kök':'Skåp, spis och kyl står längs väggarna. Mät ovanför
   'Vardagsrum':'L1 och D2 ligger en bit ut från kaminen och dess golvplåt, så att du kan mäta fritt. Flytta dem om något annat står i vägen.'};
 const RM_SIDE={L:['övre','nedre'],B:['vänstra','högra']};
 function rmOff(b,r,k,i){const p=(rmGet(b,r.name).pos||{})[k+i]??(RM_POS[r.name]||{})[k+i]??22,max=(k==='L'?r.y1-r.y0:r.x1-r.x0)-2;return Math.max(2,Math.min(max,p))}
-// närmaste väggyta från en punkt längs x (dir ±1) eller y; dörr- och fönsterhål räknas inte som vägg
-function rmHit(b,x,y,ax,dir,thru){let best=null;effWalls(b).forEach(w=>{if((ax==='x')!==(w.ori==='v'))return;const along=ax==='x'?y:x,pos=ax==='x'?x:y;
-  if(along<w.a0-w.th/2-.5||along>w.a1+w.th/2+.5)return;if(!thru&&w.ops.some(o=>along>o.m0+.5&&along<o.m1-.5))return;
-  const f=dir>0?w.c-w.th/2:w.c+w.th/2;if((f-pos)*dir<-.5)return;const d=Math.abs(f-pos);if(!best||d<best.d)best={d,f}});
-  if(!best&&!thru)return rmHit(b,x,y,ax,dir,true);   // linjen går genom en dörr eller ett fönster: mät till väggens linje (karmen eller glaset)
-  return best?best.f:null}
+// närmaste väggyta från en punkt längs x (dir ±1) eller y. Öppningar utan dörr släpper igenom linjen; vid dörrar och fönster mäts till väggens linje (dörrbladet eller glaset)
+function rmHit(b,x,y,ax,dir){const E=effWalls(b),along=ax==='x'?y:x,at=v=>ax==='x'?roomAt(b,v,y):roomAt(b,x,v),R0=at(ax==='x'?x:y);let pos=ax==='x'?x:y,passed=0;
+  for(let n=0;n<6;n++){let best=null;E.forEach(w=>{if((ax==='x')!==(w.ori==='v'))return;if(along<w.a0-w.th/2-.5||along>w.a1+w.th/2+.5)return;
+      const f=dir>0?w.c-w.th/2:w.c+w.th/2;if((f-pos)*dir<-.5)return;const d=Math.abs(f-pos);if(!best||d<best.d)best={d,f,w}});
+    if(!best)return null;const Rf=at(best.f-dir*Math.min(8,best.d/2)),crossed=R0&&Rf&&Rf.id!==R0.id;
+    // genom en öppning utan dörr fortsätter linjen till nästa vägg, men bara in i ett rum till; dörrar och fönster stoppar
+    if(!passed&&!crossed&&best.w.ops.some(o=>o.t==='oppning'&&along>o.m0+.5&&along<o.m1-.5)){passed=1;pos=(dir>0?best.w.c+best.w.th/2:best.w.c-best.w.th/2)+dir*.5;continue}
+    return best.f}
+  return null}
 // mätlinjen i rummet: id L0/L1/B0/B1 (vägg till vägg) och D0/D1 (rummets hörn)
 function rmLine(b,r,k,i){const off=k==='L'||k==='B'?rmOff(b,r,k,i):22;
   if(k==='L'){const y=i?r.y1-off:r.y0+off,x=(r.x0+r.x1)/2,a=rmHit(b,x,y,'x',-1),c=rmHit(b,x,y,'x',1);if(a==null||c==null)return null;return{x1:a,y1:y,x2:c,y2:y,len:c-a,own:Math.abs(a-r.x0)<3&&Math.abs(c-r.x1)<3}}
@@ -1849,14 +1852,29 @@ function rmCard(b,r){const e=rmGet(b,r.name),raw=e.raw||{},inp=(k,i,lab)=>{if(RM
     return`<div class="mp" data-rm-box="${k}"><b class="rmh">${title}</b><div class="two">${RM_F.filter(f=>f[0]===k).map(f=>`<div>${inp(f[0],f[1],f[2])}</div>`).join('')}</div><p class="note msum">${rmSum(b,r,k)}</p>`+(RM_SIDE[k]?mv(k):'')+
       ((k==='L'||k==='B')?`<button class="btn g" type="button" data-rmapply="${k}" ${can?'':'hidden'}>För in ${S?mmF(S.avg):''} i ritningen</button>`:'')+`</div>`};
   return`<fieldset class="mfs"><legend>Mät ${esc(r.name)}</legend><p class="note" style="margin:0 0 6px">Mät i <b>mm</b> från vägg till vägg (färdig yta, inte till listen), där de orange linjerna går. Går en linje genom en öppning mäter du ända fram till nästa vägg. Står något i vägen kan du mäta i delar och skriva t.ex. 600+1280+600.</p>`+(RM_HINT[r.name]?`<p class="note rmtip">${RM_HINT[r.name]}</p>`:'')+
-    grp('L','Längd (vänster–höger)')+grp('B','Djup (uppifrån–ned)')+grp('H','Takhöjd')+grp('D','Diagonaler')+
+    grp('L','Längd (vänster–höger)')+grp('B','Djup (uppifrån–ned)')+grp('H','Takhöjd')+grp('D','Diagonaler')+rmOpCard(b,r)+
     `<p class="note" style="margin:4px 0 0">"För in" använder bara linjer mellan rummets egna väggar och flyttar väggen i högra eller nedre änden. Ångra med ↶. Linjer genom öppningar används för att räkna väggarnas tjocklek.</p></fieldset>`}
+// dörrar, fönster och öppningar i rummets väggar: avstånd från hörnet, bredd, höjd (och bröstning)
+function rmOps(b,r){const L=[];effWalls(b).forEach(w=>{const h=w.ori==='h',lo=h?r.y0:r.x0,hi=h?r.y1:r.x1,s0=h?r.x0:r.y0,s1=h?r.x1:r.y1;
+    const side=Math.abs(w.c+w.th/2-lo)<4?0:Math.abs(w.c-w.th/2-hi)<4?1:-1;if(side<0)return;
+    w.ops.forEach((o,i)=>{if(o.m1<=s0+1||o.m0>=s1-1)return;L.push({w,o,i,h,side,s0,face:side?w.c-w.th/2:w.c+w.th/2,wall:(h?['övre','nedre']:['vänstra','högra'])[side]})})});
+  L.sort((p,q)=>p.h===q.h?(p.side-q.side||p.o.m0-q.o.m0):p.h?-1:1);L.forEach((x,k)=>{x.n='Ö'+(k+1);x.key=x.w.key+'#'+x.i});return L}
+function rmOpTxt(b,r,x){const e=((rmGet(b,r.name).op)||{})[x.key]||{},d=(v,c)=>v==null?'':` (${v-c>=0?'+':''}${fmt(Math.round((v-c)*10),0)})`,a=x.o.m0-x.s0,W=x.o.m1-x.o.m0;
+  return`Ritningen: ${mmF(a)} till hålet${d(e.a,a)}, bredd ${mmF(W)}${d(e.w,W)}, höjd ${mmF(x.o.h)}${d(e.h,x.o.h)}`+(x.o.t==='fonster'?`, bröstning ${mmF(x.o.sill||0)}${d(e.s,x.o.sill||0)}`:'')}
+function rmOpCard(b,r){const X=rmOps(b,r);if(!X.length)return'';const E=rmGet(b,r.name).op||{};
+  return`<div class="mp"><b class="rmh">Dörrar, fönster och öppningar</b><p class="note" style="margin:0 0 4px">Mät hålet (karm till karm, utan foder), i mm. Avståndet mäts från hörnet fram till hålet, så får du även måttet mellan två hål på samma vägg.</p>`+
+    X.map(x=>{const e=E[x.key]||{},from=x.h?'vänstra':'övre',f=(k,lab)=>`<div><label class="rml" for="rmo-${x.key}-${k}">${lab}</label><input type="text" inputmode="decimal" autocomplete="off" id="rmo-${x.key}-${k}" data-rmo="${x.key}" data-rf="${k}" value="${e[k]!=null?mmS(e[k]):''}" placeholder="mm"></div>`;
+      const can=['a','w','h','s'].some(k=>e[k]!=null);
+      return`<div class="rmop" data-rmo-box="${x.key}"><b>${x.n} ${OP_N[x.o.t]||'Öppning'} i ${x.wall} väggen</b><div class="two">${f('a','Från '+from+' väggen till hålet')}${f('w','Hålets bredd')}${f('h','Hålets höjd från golvet')}${x.o.t==='fonster'?f('s','Bröstning (golv till hålet)'):'<div></div>'}</div><p class="note msum">${rmOpTxt(b,r,x)}</p><button class="btn g" type="button" data-rmoapply="${x.key}" ${can?'':'hidden'}>För in i ritningen</button></div>`}).join('')+`</div>`}
 // orange mätlinjer
 function rmLines(b,r){const lab=(x,y,t,rot)=>`<text x="${x}" y="${y}" ${rot?`transform="rotate(-90 ${x} ${y})"`:''} text-anchor="middle" fill="#f26b2e" font-size="14" font-weight="700" font-family="Rajdhani">${t}</text>`,
   ln=(id,q,dash)=>q?`<line class="mln" data-ml="${id}" x1="${q.x1}" y1="${q.y1}" x2="${q.x2}" y2="${q.y2}" stroke="#f26b2e" stroke-width="2.5" ${dash?'stroke-dasharray="8 6"':''} marker-start="url(#mla)" marker-end="url(#mla)"/>`:'';
   const Q={};['L','B','D'].forEach(k=>[0,1].forEach(i=>Q[k+i]=rmLine(b,r,k,i)));const{x0,x1,y0,y1}=r;let g='';
   [['L0',-6],['L1',18]].forEach(([id,dy],i)=>{const q=Q[id];if(q)g+=ln(id,q)+lab((q.x1+q.x2)/2,q.y1+dy,'L'+(i+1))});
   [['B0',-7],['B1',16]].forEach(([id,dx],i)=>{const q=Q[id];if(q)g+=ln(id,q)+lab(q.x1+dx,(q.y1+q.y2)/2,'D'+(i+1),1)});
+  rmOps(b,r).forEach(x=>{const o=x.o,inw=x.side?-1:1,p=x.face+inw*10,t=x.face+inw*(x.side?6:20),mid=(o.m0+o.m1)/2;
+    g+=x.h?`<g class="mlo" data-ml="O${x.key}"><line x1="${x.s0}" y1="${p}" x2="${o.m0}" y2="${p}" stroke="#f2a23a" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="${o.m0}" y1="${p}" x2="${o.m1}" y2="${p}" stroke="#f2a23a" stroke-width="2.5"/><text x="${mid}" y="${t}" text-anchor="middle" fill="#f2a23a" font-size="12" font-weight="700" font-family="Rajdhani">${x.n}</text></g>`
+      :`<g class="mlo" data-ml="O${x.key}"><line x1="${p}" y1="${x.s0}" x2="${p}" y2="${o.m0}" stroke="#f2a23a" stroke-width="1.8" stroke-dasharray="5 4"/><line x1="${p}" y1="${o.m0}" x2="${p}" y2="${o.m1}" stroke="#f2a23a" stroke-width="2.5"/><text x="${x.face+inw*(x.side?-6:20)}" y="${mid+4}" text-anchor="middle" fill="#f2a23a" font-size="12" font-weight="700" font-family="Rajdhani">${x.n}</text></g>`});
   return`<defs><marker id="mla" viewBox="-5 -5 10 10" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M-4 -4L4 0L-4 4" fill="none" stroke="#f26b2e" stroke-width="1.6"/></marker></defs><g pointer-events="none">`+g+
     `<g class="mld" opacity=".35">${ln('D0',Q.D0,1)}${ln('D1',Q.D1,1)}</g>`+
     `<circle data-ml="H0" cx="${x0+14}" cy="${y0+14}" r="7" fill="none" stroke="#f26b2e" stroke-width="2.5"/><circle data-ml="H1" cx="${x1-14}" cy="${y1-14}" r="7" fill="none" stroke="#f26b2e" stroke-width="2.5"/>`+
@@ -1909,6 +1927,10 @@ document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]'),
   if(x.dataset.xw!=null){const M=mdl(b);M.xw=M.xw||{};const id=x.dataset.xw,k=x.dataset.xk,rec=M.xw[id]=M.xw[id]||{},v=mmParse(x.value);(rec[k]=rec[k]||[])[+x.dataset.xi]=v;rec.d=new Date().toISOString().slice(0,10);
     if(!x.value.includes('+')||v==null)x.value=mmS(v);const bx=x.closest('[data-xw-box]'),w=effWalls(b).find(q=>q.key==='x:'+id);
     if(bx&&w){const t=document.createElement('div');t.innerHTML=xwCard(b,w);const n=t.querySelectorAll('.msum,[data-xwapply]'),o=bx.querySelectorAll('.msum,[data-xwapply]');o.forEach((q,i)=>{if(!n[i])return;q.innerHTML=n[i].innerHTML;q.hidden=n[i].hidden})}elSave(b);e.stopImmediatePropagation();return}
+  if(x.dataset.rmo!=null){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const rec=rmRec(b,r.name),v=mmParse(x.value);rec.op=rec.op||{};const o=rec.op[x.dataset.rmo]=rec.op[x.dataset.rmo]||{};
+    if(v==null)delete o[x.dataset.rf];else o[x.dataset.rf]=v;rec.d=new Date().toISOString().slice(0,10);if(!x.value.includes('+')||v==null)x.value=mmS(v);
+    const bx=x.closest('[data-rmo-box]'),X=rmOps(b,r).find(q=>q.key===x.dataset.rmo);if(bx&&X){bx.querySelector('.msum').innerHTML=rmOpTxt(b,r,X);bx.querySelector('[data-rmoapply]').hidden=!Object.keys(o).length}
+    elSave(b);e.stopImmediatePropagation();return}
   if(x.dataset.rm!=null){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const k=x.dataset.rm,rec=rmRec(b,r.name),v=mmParse(x.value);(rec[k]=rec[k]||[])[+x.dataset.ri]=v;rec.d=new Date().toISOString().slice(0,10);
     rec.raw=rec.raw||{};if(v!=null&&x.value.includes('+'))rec.raw[k+x.dataset.ri]=x.value.replace(/\s/g,'');else delete rec.raw[k+x.dataset.ri];
     if(!x.value.includes('+')||v==null)x.value=mmS(v);const bx=x.closest('[data-rm-box]');if(bx){bx.querySelector('.msum').innerHTML=rmSum(b,r,k);const ab=bx.querySelector('[data-rmapply]');if(ab){const S=rmOwn(b,r,k),cur=k==='L'?r.x1-r.x0:r.y1-r.y0;ab.hidden=!(S&&Math.abs(S.avg-cur)>=.5);if(S)ab.textContent='För in '+mmF(S.avg)+' i ritningen'}}
@@ -1922,13 +1944,17 @@ document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');i
     if(xa.dataset.xwapply==='len'){const S=rmAvg(E.len);if(!S)return;const d=Math.round(S.avg-(w.a1-w.a0)),mv=X.fix||(X.j1&&!X.j0?'a0':'a1');if(mv==='a1')X.a1+=d;else X.a0-=d;elUI.msg='Väggens längd är införd. Ångra med ↶ om det blev fel.'}
     else{const S=rmAvg(E.th);if(!S)return;X.th=Math.max(5,Math.min(40,Math.round(S.avg*10)/10));elUI.msg='Väggens tjocklek är införd. Ångra med ↶ om det blev fel.'}
     elSave(b);elRender(b);if(view==='rum')renderRooms();return}
+  const oa=e.target.closest('[data-rmoapply]');if(oa){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const X=rmOps(b,r).find(q=>q.key===oa.dataset.rmoapply),E=((rmGet(b,r.name).op)||{})[oa.dataset.rmoapply]||{};if(!X)return;
+    const w=X.w,ov=wOps(b,w),k=ov.ops.findIndex(q=>q.o0===X.o.o0&&q.o1===X.o.o1&&q.t===X.o.t);if(k<0)return;const q=ov.ops[k],ax=w.ori==='h'?'x':'y',wd=E.w!=null?Math.round(E.w):q.o1-q.o0;
+    if(E.a!=null){const n0=Math.round(finv(b,ax,X.s0+E.a));q.o0=n0}q.o1=q.o0+wd;if(E.h!=null)q.h=Math.round(E.h);if(E.s!=null&&q.t==='fonster')q.sill=Math.round(E.s);
+    elUI.msg=X.n+' är infört i ritningen. Ångra med ↶ om det blev fel.';elSave(b);const nm=r.name,nr=roomRects(b).find(z=>z.name===nm);if(nr)elUI.rsel={x:nr.px,y:nr.py};elRender(b);if(view==='rum')renderRooms();return}
   const mr=e.target.closest('[data-mroom]');if(mr){const r=roomRects(b).find(q=>q.name===mr.dataset.mroom);if(r){elUI.rsel={x:r.px,y:r.py};elUI.wsel=null;elUI.bsel=null;elRender(b);setTimeout(()=>{const f=box.querySelector('[data-rm]');if(f)f.focus({preventScroll:true})},50)}return}
   const ap=e.target.closest('[data-rmapply]');if(ap){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const k=ap.dataset.rmapply,S=rmOwn(b,r,k);if(!S)return;
     const nm=r.name,ok=rmApply(b,r,k,Math.round(S.avg));elUI.msg=ok?`${k==='L'?'Längden':'Djupet'} för ${nm.toLowerCase()} är ${k==='L'?'införd':'infört'}. Ångra med ↶ om fel vägg flyttades.`:`Hittade ingen hel vägg längs ${nm.toLowerCase()} att flytta. Måttet är sparat; ändra ritningen under väggen.`;
     elSave(b);const nr=roomRects(b).find(q=>q.name===nm);if(nr)elUI.rsel={x:nr.px,y:nr.py};elRender(b);if(view==='rum')renderRooms();return}
   if(e.target.closest('[data-rmnext]')){const R=roomRects(b),cur=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y),i0=cur?R.findIndex(q=>q.id===cur.id):-1,L=[...R.slice(i0+1),...R.slice(0,i0+1)],nx=L.find(q=>!rmDone(b,q)&&(!cur||q.id!==cur.id));
     if(!nx){elUI.msg='Alla rum är uppmätta.';elUI.rsel=null;elRender(b);return}elUI.rsel={x:nx.px,y:nx.py};elUI.wsel=null;elRender(b);setTimeout(()=>{const f=box.querySelector('[data-rm]');if(f)f.focus({preventScroll:true})},50)}});
-document.addEventListener('focusin',e=>{const x=e.target;if(!x.dataset||x.dataset.rm==null)return;const box=x.closest('[data-elp]');if(!box)return;const id=x.dataset.rm+x.dataset.ri;
+document.addEventListener('focusin',e=>{const x=e.target;if(x.dataset&&x.dataset.rmo!=null){const box=x.closest('[data-elp]');if(box)box.querySelectorAll('.mlo').forEach(g=>g.classList.toggle('on',g.dataset.ml==='O'+x.dataset.rmo))}if(!x.dataset||x.dataset.rm==null)return;const box=x.closest('[data-elp]');if(!box)return;const id=x.dataset.rm+x.dataset.ri;
   box.querySelectorAll('[data-ml]').forEach(l=>l.classList.toggle('on',l.dataset.ml===id));box.querySelectorAll('.mld').forEach(g=>g.setAttribute('opacity',x.dataset.rm==='D'?'1':'.35'))});
 function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel),pl=elUI.place,dr=elUI.draw;
   const nb=`<div class="row" style="margin:0 0 10px"><button class="btn${dr?'':' g'}" type="button" data-elact="wdraw">+ Ny vägg</button>${['fonster','dorr'].map(t=>`<button class="btn${pl===t?'':' g'}" type="button" data-opadd="${t}">+ ${OP_N[t]}</button>`).join('')}<button class="btn${dr&&dr.kind==='bound'?'':' g'}" type="button" data-elact="bdraw">+ Rumsgräns</button>${dr||pl?'<button class="btn g" type="button" data-elact="wdrawx">Avbryt</button>':''}</div>`+
