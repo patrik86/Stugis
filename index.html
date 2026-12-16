@@ -131,6 +131,18 @@ h1{font-weight:900;font-size:clamp(28px,3.6vw,48px);line-height:1;margin:0;lette
 .why h3{font:700 18px Rajdhani;margin:0 0 6px}.why ul{margin:6px 0 0;padding-left:20px;line-height:1.6}.why p{margin:4px 0;color:var(--mute);font-size:14px}
 .pnote{flex-basis:100%;text-align:right;margin:0;font-size:11px;color:var(--gold)}
 .pnote:empty{display:none}
+.homebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-left:3px solid #4a5042}
+.homebar.on{border-left-color:var(--acc);background:#211d17}
+.homebar .hd{width:12px;height:12px;border-radius:50%;background:#4a5042;flex:none}
+.homebar.on .hd{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.homebar .ht{flex:1;min-width:200px;line-height:1.3}
+.homebar .ht b{font:700 17px Rajdhani;letter-spacing:.02em}
+.homebar .ht span{display:block;font-size:13px;color:var(--mute)}
+.homebar .seg{display:inline-flex;border:1px solid var(--line)}
+.homebar .seg button{font:700 15px Rajdhani;background:none;color:var(--ink);border:0;border-right:1px solid var(--line);min-height:40px;min-width:92px;padding:0 12px;cursor:pointer}
+.homebar .seg button:last-child{border-right:0}
+.homebar .seg button.on{background:var(--olive);box-shadow:inset 0 -2px var(--acc)}
+.homebar .seg button:focus-visible{outline:2px solid var(--gold)}
 .warn{display:none;margin:0 0 16px;padding:11px 14px;border:1px solid #8d6a43;background:#3a2f1e;color:#f0cf9b}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--panel);border:1px solid var(--line);padding:16px 18px 14px;position:relative}
@@ -420,6 +432,7 @@ h1{font-size:clamp(20px,2vw,28px)}
   <div class="top"><span class="crumb mono">Hem / Översikt</span></div>
   <div class="hrow hclk"><div><p class="eyebrow mono">Stugkoll / Homey systems – <span data-name>Stugis</span></p><h1><span data-name>Stugis</span> / Översikt.</h1><p class="lede">Värme, klimat och el i stugan.</p></div><div class="clk" aria-label="Klockan i Sverige"><b class="num" id="clkT">--:--</b><span class="mono" id="clkD"></span></div></div>
   <p class="warn" data-warn></p>
+  <div class="homebar" id="homeBar" role="region" aria-label="Hemma-läge"></div>
   <div class="hero">
     <div class="stage" id="stage"><div class="media"><div class="mz"><img id="pic" alt="Bild på stugan"><img id="picN" alt="" aria-hidden="true"><div class="night" id="night"></div>
       <div class="flw" id="flw" hidden><svg id="flow" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div>
@@ -454,10 +467,10 @@ h1{font-size:clamp(20px,2vw,28px)}
 <!-- ============ VARDAGSRUM ============ -->
 <section data-view="vardagsrum" hidden>
   <div class="top"><a class="back" href="#oversikt">← Tillbaka</a><span class="crumb mono">Hem / Vardagsrum</span></div>
-  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Klimat</p><h1>Stugan / Vardagsrum.</h1><p class="lede">Kallaste rummet. Hue-sensorn styr alla element: på under 10 °C, av över 11 °C.</p></div><div class="periods" data-periods></div></div>
+  <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Klimat</p><h1>Stugan / Vardagsrum.</h1><p class="lede">Kallaste rummet. Hue-sensorn styr alla element: på under 10 °C, av över 11 °C, i hemma-läge 18 och 20 °C.</p></div><div class="periods" data-periods></div></div>
   <p class="warn" data-warn></p>
   <div class="stats" id="vrStats"></div>
-  <div class="panel"><div class="ph"><div><h2>Styr alla element</h2><p>Auto = automatiken (på under 10 °C, av över 11 °C). Under 7 °C slås elementen alltid på.</p></div></div><div id="ctlAll"></div></div>
+  <div class="panel"><div class="ph"><div><h2>Styr alla element</h2><p>Auto = automatiken: frostvakt på under 10 °C, av över 11 °C, eller i hemma-läge på under 18 °C, av över 20 °C. Under 7 °C slås elementen alltid på.</p></div></div><div id="ctlAll"></div></div>
   <div class="panel"><div class="ph"><div><h2>Inne och ute</h2><p>Streckat: gränserna 10 och 11 °C.</p></div></div>
     <div class="leg"><span style="--c:var(--cool)">Vardagsrum</span><span style="--c:var(--sage)">Ute vid stugan</span></div>
     <div class="fig" style="min-height:300px"><svg id="vrChart"></svg><div class="tip"></div></div></div>
@@ -652,7 +665,7 @@ grant select on public.daily_extra to authenticated;
 create table if not exists public.commands (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
-  device text not null check (device in ('kok','matrum','barn','alla')),
+  device text not null check (device in ('kok','matrum','barn','alla','hemma')),
   action text not null check (action in ('on','off','auto')),
   done_at timestamptz,
   result text,
@@ -663,7 +676,12 @@ drop policy if exists "skicka" on public.commands;
 drop policy if exists "se" on public.commands;
 create policy "skicka" on public.commands for insert to authenticated with check (true);
 create policy "se" on public.commands for select to authenticated using (true);
-grant select, insert on public.commands to authenticated;</pre>
+grant select, insert on public.commands to authenticated;
+
+-- 4) Hemma-läge (knappen på översikten)
+alter table public.commands drop constraint if exists commands_device_check;
+alter table public.commands add constraint commands_device_check check (device in ('kok','matrum','barn','alla','hemma'));
+alter table public.readings add column if not exists home boolean, add column if not exists home_src text, add column if not exists home_since timestamptz;</pre>
     <p class="note">Därefter: sidan frågar efter inloggning. Bocka i <i>Håll mig inloggad</i> så slipper du logga in igen på den enheten, eller lämna den tom så loggas du ut när du stänger sidan. Homey-flödet "Stugkoll kommandon" tar emot knapptrycken varje minut.</p>
   </div></details>
   <details><summary>Bild på stugan</summary><div class="in fl">
@@ -682,7 +700,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 15:44';
+const BUILD='2026-12-16 16:10';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -925,6 +943,23 @@ async function signIn(email,password,rem){const r=await fetch(`${sbU()}/auth/v1/
 function showLogin(on){$('#login').hidden=!on;if(on)setTimeout(()=>$('#lE').focus(),50)}
 function authUI(){const a=authGet();const ac=$('#acct');if(ac&&!/bytt/.test(ac.textContent))ac.textContent=a?'Inloggad som '+(a.email||'okänd')+(a.rem?' · håller dig inloggad på den här enheten':' · loggas ut när sidan stängs')+'.':'Inte inloggad.';$('#who').textContent=a?(a.email||'Inloggad'):'';$('#logout').hidden=!a;$('#loginBtn').hidden=!!a}
 
+// ---- hemma-läge ----
+// Homey: knappen här, eller rörelse i vardagsrummet 3 gånger inom 30 min, slår på. Ingen rörelse på 12 h slår av.
+// Hemma: elementen på under 18 °C, av över 20 °C. Borta: frostvakt 10/11 °C.
+function homeState(){const p=lastP();let s=p.home==null?null:{on:!!p.home,src:p.home_src||'',since:p.home_since?new Date(p.home_since):null,t:p.t};
+  const c=(st.cmds||[]).find(x=>x.device==='hemma');
+  if(c){const ct=new Date(c.created_at);if(!s||ct>s.t||(!c.done_at&&Date.now()-ct<15*6e4))s={on:c.action==='on',src:'knappen',since:ct,t:ct,pending:!c.done_at}}
+  return s}
+const thr=()=>{const h=homeState();return h&&h.on?{on:18,off:20,home:true}:{on:10,off:11,home:false}};
+function homeHTML(){const h=homeState(),on=!!(h&&h.on),T=thr(),noLogin=st.cmds===null;
+  const when=h&&h.since?h.since.toLocaleString('sv-SE',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const src=h&&h.src?(h.src==='rörelse'?'av rörelse i stugan':h.src==='knappen'||h.src==='knapp'?'med knappen':h.src):'';
+  const head=on?'Hemma-läge PÅ':'Borta – frostvakt';
+  const sub=h&&h.pending?'Skickat – Homey verkställer inom en minut':on?`Värme ${T.on}–${T.off} °C i vardagsrummet${when?' · sedan '+when:''}${src?' · '+src:''}. Går tillbaka efter 12 h utan rörelse.`:`Element på under ${T.on} °C, av över ${T.off} °C${h&&h.since?' · sedan '+when+(src?' ('+src+')':''):''}. Slås på av sig själv vid upprepad rörelse.`;
+  const b=(a,t)=>`<button type="button" data-home="${a}" class="${(a==='on')===on?'on':''}" aria-pressed="${(a==='on')===on}">${t}</button>`;
+  return`<i class="hd" aria-hidden="true"></i><div class="ht" role="status"><b>${head}</b><span>${esc(noLogin?'Logga in för att styra. '+sub:sub)}</span></div><div class="seg" role="group" aria-label="Hemma-läge">${b('on','Vi är här')}${b('off','Borta')}</div>`}
+function renderHome(){const el=$('#homeBar');if(!el)return;const h=homeState();el.classList.toggle('on',!!(h&&h.on));el.innerHTML=homeHTML()}
+
 // ---- styra element ----
 const ELS_K={kok:'Kök',matrum:'Matplats',barn:'Barnens rum'};
 function devMode(dev){const C=st.cmds;if(!C)return null;
@@ -982,7 +1017,8 @@ function fcast(){const h=wx&&wx.hourly;if(!h||!h.time)return'';const now=Date.no
 const cloud='<svg viewBox="0 0 48 48"><path d="M14 36h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z"/></svg>',sunI='<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5L37 37M11 37l3.5-3.5M33.5 14.5L37 11"/></svg>',moon='<svg viewBox="0 0 48 48"><path d="M32 34A14 14 0 0 1 22 10a14 14 0 1 0 10 24z"/></svg>';
 function renderOverview(){
   const p=lastP(),T=energy(['kok','matrum','barn','homey'],'today'),d0=new Date(),dim=new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate(),fixed=gridFixed()/dim,hw=heatW(p);
-  const state=p.temp_in<10?'Element på':p.temp_in>11?'Element av':'Håller läget';
+  renderHome();const TH=thr();
+  const state=(TH.home?'Hemma · ':'')+(p.temp_in<TH.on?'Element på':p.temp_in>TH.off?'Element av':'Håller läget');
   const kw=w=>fmt((w||0)/1000,2),eK=energy(['kok'],'today'),eM=energy(['matrum'],'today'),eB=energy(['barn'],'today'),tot=eK.kwh+eM.kwh+eB.kwh;
   const stS=isStale('Element kök')&&isStale('Element Matrum')&&isStale('Barnens rum');
   forecastWx();const F=fcCalc(),TD=F&&F.today;
@@ -1061,7 +1097,7 @@ function lastMotion(){const q=[...st.pts].reverse().find(x=>x.motion_at);if(!q)r
   if(min<2)return'nu';if(min<60)return hm+' ('+Math.round(min)+' min sedan)';if(sameDay(t)===today)return'idag '+hm;if(sameDay(t)===yest)return'igår '+hm;
   return t.toLocaleDateString('sv-SE',{...tz,day:'numeric',month:'short'})+' '+hm}
 function roomInfo(r,p){
-  if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen',p.temp_in<10?'På (under 10 °C)':p.temp_in>11?'Av (över 11 °C)':'Oförändrat'],['Senaste rörelse',lastMotion()]],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
+  if(r.key==='vardagsrum')return{val:fmt(p.temp_in,1)+'°',sub:'Hue-sensor',heat:false,rows:[['Temperatur',fmt(p.temp_in,1)+' °C'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen',(T=>p.temp_in<T.on?'På (under '+T.on+' °C)':p.temp_in>T.off?'Av (över '+T.off+' °C)':'Oförändrat'+(T.home?' (hemma-läge)':''))(thr())],['Senaste rörelse',lastMotion()]],href:'#vardagsrum',stale:isStale('Hue-sensorn')};
   const E=Object.values(ELS).find(e=>e.k===r.key);if(!E)return{val:'—',sub:'Ingen enhet',rows:[],none:true};
   const w=p[r.key+'_w']||0,en=energy([r.key],'today'),sl=isStale(E.dev);   // inga nya värden: okänt, inte noll
   return{val:sl?'– W':fmt(w,0)+' W',sub:'Element',heat:!sl&&w>5,rows:[['Effekt nu',sl?'okänt':fmt(w,0)+' W'],['Idag',sl?'okänt':fmt(en.kwh,2)+' kWh'],['Kostnad idag',sl?'okänt':fmt(en.kr,2)+' kr'],['Senaste mätarställning',fmt(p[r.key+'_kwh'],1)+' kWh']],href:'#'+Object.keys(ELS).find(k=>ELS[k]===E),stale:sl};
@@ -1142,9 +1178,9 @@ function renderCams(sel='#camPanel'){
 }
 function renderRoom(){
   const p=lastP(),P=ptsIn(period),ins=P.map(x=>x.temp_in).filter(v=>v!=null);
-  const state=p.temp_in<10?'PÅ':p.temp_in>11?'AV':'HÅLLER';
+  const TH=thr(),state=p.temp_in<TH.on?'PÅ':p.temp_in>TH.off?'AV':'HÅLLER';
   const lo=ins.length?Math.min(...ins):null,av=ins.length?ins.reduce((a,b)=>a+b,0)/ins.length:null;
-  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu',fmt(p.temp_out,1),'°C',outSrc(p),false,p.temp_out_src==='aqara'?'Givaren under husets tak (Aqara), läses av Homey var 5:e minut.':'Väderdata för stugan från Open-Meteo, hämtas av Homey var 5:e minut. När Aqara-givaren ute är på plats används den i stället.')+stat('Automatiken säger',state,'',p.temp_in<10?'Under 10 °C – på':p.temp_in>11?'Över 11 °C – av':'Mellan 10 och 11 °C',state==='PÅ','Under 10 °C slås elementen på, över 11 °C slås de av. Mellan 10 och 11 behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
+  $('#vrStats').innerHTML=stat('Inne nu',fmt(p.temp_in,1),'°C','Hue-sensorn',false,'Rörelsesensorn från Philips Hue i vardagsrummet, det kallaste rummet. Den styr alla element.')+stat('Ute nu',fmt(p.temp_out,1),'°C',outSrc(p),false,p.temp_out_src==='aqara'?'Givaren under husets tak (Aqara), läses av Homey var 5:e minut.':'Väderdata för stugan från Open-Meteo, hämtas av Homey var 5:e minut. När Aqara-givaren ute är på plats används den i stället.')+stat('Automatiken säger',state,'',(TH.home?'Hemma: ':'')+(p.temp_in<TH.on?'Under '+TH.on+' °C – på':p.temp_in>TH.off?'Över '+TH.off+' °C – av':'Mellan '+TH.on+' och '+TH.off+' °C'),state==='PÅ','Borta (frostvakt): på under 10 °C, av över 11 °C. Hemma-läge: på under 18 °C, av över 20 °C. Mellan gränserna behålls läget så de inte slår av och på hela tiden.')+stat('Lägst / snitt i perioden',fmt(lo,1)+' / '+fmt(av,1),'°C','Larm under 7 °C',false,'Lägsta och genomsnittliga temperaturen i vardagsrummet under vald period. Under 7 °C får du en pushnotis.');
   $('#ctlAll').innerHTML=ctlHTML('alla');
   line('#vrChart',P,[{key:'temp_in',col:'#8fb2b4',label:'inne'},{key:'temp_out',col:'#a9b98f',label:'ute'}],{unit:'°C',dec:1,refs:[10,11],...axis()});
 }
@@ -1386,6 +1422,7 @@ document.addEventListener('click',e=>{
   const ib=e.target.closest('.info');if(ib){const o=ib.classList.contains('open');bubHide();if(!o){ib.classList.add('open');bubShow(ib)}return}
   bubHide();
   const kb=e.target.closest('[data-cmd]');if(kb){const[d,a]=kb.dataset.cmd.split(':');sendCmd(d,a);return}
+  const hb=e.target.closest('[data-home]');if(hb){sendCmd('hemma',hb.dataset.home);return}
   const cb=e.target.closest('[data-cmp]');if(cb){cmpKey=cb.dataset.cmp;set('cmp')(cmpKey);render();return}
   const pb=e.target.closest('[data-p]');if(pb){period=pb.dataset.p;set('period')(period);render();return}
 });
