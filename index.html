@@ -300,7 +300,7 @@ body.noscroll{overflow:hidden}
 .tb .mono{font-size:10px;color:#d8b27a;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
 .tb .mono i{flex:none;width:9px;height:2px;background:var(--acc);opacity:.75}
 .tb b{display:block;font:700 22px Orbitron;margin-top:5px;white-space:nowrap;letter-spacing:.01em}.tb b small{font:600 13px Rajdhani;color:var(--mute);margin-left:5px}
-.tb em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.tb em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.ph3>span{position:relative;display:flex;flex-direction:column;border-top:1px solid #343a2f;padding-top:3px;font-size:12px;line-height:1.3}.ph3 u{text-decoration:none;font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:1px;color:var(--ink)}.ph3 i{font-style:normal;color:var(--mute);white-space:nowrap;font-size:11.5px}.ph3 s{position:absolute;top:-1px;left:0;height:2px;background:#f26b2e}.ph3 .dead u,.ph3 .dead i{color:#e0705a}
 .tb.stale b{color:var(--mute)}
 .tb .tw{display:flex;align-items:center;gap:10px;margin-top:6px}
 .tb .tw>div{flex:1;min-width:0}
@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 18:08';
+const BUILD='2026-12-16 18:28';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -835,6 +835,12 @@ async function live(u,k){
 const lastP=()=>st.pts[st.pts.length-1]||{t:new Date()};
 // Elmätarens (ESP:ns) wifi-signal: staplar 0–4, och om den har slutat höra av sig
 // Fasvakt: elmätaren skickar spänning och ström per fas. Saknas spänning på en eller två faser har en huvudsäkring troligen gått.
+// faserna i realtid under Hela fastigheten: spänning, ström och ungefärlig effekt per fas (U × I)
+function phaseHTML(){const P=phaseState();if(!P)return'';const f=P.f,mx=Math.max(1,...f.i.map(v=>v||0));
+  return`<span class="ph3">${[0,1,2].map(i=>{const u=f.u[i],a=f.i[i],dead=u!=null&&u<100;return`<span class="${dead?'dead':''}"><u>L${i+1}</u><i>${u==null?'–':fmt(u,0)+' V'}</i><i>${a==null?'–':fmt(a,1)+' A'}</i><i>${u!=null&&a!=null?fmt(u*a,0)+' W':''}</i><s style="width:${a?Math.max(4,a/mx*100):0}%"></s></span>`}).join('')}</span>`}
+let phT=null;async function phasePoll(){if(st.src==='demodata'||document.hidden||view!=='oversikt')return;const u=sbU(),k=sbK(),tok=await authToken(u,k);if(!tok)return;
+  try{const r=await fetch(`${u}/rest/v1/meter?select=ts,kw,u1,u2,u3,i1,i2,i3&u1=not.is.null&order=ts.desc&limit=1`,{headers:{apikey:k,Authorization:'Bearer '+tok}});if(!r.ok)return;const l=(await r.json())[0];if(!l)return;
+    st.phase={t:new Date(l.ts),u:[l.u1,l.u2,l.u3].map(v=>v==null?null:+v),i:[l.i1,l.i2,l.i3].map(v=>v==null?null:+v)};const e=document.getElementById('phLive');if(e)e.innerHTML=phaseHTML()}catch(e){}}
 function phaseState(){const f=st.phase;if(!f||Date.now()-f.t>10*6e4)return null;const dead=f.u.map((v,i)=>v!=null&&v<100?'L'+(i+1):null).filter(Boolean);
   if(dead.length&&dead.length<3)return{warn:true,text:`Fas ${dead.join(' och ')} saknar spänning. En huvudsäkring (glassäkringarna i Barnens stuga) har troligen gått. Övriga faser fungerar.`,f};
   return{warn:false,f}}
@@ -1054,7 +1060,7 @@ function renderOverview(){
   const d0m=new Date();d0m.setHours(0,0,0,0);const mT=(st.meter||[]).filter(m=>m.t>=d0m&&m.kwh!=null),mKwh=mT.length>1?mT[mT.length-1].kwh-mT[0].kwh:null;
   const fastEm=sg?(sg.off?`<em style="color:#e0705a"><i class="esd off"></i>Elmätaren offline sedan ${sg.when}</em>`:`<em><i class="esd"></i>Online · ${mKwh!=null?'Idag '+fmt(mKwh,1)+' kWh · ':''}${sg.r==null?'–':sg.r+' dBm'} · ${sg.q}</em>`):`<em>Väntar på elmätaren</em>`;
   $('#tops').innerHTML=
-    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}</a>`+
+    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}<span id="phLive">${phaseHTML()}</span></a>`+
     `<a class="tb${stS?' stale':''}" href="#rum" title="Elementen i stugan, mätta med Shelly-pluggarna. Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh idag"><span class="mono">Stugan · elementen<i></i></span><div class="tw">`+
       `<div><em>Nu</em><strong class="num">${stS?'–':kw(hw)}<small>kW</small></strong></div>`+
       `<div><em>Idag</em><strong class="num">${stS?'–':fmt(tot,1)}<small>kWh</small></strong></div>`+
@@ -2655,7 +2661,7 @@ addEventListener('resize',()=>{if(elUI.dim==='3d'&&view==='installningar')e3Draw
 function clock(){const n=new Date(),tz={timeZone:'Europe/Stockholm'},hm=n.toLocaleTimeString('sv-SE',{...tz,hour:'2-digit',minute:'2-digit'}).split(':'),
   d=n.toLocaleDateString('sv-SE',{...tz,weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const T=$('#clkT'),D=$('#clkD');if(T)T.innerHTML=hm[0]+'<i>:</i>'+hm[1];if(D)D.textContent=d}
-clock();setInterval(clock,1e4);
+clock();setInterval(clock,1e4);clearInterval(phT);phT=setInterval(phasePoll,3e4);
 // hela sidan skalas efter skärmen (som en stor skärm, utan att man behöver zooma ut i webbläsaren); översikten ryms i höjd och bredd
 function uiZ(){const W=innerWidth;if(W<=900)return 1;const v=get('uiz');if(v&&v!=='auto')return+v;return Math.max(.7,Math.min(1,W/2300))}
 function fitUI(){const W=innerWidth,z=uiZ();document.documentElement.style.setProperty('--uiz',z);
