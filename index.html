@@ -354,7 +354,7 @@ body.noscroll{overflow:hidden}
 .mp{margin:8px 0 10px}.mp>label{display:block;margin-bottom:4px}.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.m3 input{width:100%;box-sizing:border-box;min-width:0}
 .mp .msum{margin:4px 0}.mman{margin:-4px 0 8px}.mman summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}.mman input{margin-top:4px}
 .prs .prtak text{font-family:Arial,Helvetica,sans-serif;text-transform:none}
-[data-ml].on{stroke-width:5}.rml{display:block;font-size:13px;margin:2px 0 3px;color:var(--mute,#a4a898)}.rmh{display:block;margin:8px 0 4px}
+[data-ml].on{stroke-width:5}.rml{display:block;font-size:13px;margin:2px 0 3px;color:var(--mute,#a4a898)}.rmh{display:block;margin:8px 0 4px}.rmtip{border-left:3px solid #f26b2e;padding:4px 8px;background:#1d1f19}.rmmv{margin:2px 0 6px}.rmmv summary{cursor:pointer;font-size:13px;color:var(--mute,#a4a898)}
 /* kompakt sidhuvud och rutor (10 dec) */
 @media(min-width:701px){
 .top{padding-bottom:8px;margin-bottom:12px}
@@ -682,7 +682,7 @@ grant select, insert on public.commands to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-14 21:02';
+const BUILD='2026-12-16 13:30';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1711,7 +1711,7 @@ function areaSVG(b,dim){const o=bOutline(b),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),
   return`<text x="${Math.min(...xs)-d}" y="${y}" fill="#d9b96a" font-size="${dim?17:b==='stugan'?16:19}" font-weight="700" font-family="Rajdhani,sans-serif" pointer-events="none">${esc(EL_B[b].name)}: golvyta invändigt ca ${m2(a.inne)} · byggnadsarea ${m2(a.bya)}</text>`}
 function elSVG(b){if(elUI.mode==='tak'&&b==='stugan'){const vb=roofVB();return`<svg viewBox="${vb.join(' ')}" role="img" aria-label="Takplan för stugan med solcellspaneler">${roofSVG(false,16)}</svg>`}elUI.b=b;const mode=elUI.mode,dim=mode==='vaggar',vb=elVBz(b,dim),its=EL[b].items.filter(i=>EL_T[i.t]).map(i=>elMap(b,i)),byId=Object.fromEntries(its.map(i=>[i.id,i]));
   let g=`<defs><radialGradient id="elglow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".18"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient></defs>`;
-  g+=mode==='vaggar'?elBase(b,true)+boundSVG(b)+dimSVG(b)+(elUI.rsel&&!elUI.wsel?(()=>{const r=roomAt(b,elUI.rsel.x,elUI.rsel.y);return r?rmLines(b,r):''})():''):`<g pointer-events="none">${elBase(b,false)}</g>`;g+=areaSVG(b,dim);
+  g+=mode==='vaggar'?elBase(b,true)+boundSVG(b)+dimSVG(b)+(elUI.rsel&&!elUI.wsel?(()=>{const r=roomAt(b,elUI.rsel.x,elUI.rsel.y);return r?rmLines(b,r):''})():'')+(elUI.wsel&&elUI.wsel.startsWith('x:')?(()=>{const w=effWalls(b).find(q=>q.key===elUI.wsel);return w?xwLines(b,w):''})():''):`<g pointer-events="none">${elBase(b,false)}</g>`;g+=areaSVG(b,dim);
   if(mode!=='vaggar'){
     g+=its.filter(i=>EL_T[i.t].lamp&&i.on&&!itOut(i)).map(i=>`<circle cx="${i.x}" cy="${i.y}" r="${i.t==='taklampa'?160:i.t==='utelampa'?100:80}" fill="url(#elglow)" pointer-events="none"/>`).join('');
     its.forEach(s=>(s.links||[]).forEach((L,k)=>L.forEach(id=>{const l=byId[id];if(!l)return;const lit=l.on&&elBtnOn(s,k);
@@ -1799,7 +1799,8 @@ const mDone=(b,w)=>{const M=mdl(b).meas||{},P=w.extra?[]:wParts(b,w);return P.ev
 // Varje mätlinje går från vägg till vägg, där lasern träffar. Över en rumsgräns (öppen yta) fortsätter linjen till nästa vägg,
 // t.ex. vardagsrummets nedre linje ända fram till väggen vid ytterdörren. Värden skrivs i mm; sparas i cm i modellen (rm, xm).
 const RM_F=[['L',0,'L1, längs övre väggen'],['L',1,'L2, längs nedre väggen'],['B',0,'D1, längs vänstra väggen'],['B',1,'D2, längs högra väggen'],['H',0,'H1, hörnet uppe till vänster'],['H',1,'H2, hörnet nere till höger'],['D',0,'Diagonal ↘'],['D',1,'Diagonal ↙']];
-const mmParse=v=>{v=String(v||'').trim().replace(/\s/g,'').replace(',','.').replace(/[^\d.]/g,'');if(!v)return null;let n=+v;if(!Number.isFinite(n)||n<=0)return null;
+const mmParse=v=>{const P=String(v||'').split('+');if(P.length>1){const q=P.map(mmParse1);return q.every(x=>x!=null)?Math.round(q.reduce((a,c)=>a+c,0)*10)/10:null}return mmParse1(v)};   // 600+1280+600 = delarna läggs ihop
+const mmParse1=v=>{v=String(v||'').trim().replace(/\s/g,'').replace(',','.').replace(/[^\d.]/g,'');if(!v)return null;let n=+v;if(!Number.isFinite(n)||n<=0)return null;
   if(n<50)return Math.round(n*1000)/10;   // meter (4,553) -> cm
   return Math.round(n)/10};               // mm (4553) -> cm
 const mmS=cm=>cm==null?'':String(Math.round(cm*10));
@@ -1808,6 +1809,12 @@ const rmRec=(b,name)=>{const M=mdl(b);M.rm=M.rm||{};return M.rm[name]=M.rm[name]
 const rmGet=(b,name)=>((mdl(b).rm||{})[name])||{};
 function rmAvg(v){v=(v||[]).filter(x=>x!=null);return v.length?{n:v.length,avg:Math.round(v.reduce((a,c)=>a+c,0)/v.length*10)/10,spread:Math.round((Math.max(...v)-Math.min(...v))*10)/10}:null}
 const rmDone=(b,r)=>{const e=rmGet(b,r.name);return['L','B','H'].every(k=>((e[k]||[]).filter(x=>x!=null).length)>=2)};
+// var mätlinjerna ligger, cm från väggen. Kök och vardagsrum har skåp och kamin längs väggarna, så där ligger linjerna längre in.
+const RM_POS={'Kök':{L0:80},'Vardagsrum':{L0:130,B1:130}};
+const RM_HINT={'Kök':'Skåp, spis och kyl står längs väggarna. Mät ovanför bänkskivan, eller i delar: skriv <b>600+1280+600</b> (bänkens djup + fritt mellan bänkarna + bänkens djup) så räknas summan ut. Flytta linjen dit det är fritt.',
+  'Vardagsrum':'L1 och D2 ligger en bit ut från kaminen och dess golvplåt, så att du kan mäta fritt. Flytta dem om något annat står i vägen.'};
+const RM_SIDE={L:['övre','nedre'],B:['vänstra','högra']};
+function rmOff(b,r,k,i){const p=(rmGet(b,r.name).pos||{})[k+i]??(RM_POS[r.name]||{})[k+i]??22,max=(k==='L'?r.y1-r.y0:r.x1-r.x0)-2;return Math.max(2,Math.min(max,p))}
 // närmaste väggyta från en punkt längs x (dir ±1) eller y; dörr- och fönsterhål räknas inte som vägg
 function rmHit(b,x,y,ax,dir,thru){let best=null;effWalls(b).forEach(w=>{if((ax==='x')!==(w.ori==='v'))return;const along=ax==='x'?y:x,pos=ax==='x'?x:y;
   if(along<w.a0-w.th/2-.5||along>w.a1+w.th/2+.5)return;if(!thru&&w.ops.some(o=>along>o.m0+.5&&along<o.m1-.5))return;
@@ -1815,7 +1822,7 @@ function rmHit(b,x,y,ax,dir,thru){let best=null;effWalls(b).forEach(w=>{if((ax==
   if(!best&&!thru)return rmHit(b,x,y,ax,dir,true);   // linjen går genom en dörr eller ett fönster: mät till väggens linje (karmen eller glaset)
   return best?best.f:null}
 // mätlinjen i rummet: id L0/L1/B0/B1 (vägg till vägg) och D0/D1 (rummets hörn)
-function rmLine(b,r,k,i){const off=22;
+function rmLine(b,r,k,i){const off=k==='L'||k==='B'?rmOff(b,r,k,i):22;
   if(k==='L'){const y=i?r.y1-off:r.y0+off,x=(r.x0+r.x1)/2,a=rmHit(b,x,y,'x',-1),c=rmHit(b,x,y,'x',1);if(a==null||c==null)return null;return{x1:a,y1:y,x2:c,y2:y,len:c-a,own:Math.abs(a-r.x0)<3&&Math.abs(c-r.x1)<3}}
   if(k==='B'){const x=i?r.x1-off:r.x0+off,y=(r.y0+r.y1)/2,a=rmHit(b,x,y,'y',-1),c=rmHit(b,x,y,'y',1);if(a==null||c==null)return null;return{x1:x,y1:a,x2:x,y2:c,len:c-a,own:Math.abs(a-r.y0)<3&&Math.abs(c-r.y1)<3}}
   if(k==='D')return i?{x1:r.x1,y1:r.y0,x2:r.x0,y2:r.y1,len:Math.hypot(r.x1-r.x0,r.y1-r.y0),own:true}:{x1:r.x0,y1:r.y0,x2:r.x1,y2:r.y1,len:Math.hypot(r.x1-r.x0,r.y1-r.y0),own:true};
@@ -1835,11 +1842,13 @@ function rmSum(b,r,k){const e=rmGet(b,r.name),v=e[k]||[],warn=t=>` <b style="col
     return`${lab}: ${m!=null?`<b>${mmF(m)}</b> (ritningen ${mmF(L.len)}, ${m-L.len>=0?'+':''}${fmt(Math.round((m-L.len)*10),0)})`:`ritningen ${mmF(L.len)}`}${L.own?'':' · genom öppningen till nästa vägg'}`}).filter(Boolean);
   const L0=rmLine(b,r,k,0),L1=rmLine(b,r,k,1);if(L0&&L1&&L0.own&&L1.own&&v[0]!=null&&v[1]!=null&&Math.abs(v[0]-v[1])>1)t.push(warn('väggarna är inte parallella ('+mmF(Math.abs(v[0]-v[1]))+')'));
   return t.join('<br>')}
-function rmCard(b,r){const e=rmGet(b,r.name),inp=(k,i,lab)=>`<label class="rml" for="rm-${k}${i}">${lab}</label><input type="text" inputmode="decimal" autocomplete="off" id="rm-${k}${i}" data-rm="${k}" data-ri="${i}" value="${e[k]&&e[k][i]!=null?mmS(e[k][i]):''}" placeholder="mm">`;
+function rmCard(b,r){const e=rmGet(b,r.name),raw=e.raw||{},inp=(k,i,lab)=>{if(RM_SIDE[k])lab=(k==='L'?'L':'D')+(i+1)+', '+mmS(rmOff(b,r,k,i))+' mm från '+RM_SIDE[k][i]+' väggen';
+    return`<label class="rml" for="rm-${k}${i}">${lab}</label><input type="text" inputmode="decimal" autocomplete="off" id="rm-${k}${i}" data-rm="${k}" data-ri="${i}" value="${esc(raw[k+i]&&e[k]&&e[k][i]!=null?raw[k+i]:e[k]&&e[k][i]!=null?mmS(e[k][i]):'')}" placeholder="mm">`};
+  const mv=k=>`<details class="rmmv"><summary>Flytta linjerna</summary><div class="two">${[0,1].map(i=>`<div><label class="rml" for="rmp-${k}${i}">${(k==='L'?'L':'D')+(i+1)}, mm från ${RM_SIDE[k][i]} väggen</label><input type="text" inputmode="numeric" autocomplete="off" id="rmp-${k}${i}" data-rmpos="${k}${i}" value="${mmS(rmOff(b,r,k,i))}"></div>`).join('')}</div></details>`;
   const grp=(k,title)=>{const S=(k==='L'||k==='B')&&rmOwn(b,r,k),cur=k==='L'?r.x1-r.x0:r.y1-r.y0,can=S&&Math.abs(S.avg-cur)>=.5;
-    return`<div class="mp" data-rm-box="${k}"><b class="rmh">${title}</b><div class="two">${RM_F.filter(f=>f[0]===k).map(f=>`<div>${inp(f[0],f[1],f[2])}</div>`).join('')}</div><p class="note msum">${rmSum(b,r,k)}</p>`+
+    return`<div class="mp" data-rm-box="${k}"><b class="rmh">${title}</b><div class="two">${RM_F.filter(f=>f[0]===k).map(f=>`<div>${inp(f[0],f[1],f[2])}</div>`).join('')}</div><p class="note msum">${rmSum(b,r,k)}</p>`+(RM_SIDE[k]?mv(k):'')+
       ((k==='L'||k==='B')?`<button class="btn g" type="button" data-rmapply="${k}" ${can?'':'hidden'}>För in ${S?mmF(S.avg):''} i ritningen</button>`:'')+`</div>`};
-  return`<fieldset class="mfs"><legend>Mät ${esc(r.name)}</legend><p class="note" style="margin:0 0 6px">Mät i <b>mm</b> från vägg till vägg (färdig yta, inte till listen), där de orange linjerna går. Går en linje genom en öppning mäter du ända fram till nästa vägg.</p>`+
+  return`<fieldset class="mfs"><legend>Mät ${esc(r.name)}</legend><p class="note" style="margin:0 0 6px">Mät i <b>mm</b> från vägg till vägg (färdig yta, inte till listen), där de orange linjerna går. Går en linje genom en öppning mäter du ända fram till nästa vägg. Står något i vägen kan du mäta i delar och skriva t.ex. 600+1280+600.</p>`+(RM_HINT[r.name]?`<p class="note rmtip">${RM_HINT[r.name]}</p>`:'')+
     grp('L','Längd (vänster–höger)')+grp('B','Djup (uppifrån–ned)')+grp('H','Takhöjd')+grp('D','Diagonaler')+
     `<p class="note" style="margin:4px 0 0">"För in" använder bara linjer mellan rummets egna väggar och flyttar väggen i högra eller nedre änden. Ångra med ↶. Linjer genom öppningar används för att räkna väggarnas tjocklek.</p></fieldset>`}
 // orange mätlinjer
@@ -1873,17 +1882,46 @@ function xmWalls(b,f,ext){const k=f.hz?'L':'B',idx=f.sg<0?0:1,st=5,a0=Math.min(f
   for(const r of seq){const L=rmLine(b,r,k,idx),m=(rmGet(b,r.name)[k]||[])[idx];if(!L)continue;const key=Math.round(L.x1)+','+Math.round(L.y1)+','+Math.round(L.x2)+','+Math.round(L.y2);if(used.has(key))continue;used.add(key);
     if(m==null)return` · mät ${(k==='L'?'L':'D')+(idx+1)} i ${seq.map(q=>q.name.toLowerCase()).join(', ')} för att räkna väggarna`;sum+=m;dsum+=L.len}
   return`<br>Väggarna längs fasaden tar <b>${mmF(ext-sum)}</b> tillsammans (ritningen ${mmF(f.L-dsum)})`}
+// egna väggar (t.ex. väggen vid kaminen): längd på båda sidor och tjocklek
+function xwSides(b,w){const m=(w.a0+w.a1)/2,k=w.th/2+20;return[-1,1].map(sd=>{const r=w.ori==='h'?roomAt(b,m,w.c+sd*k):roomAt(b,w.c+sd*k,m);return r?r.name:(w.ori==='h'?(sd<0?'ovansidan':'undersidan'):(sd<0?'vänster sida':'höger sida'))})}
+const xwName=(b,w)=>{const S=xwSides(b,w);return'Väggen mellan '+S[0].toLowerCase()+' och '+S[1].toLowerCase()};
+function xwCard(b,w){const id=w.key.slice(2),X=(mdl(b).extra||[]).find(q=>q.id===id)||{},e=(mdl(b).xw||{})[id]||{},S=xwSides(b,w),both=X.j0&&X.j1,L=w.a1-w.a0;
+  const inp=(k,i,lab)=>`<label class="rml" for="xw-${k}${i}">${lab}</label><input type="text" inputmode="decimal" autocomplete="off" id="xw-${k}${i}" data-xw="${id}" data-xk="${k}" data-xi="${i}" value="${e[k]&&e[k][i]!=null?mmS(e[k][i]):''}" placeholder="mm">`;
+  const Ls=rmAvg(e.len),Ts=rmAvg(e.th),end=X.j0&&!X.j1?(w.ori==='h'?'högra':'nedre'):X.j1&&!X.j0?(w.ori==='h'?'vänstra':'övre'):'';
+  let h=`<fieldset class="mfs" data-xw-box="${id}"><legend>Mät väggen</legend><p class="note" style="margin:0 0 6px">I <b>mm</b>, där de orange linjerna går. ${end?`Längden mäts från väggen den sitter i fram till den fria ${end} änden.`:''} Står något i vägen kan du mäta i delar (t.ex. 600+1050).</p>`;
+  if(!both)h+=`<div class="mp"><b class="rmh">Längd</b><div class="two"><div>${inp('len',0,'V1, mot '+S[0].toLowerCase())}</div><div>${inp('len',1,'V2, mot '+S[1].toLowerCase())}</div></div><p class="note msum">${Ls?`Medel <b>${mmF(Ls.avg)}</b>${Ls.n>1?' · skillnad '+mmF(Ls.spread):''} · ritningen ${mmF(L)} (${Ls.avg-L>=0?'+':''}${fmt(Math.round((Ls.avg-L)*10),0)})`:'Ritningen '+mmF(L)+'. Inte uppmätt än.'}</p>`+
+    `<button class="btn g" type="button" data-xwapply="len" ${Ls&&Math.abs(Ls.avg-L)>=.5?'':'hidden'}>För in ${Ls?mmF(Ls.avg):''} i ritningen</button></div>`;
+  h+=`<div class="mp"><b class="rmh">Tjocklek</b><div class="two"><div>${inp('th',0,'T1, vid änden')}</div><div>${inp('th',1,'T2, vid dörr eller öppning')}</div></div><p class="note msum">${Ts?`Medel <b>${mmF(Ts.avg)}</b> · ritningen ${mmF(w.th)}`:'Ritningen '+mmF(w.th)+'. Mät tvärs över väggen vid änden, gärna med tumstock.'}</p>`+
+    `<button class="btn g" type="button" data-xwapply="th" ${Ts&&Math.abs(Ts.avg-w.th)>=.3?'':'hidden'}>För in ${Ts?mmF(Ts.avg):''} i ritningen</button></div>`;
+  return h+`<p class="note" style="margin:4px 0 0">Var väggen sitter mäts i rummen bredvid (L-linjerna i ${S[0].toLowerCase()} går fram till den).</p></fieldset>`}
+function xwLines(b,w){const o='#f26b2e',t=w.th/2+9,ln=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o}" stroke-width="2.5" marker-start="url(#mla)" marker-end="url(#mla)"/>`,
+  tx=(x,y,s,rot)=>`<text x="${x}" y="${y}" ${rot?`transform="rotate(-90 ${x} ${y})"`:''} text-anchor="middle" fill="${o}" font-size="14" font-weight="700" font-family="Rajdhani">${s}</text>`,X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key)||{},fe=X.j0&&!X.j1?w.a1:w.a0,m=(w.a0+w.a1)/2;let g='';
+  if(!(X.j0&&X.j1))g+=w.ori==='v'?ln(w.c-t,w.a0,w.c-t,w.a1)+tx(w.c-t-8,w.a0+40,'V1',1)+ln(w.c+t,w.a0,w.c+t,w.a1)+tx(w.c+t+16,w.a0+40,'V2',1):ln(w.a0,w.c-t,w.a1,w.c-t)+tx(m,w.c-t-6,'V1')+ln(w.a0,w.c+t,w.a1,w.c+t)+tx(m,w.c+t+16,'V2');
+  const d=fe===w.a1?14:-14;g+=w.ori==='v'?ln(w.c-w.th/2-14,fe+d,w.c+w.th/2+14,fe+d)+tx(w.c,fe+d+(d>0?18:-8),'T1'):ln(fe+d,w.c-w.th/2-14,fe+d,w.c+w.th/2+14)+tx(fe+d+(d>0?14:-14),w.c+5,'T1');
+  return`<defs><marker id="mla" viewBox="-5 -5 10 10" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M-4 -4L4 0L-4 4" fill="none" stroke="${o}" stroke-width="1.6"/></marker></defs><g pointer-events="none">${g}</g>`}
 function rmStart(b){const R=roomRects(b),done=R.filter(r=>rmDone(b,r)).length;
   return`<h3>Mät upp ${esc(EL_B[b].name)} rum för rum</h3><p class="note" style="margin-top:0">${done} av ${R.length} rum uppmätta (längd och djup två gånger, takhöjd två gånger). Allt i mm. Tryck på ett rum eller välj nedan.</p>
-    <div class="row">${R.map(r=>`<button class="btn${rmDone(b,r)?' g':''}" type="button" data-mroom="${esc(r.name)}">${esc(r.name)}${rmDone(b,r)?' ✓':''}</button>`).join('')}</div>`+xmCard(b)}
+    <div class="row">${R.map(r=>`<button class="btn${rmDone(b,r)?' g':''}" type="button" data-mroom="${esc(r.name)}">${esc(r.name)}${rmDone(b,r)?' ✓':''}</button>`).join('')}</div>`+
+    (()=>{const W=effWalls(b).filter(w=>w.extra);if(!W.length)return'';return`<p class="note" style="margin:8px 0 4px">Egna väggar:</p><div class="row">${W.map(w=>{const e=(mdl(b).xw||{})[w.key.slice(2)]||{},ok=rmAvg(e.th)&&(rmAvg(e.len)||0).n>=1;return`<button class="btn${ok?' g':''}" type="button" data-mxw="${w.key}">${esc(xwName(b,w))}${ok?' ✓':''}</button>`}).join('')}</div>`})()+xmCard(b)}
 document.addEventListener('change',e=>{const box=e.target.closest('[data-elp]'),x=e.target;if(!box||elUI.mode!=='vaggar')return;const b=box.dataset.elp;
+  if(x.dataset.rmpos!=null){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const rec=rmRec(b,r.name),v=mmParse1(x.value);rec.pos=rec.pos||{};if(v==null)delete rec.pos[x.dataset.rmpos];else rec.pos[x.dataset.rmpos]=v;
+    elSave(b);elRender(b);e.stopImmediatePropagation();return}
+  if(x.dataset.xw!=null){const M=mdl(b);M.xw=M.xw||{};const id=x.dataset.xw,k=x.dataset.xk,rec=M.xw[id]=M.xw[id]||{},v=mmParse(x.value);(rec[k]=rec[k]||[])[+x.dataset.xi]=v;rec.d=new Date().toISOString().slice(0,10);
+    if(!x.value.includes('+')||v==null)x.value=mmS(v);const bx=x.closest('[data-xw-box]'),w=effWalls(b).find(q=>q.key==='x:'+id);
+    if(bx&&w){const t=document.createElement('div');t.innerHTML=xwCard(b,w);const n=t.querySelectorAll('.msum,[data-xwapply]'),o=bx.querySelectorAll('.msum,[data-xwapply]');o.forEach((q,i)=>{if(!n[i])return;q.innerHTML=n[i].innerHTML;q.hidden=n[i].hidden})}elSave(b);e.stopImmediatePropagation();return}
   if(x.dataset.rm!=null){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const k=x.dataset.rm,rec=rmRec(b,r.name),v=mmParse(x.value);(rec[k]=rec[k]||[])[+x.dataset.ri]=v;rec.d=new Date().toISOString().slice(0,10);
-    x.value=mmS(v);const bx=x.closest('[data-rm-box]');if(bx){bx.querySelector('.msum').innerHTML=rmSum(b,r,k);const ab=bx.querySelector('[data-rmapply]');if(ab){const S=rmOwn(b,r,k),cur=k==='L'?r.x1-r.x0:r.y1-r.y0;ab.hidden=!(S&&Math.abs(S.avg-cur)>=.5);if(S)ab.textContent='För in '+mmF(S.avg)+' i ritningen'}}
+    rec.raw=rec.raw||{};if(v!=null&&x.value.includes('+'))rec.raw[k+x.dataset.ri]=x.value.replace(/\s/g,'');else delete rec.raw[k+x.dataset.ri];
+    if(!x.value.includes('+')||v==null)x.value=mmS(v);const bx=x.closest('[data-rm-box]');if(bx){bx.querySelector('.msum').innerHTML=rmSum(b,r,k);const ab=bx.querySelector('[data-rmapply]');if(ab){const S=rmOwn(b,r,k),cur=k==='L'?r.x1-r.x0:r.y1-r.y0;ab.hidden=!(S&&Math.abs(S.avg-cur)>=.5);if(S)ab.textContent='För in '+mmF(S.avg)+' i ritningen'}}
     elSave(b);e.stopImmediatePropagation();return}
   if(x.dataset.xm!=null){const M=mdl(b);M.xm=M.xm||{};const rec=M.xm[x.dataset.xm]=M.xm[x.dataset.xm]||{v:[]},v=mmParse(x.value);rec.v[+x.dataset.xi]=v;x.value=mmS(v);
     const f=xmFacades(b).find(q=>String(q.i)===x.dataset.xm),bx=x.closest('[data-xm-box]');if(bx&&f)bx.querySelector('.msum').innerHTML=xmSumTxt(b,f,rec.v);
     elSave(b);e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{const box=e.target.closest('[data-elp]');if(!box||elUI.mode!=='vaggar')return;const b=box.dataset.elp;
+  const mw=e.target.closest('[data-mxw]');if(mw){elUI.wsel=mw.dataset.mxw;elUI.rsel=null;elUI.bsel=null;elUI.osel=null;elRender(b);setTimeout(()=>{const f=box.querySelector('[data-xw]');if(f)f.focus({preventScroll:true})},50);return}
+  const xa=e.target.closest('[data-xwapply]');if(xa){const w=effWalls(b).find(q=>q.key===elUI.wsel);if(!w||!w.extra)return;const id=w.key.slice(2),X=(mdl(b).extra||[]).find(q=>q.id===id),E=(mdl(b).xw||{})[id]||{};if(!X)return;
+    if(xa.dataset.xwapply==='len'){const S=rmAvg(E.len);if(!S)return;const d=Math.round(S.avg-(w.a1-w.a0)),mv=X.fix||(X.j1&&!X.j0?'a0':'a1');if(mv==='a1')X.a1+=d;else X.a0-=d;elUI.msg='Väggens längd är införd. Ångra med ↶ om det blev fel.'}
+    else{const S=rmAvg(E.th);if(!S)return;X.th=Math.max(5,Math.min(40,Math.round(S.avg*10)/10));elUI.msg='Väggens tjocklek är införd. Ångra med ↶ om det blev fel.'}
+    elSave(b);elRender(b);if(view==='rum')renderRooms();return}
   const mr=e.target.closest('[data-mroom]');if(mr){const r=roomRects(b).find(q=>q.name===mr.dataset.mroom);if(r){elUI.rsel={x:r.px,y:r.py};elUI.wsel=null;elUI.bsel=null;elRender(b);setTimeout(()=>{const f=box.querySelector('[data-rm]');if(f)f.focus({preventScroll:true})},50)}return}
   const ap=e.target.closest('[data-rmapply]');if(ap){const r=elUI.rsel&&roomAt(b,elUI.rsel.x,elUI.rsel.y);if(!r)return;const k=ap.dataset.rmapply,S=rmOwn(b,r,k);if(!S)return;
     const nm=r.name,ok=rmApply(b,r,k,Math.round(S.avg));elUI.msg=ok?`${k==='L'?'Längden':'Djupet'} för ${nm.toLowerCase()} är ${k==='L'?'införd':'infört'}. Ångra med ↶ om fel vägg flyttades.`:`Hittade ingen hel vägg längs ${nm.toLowerCase()} att flytta. Måttet är sparat; ändra ritningen under väggen.`;
@@ -1902,6 +1940,7 @@ function wSide(b){const w=effWalls(b).find(x=>x.key===elUI.wsel),pl=elUI.place,d
   const P=wParts(b,w),dir=w.ori==='h'?['vänster','höger','vågrät']:['övre','nedre','lodrät'],ext=!w.extra&&isExt(b,w.base);
   let h=`<h3>${w.extra?'Egen vägg':ext?'Yttervägg':'Innervägg'}, ${dir[2]}</h3><p class="note" style="margin-top:0">${w.th} cm tjock.${w.extra?'':' Delarna räknas från '+dir[0]+' till '+dir[1]+', invändigt mellan väggarna.'}</p>`;
   if(w.extra){const X=(mdl(b).extra||[]).find(q=>'x:'+q.id===w.key)||{},both=X.j0&&X.j1,mv=X.fix||(X.j1&&!X.j0?'a0':'a1');
+    h=`<h3>${esc(xwName(b,w))}</h3><p class="note" style="margin-top:0">Egen vägg, ${dir[2]}, ${mmF(w.th)} tjock.</p>`+xwCard(b,w)+`<p class="note" style="margin:10px 0 2px">Eller skriv in i cm:</p>`;
     h+=`<label for="wlen">Längd, cm</label><input type="number" inputmode="numeric" id="wlen" value="${Math.round(w.a1-w.a0)}" ${both?'disabled':''}>`+
       (both?`<p class="note" style="margin:4px 0 0">Väggen sitter fast i väggar i båda ändarna. Flytta den med måtten nedanför.</p>`:
       `<label for="wfix">Änden som flyttas när längden ändras</label><select id="wfix"><option value="a1" ${mv==='a1'?'selected':''}>${dir[1].replace(/^./,c=>c.toUpperCase())} änden${X.j1?' (sitter i en vägg)':''}</option><option value="a0" ${mv==='a0'?'selected':''}>${dir[0].replace(/^./,c=>c.toUpperCase())} änden${X.j0?' (sitter i en vägg)':''}</option></select>`);
