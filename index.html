@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 18:28';
+const BUILD='2026-12-16 21:06';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -772,14 +772,18 @@ const scene=()=>CONFIG.scenes[get('vy')]||CONFIG.scenes.dron;
 const PRIV={},PCACHE='stugan-priv-v1',PFILES=['stugan-dag.svg','stugan-natt.svg','stugan-foto.jpg','stugan-foto-natt.jpg'];let privDone=false;
 // Medan de låsta bilderna hämtas visas en tom yta i stället för den allmänna reservbilden (som annars blinkar förbi först).
 let privPending=!!authGet()&&get('sb_demo')!=='1';
-if(privPending)try{const c=JSON.parse(localStorage.getItem('stugkoll_plats')||'null');if(c&&c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon}}catch(e){}
+if(authGet()&&get('sb_demo')!=='1')try{const c=JSON.parse(localStorage.getItem('stugkoll_plats')||'null');if(c&&c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon}}catch(e){}
 const BLANK='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000"><rect width="1600" height="1000" fill="#11130f"/></svg>');
 const ptype=n=>n.endsWith('.svg')?'image/svg+xml':'image/jpeg';
 // Bilderna sparas i webbläsarens cache efter första hämtningen, så de visas direkt nästa gång. Töms vid utloggning.
 async function privFromCache(){try{if(!window.caches)return;const c=await caches.open(PCACHE);await Promise.all(PFILES.map(async n=>{const r=await c.match('./priv/'+n);if(r&&!PRIV[n])PRIV[n]=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:ptype(n)}))}));if(PRIV['stugan-dag.svg']){privPending=false;setPic()}}catch(e){}}
-async function loadPrivate(u,k){if(privDone)return;const tok=await authToken(u,k);if(!tok){privPending=false;setPic();return}const H={apikey:k,Authorization:'Bearer '+tok};
+// stugans position hämtas för sig och försöks igen vid varje uppdatering tills den finns (ett enstaka nätverksfel ska inte ge "saknar position" resten av besöket)
+let platsErr='';async function loadPlats(u,k){if(CONFIG.lat!=null&&platsErr==='')return;const tok=await authToken(u,k);if(!tok){platsErr='inte inloggad';return}
+  try{const r=await fetch(`${u}/storage/v1/object/authenticated/stugan/plats.json`,{headers:{apikey:k,Authorization:'Bearer '+tok},cache:'no-store'});if(!r.ok){platsErr=r.status===404||r.status===400?'filen finns inte':'fel '+r.status;return}
+    const c=await r.json();if(c.lat==null){platsErr='filen saknar lat/lon';return}const had=CONFIG.lat!=null;CONFIG.lat=+c.lat;CONFIG.lon=+c.lon;platsErr='';try{localStorage.setItem('stugkoll_plats',JSON.stringify({lat:CONFIG.lat,lon:CONFIG.lon}))}catch(e){}
+    if(!had||!wx)weather().then(()=>{if(view==='oversikt')render()})}catch(e){platsErr='inget svar'}}
+async function loadPrivate(u,k){loadPlats(u,k);if(privDone)return;const tok=await authToken(u,k);if(!tok){privPending=false;setPic();return}const H={apikey:k,Authorization:'Bearer '+tok};
   const g=async n=>{const r=await fetch(`${u}/storage/v1/object/authenticated/stugan/${n}`,{headers:H,cache:'no-store'});if(!r.ok)throw new Error(r.status);return r};
-  try{const c=await(await g('plats.json')).json();if(c.lat!=null){CONFIG.lat=+c.lat;CONFIG.lon=+c.lon;try{localStorage.setItem('stugkoll_plats',JSON.stringify({lat:CONFIG.lat,lon:CONFIG.lon}))}catch(e){}weather().then(()=>{if(view==='oversikt')render()})}}catch(e){}
   let cache=null;try{if(window.caches)cache=await caches.open(PCACHE)}catch(e){}
   await Promise.all(PFILES.map(async n=>{try{const b=await(await g(n)).arrayBuffer();const old=PRIV[n];PRIV[n]=URL.createObjectURL(new Blob([b],{type:ptype(n)}));if(old)URL.revokeObjectURL(old);if(cache)cache.put('./priv/'+n,new Response(b,{headers:{'Content-Type':ptype(n)}})).catch(()=>{})}catch(e){}}));
   privDone=true;privPending=false;setPic()}
@@ -1075,7 +1079,7 @@ function renderOverview(){
   // väder
   const c=wx&&wx.current,dy=wx&&wx.daily,isDay=c?c.is_day:sunAlt(CONFIG.lat??56,CONFIG.lon??13.5)>0,aq=p.temp_out_src==='aqara'&&p.temp_out!=null,t=aq?p.temp_out:c?c.temperature_2m:p.temp_out,code=c?c.weather_code:null;
   const icon=code==null?(isDay?sunI:moon):code<=1?(isDay?sunI:moon):cloud,tt=s=>s?s.slice(11,16):'–';
-  const wxWhy=wx?'':CONFIG.lat==null?(st.src==='demodata'?'':'Saknar stugans position: plats.json hittas inte i Supabase.'):wxErr;
+  const wxWhy=wx?'':CONFIG.lat==null?(st.src==='demodata'?'':platsErr?`Kunde inte hämta stugans position (${platsErr}). Försöker igen vid nästa uppdatering.`:'Hämtar stugans position …'):wxErr;
   $('#ovW').innerHTML=(wxWhy?`<p class="wxwhy">${esc(wxWhy)}</p>`:'')+`<span class="mono" style="display:flex;justify-content:space-between">Ute / nu <span>${aq?'Givare · ':''}${isDay?'Dag':'Natt'}</span></span><div class="wx">${icon}<span class="bg num">${fmt(t,1)}<small>°C</small></span></div><span style="font-size:13px;color:var(--mute)">Känns som ${c?fmt(c.apparent_temperature,0):'–'} °C</span><div style="font-weight:700;margin:6px 0 4px">${code!=null?esc(WX[code]||''):''}</div>`+
     [['Vind',c?fmt(c.wind_speed_10m,1)+' m/s från '+['N','NO','O','SO','S','SV','V','NV'][Math.round(c.wind_direction_10m/45)%8]:'–'],['Byar',c?fmt(c.wind_gusts_10m,1)+' m/s':'–'],['Luftfuktighet',aq&&p.hum_out!=null?fmt(p.hum_out,0)+' %':c?fmt(c.relative_humidity_2m,0)+' %':'–'],...(aq&&p.press_out!=null?[['Lufttryck',fmt(p.press_out,0)+' hPa']]:[]),['Soluppgång',tt(dy&&dy.sunrise&&dy.sunrise[0])],['Solnedgång',tt(dy&&dy.sunset&&dy.sunset[0])],['Inne, vardagsrum',fmt(p.temp_in,1)+' °C']].map(r=>`<div class="kv"><span>${r[0]}</span><span class="num">${r[1]}</span></div>`).join('')+fcast();
   // pris
