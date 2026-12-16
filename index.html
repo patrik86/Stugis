@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 19:10';
+const BUILD='2026-12-16 18:08';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1143,12 +1143,13 @@ function radSVG(X,Y){const id='radglow'+(++RADN);return`<defs><radialGradient id
 function furnSVG(withIn){const fu='stroke="#5c6352" stroke-width="2" fill="none"',RR=roomRects('stugan'),rm=n=>RR.find(r=>r.name===n),lab=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="#a4a898" font-size="15" font-family="Rajdhani" font-weight="700">${t}</text>`;let g='';
   const V=rm('Vardagsrum');if(V){const kx=V.x1-24,ky=V.y0+24;g+=`<g transform="translate(${kx} ${ky}) rotate(45)"><rect x="-15" y="-15" width="30" height="30" rx="3" fill="#2a2e27" stroke="#d9b96a" stroke-width="2"/><circle r="7" fill="none" stroke="#d9b96a" stroke-width="1.5"/></g><text x="${kx-30}" y="${ky+34}" text-anchor="middle" fill="#d9b96a" font-size="13" font-weight="700" font-family="Rajdhani">Kamin</text>`+
     `<circle cx="${V.x0+120}" cy="${V.y0+60}" r="7" fill="#8fb2b4"/><circle cx="${V.x0+120}" cy="${V.y0+60}" r="14" stroke="#8fb2b4" stroke-opacity=".5" stroke-width="2" fill="none"/>`}
-  // köket: bänk med spis och diskbänk längs vänstra väggen, kyl/frys i övre högra hörnet
-  const K=rm('Kök');if(K){const x=K.x0,y=K.y0,h=K.y1-K.y0,d=60,sp=Math.min(60,h/2),dk=Math.min(45,h-sp);
+  // köket: bänk längs väggen mot vardagsrummet med spisen innerst och diskbänken ytterst mot hallen, så långt som väggen går;
+  // längs väggen mot WC kyl/frys innerst och en bänk ut till väggens ände
+  const K=rm('Kök');if(K){const EW=effWalls('stugan'),end=(face,s)=>{const w=EW.find(q=>q.ori==='v'&&Math.abs(q.c+s*q.th/2-face)<4&&q.a0<K.y0+5);return w?Math.max(K.y1,w.a1):K.y1},d=60,x=K.x0,y=K.y0,yl=end(K.x0,1),h=yl-y,sp=Math.min(60,h/2),dk=Math.min(50,h-sp);
     g+=`<rect x="${x}" y="${y}" width="${d}" height="${h}" ${fu}/><rect x="${x+5}" y="${y+5}" width="${d-10}" height="${sp-10}" fill="#2a2e27" stroke="#5c6352" stroke-width="2"/>`+
       [[.3,.3,8],[.7,.28,9],[.3,.72,7],[.7,.72,6]].map(c=>`<circle cx="${x+5+(d-10)*c[0]}" cy="${y+5+(sp-10)*c[1]}" r="${c[2]}" ${fu}/>`).join('')+
-      `<rect x="${x+5}" y="${y+h-dk}" width="${d-10}" height="${dk-5}" ${fu}/><path d="M${x+d/2} ${y+h-dk}v${dk-5}" ${fu}/>`;
-    const kw=60,kd=Math.min(62,h);g+=`<rect x="${K.x1-kw}" y="${y}" width="${kw}" height="${kd}" ${fu}/>`+lab(K.x1-kw/2,y+kd/2+6,'K/F')}
+      `<rect x="${x+6}" y="${yl-dk}" width="${d-12}" height="${dk-6}" rx="3" ${fu}/><path d="M${x+d/2} ${yl-dk}v${dk-6}" ${fu}/>`;
+    const yr=end(K.x1,-1),kw=60,kd=Math.min(62,yr-y);g+=`<rect x="${K.x1-kw}" y="${y}" width="${kw}" height="${kd}" ${fu}/>`+lab(K.x1-kw/2,y+kd/2+6,'K/F')+(yr-y-kd>20?`<rect x="${K.x1-kw}" y="${y+kd}" width="${kw}" height="${yr-y-kd}" ${fu}/>`:'')}
   // WC: toalett vid övre väggen, duschhörna uppe till höger, tvättmaskin nere till höger
   const W=rm('WC / dusch');if(W){const ww=W.x1-W.x0,wh=W.y1-W.y0,ds=Math.min(80,wh*.6,ww*.4),tm=Math.min(58,wh-ds),tx=W.x0+Math.min(28,ww*.2);
     g+=`<rect x="${tx-14}" y="${W.y0+4}" width="28" height="16" rx="4" ${fu}/><ellipse cx="${tx}" cy="${W.y0+20+Math.min(18,wh*.14)}" rx="13" ry="${Math.min(18,wh*.14)}" ${fu}/>`+
@@ -1599,7 +1600,9 @@ function effWalls(b){const M=mdl(b),X=(M.extra||[]).map(x=>({...x,key:'x:'+x.id,
     ops:(ov.ops||w.ops).map(o=>({...o,m0:fmap(b,ax,o.o0),m1:fmap(b,ax,o.o0)+(o.o1-o.o0)})).sort((p,q)=>p.m0-q.m0)}})}
 const wseg=(w,a,c)=>w.ori==='h'?[a,w.c,c,w.c,w.th]:[w.c,a,w.c,c,w.th];
 // väggbitar utan öppningar: [x1,y1,x2,y2,tjocklek]
-function elWalls(b){const S=[];effWalls(b).forEach(w=>{let a=w.a0;w.ops.forEach(o=>{if(o.m0>a)S.push(wseg(w,a,o.m0));a=Math.max(a,o.m1)});if(w.a1>a)S.push(wseg(w,a,w.a1))});return S}
+// väggändar som möter en annan vägg förlängs till den väggens bortre yta, annars blir det ett hack i hörnet (t.ex. köksväggen mot WC-väggen)
+function elWalls(b){const S=[],E=effWalls(b),ext=(w,p,dir)=>{let e=0;E.forEach(q=>{if(q===w||q.ori===w.ori)return;if(Math.abs(q.c-p)>.6)return;if(w.c<q.a0-q.th/2-1||w.c>q.a1+q.th/2+1)return;e=Math.max(e,q.th/2)});return e*dir};
+  E.forEach(w=>{const A0=w.a0+ext(w,w.a0,-1),A1=w.a1+ext(w,w.a1,1);let a=A0;w.ops.forEach(o=>{if(o.m0>a)S.push(wseg(w,a,o.m0));a=Math.max(a,o.m1)});if(A1>a)S.push(wseg(w,a,A1))});return S}
 // väggens delar mellan tvärgående väggar (invändiga mått, så som man mäter med laser)
 function wParts(b,w){const E=effWalls(b),ax=w.ori==='h'?'x':'y';
   // även väggar som slutar mot väggens yta (t.ex. egna väggar) delar den
