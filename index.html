@@ -681,7 +681,14 @@ grant select, insert on public.commands to authenticated;
 -- 4) Hemma-läge (knappen på översikten)
 alter table public.commands drop constraint if exists commands_device_check;
 alter table public.commands add constraint commands_device_check check (device in ('kok','matrum','barn','alla','hemma'));
-alter table public.readings add column if not exists home boolean, add column if not exists home_src text, add column if not exists home_since timestamptz;</pre>
+alter table public.readings add column if not exists home boolean, add column if not exists home_src text, add column if not exists home_since timestamptz;
+
+-- 5) Elmätaren per dygn (månad för månad, hela historiken)
+create or replace view public.meter_daily with (security_invoker = true) as
+select (ts at time zone 'Europe/Stockholm')::date as day,
+       min(ts) as ts_first, max(ts) as ts_last, min(kwh) as kwh_first, max(kwh) as kwh_last, count(*) as n
+from public.meter where kwh is not null group by 1;
+grant select on public.meter_daily to authenticated;</pre>
     <p class="note">Därefter: sidan frågar efter inloggning. Bocka i <i>Håll mig inloggad</i> så slipper du logga in igen på den enheten, eller lämna den tom så loggas du ut när du stänger sidan. Homey-flödet "Stugkoll kommandon" tar emot knapptrycken varje minut.</p>
   </div></details>
   <details><summary>Bild på stugan</summary><div class="in fl">
@@ -700,7 +707,7 @@ alter table public.readings add column if not exists home boolean, add column if
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-16 16:10';
+const BUILD='2026-12-16 17:40';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -818,10 +825,12 @@ async function live(u,k){
     const le=await fetch(`${u}/rest/v1/meter?select=ts,rssi&order=ts.desc&limit=1`,{headers:H});
     if(le.ok){const l=(await le.json())[0];if(l)esp={t:new Date(l.ts),rssi:l.rssi==null?null:+l.rssi}}
   }catch(e){}
+  // elmätarens första och sista avläsning per dygn, hela historiken (vyn meter_daily); används för månader längre bak än förra månaden
+  let mday=null;try{const md=await fetch(`${u}/rest/v1/meter_daily?select=*&order=day.asc`,{headers:H});if(md.ok)mday=(await md.json()).filter(r=>r.kwh_first!=null).map(r=>({f:+r.kwh_first,ft:new Date(r.ts_first),l:+r.kwh_last,lt:new Date(r.ts_last)}))}catch(e){}
   let cmds=null;try{const c=await fetch(`${u}/rest/v1/commands?select=*&order=id.desc&limit=40`,{headers:H});if(c.ok)cmds=await c.json()}catch(e){}
   let phase=null;try{const ph=await fetch(`${u}/rest/v1/meter?select=ts,u1,u2,u3,i1,i2,i3&u1=not.is.null&order=ts.desc&limit=1`,{headers:H});
     if(ph.ok){const l=(await ph.json())[0];if(l)phase={t:new Date(l.ts),u:[l.u1,l.u2,l.u3].map(v=>v==null?null:+v),i:[l.i1,l.i2,l.i3].map(v=>v==null?null:+v)}}}catch(e){}
-  return{pts:rows.map(r=>({...r,t:new Date(r.ts)})),days,extra,cmds,meter,esp,phase,src:'Homey (live)'};
+  return{pts:rows.map(r=>({...r,t:new Date(r.ts)})),days,extra,cmds,meter,mday,esp,phase,src:'Homey (live)'};
 }
 const lastP=()=>st.pts[st.pts.length-1]||{t:new Date()};
 // Elmätarens (ESP:ns) wifi-signal: staplar 0–4, och om den har slutat höra av sig
@@ -865,8 +874,21 @@ function months(){const g={},now=new Date();
     m.cur=m.y===now.getFullYear()&&m.m===now.getMonth();m.tout=A(m.to);m.tin=A(m.ti);
     if(m.inv){const f=m.inv,sp=(typeof SPOT!=='undefined'&&SPOT[m.y]||[])[m.m],eh=f.elhandel!=null?f.elhandel:(sp!=null?f.kwh*(sp*1.25+CONFIG.prices.paslag)/100:0);
       m.kwh=f.kwh;m.fixed=gridFixed(new Date(m.y,m.m,15));m.elnat=f.elnat;m.elhandel=eh;m.total=f.elnat+eh;m.var=m.total-m.fixed;m.est=f.elhandel==null;m.src=m.est?'elhandel uppskattad':''}
-    else{m.kwh=m.el+m.homey;m.fixed=gridFixed(new Date(m.y,m.m,15))*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}
+    else{const W=wholeMonth(m.y,m.m);
+      if(W){m.whole=true;m.kwh=W.kwh;m.fixed=W.fixed;m.total=W.kr;m.var=W.kr-W.fixed;m.est=true;m.fc=W.fc;m.src=(W.meas?'elmätaren':W.part?'elmätaren + uppskattning':'uppskattning')+(m.cur?' · pågår':'')}
+      else{m.kwh=m.el+m.homey;m.fixed=gridFixed(new Date(m.y,m.m,15))*(m.cur?now.getDate()/dim:Math.min(m.n/dim,1));m.var=m.elKr;m.total=m.var+m.fixed;m.est=true;m.src=m.cur?'Homey · pågår, bara elementen':'Homey · bara elementen'}}
+    if(m.inv)m.whole=true;
     return m})}
+// hela fastigheten en månad utan räkning: elmätaren (glapp tappar inget), dagar före elmätaren uppskattas från elementen + övrig förbrukning.
+// Pris: månadens snitt av totalpriset (Borås tar månadens snittpris), plus fast avgift. Pågående månad: hittills och beräknat hela månaden (fcCalc).
+function wholeMonth(y,mo){const s0=meterFirstT(),now=new Date(),a=new Date(y,mo,1),e=new Date(y,mo+1,1);if(!s0||s0>=e||a>now)return null;
+  const cur=now>=a&&now<e;if(cur){const F=fcCalc();if(!F)return null;const dim=F.dim;return{kwh:F.mtd.kwh,kr:F.mtd.kr,fixed:gridFixed()*(now.getDate()-1+(now-new Date(now.toDateString()))/864e5)/dim,meas:F.mtd.meas,part:true,fc:F.month}}
+  const M=model(),tempOf=dd=>{const h=st.days.find(x=>x.day.toDateString()===dd.toDateString());return h&&h.temp_out!=null?+h.temp_out:2};
+  let kwh=0,meas=true,any=false;for(let d=new Date(a);d<e;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){const r=dayUse(d,M,tempOf);kwh+=r.kwh;meas=meas&&r.meas;any=any||r.meas}
+  if(!any)return null;
+  const X=(st.extra||[]).filter(x=>x.total_ore!=null&&x.day>=a&&x.day<e),P=st.pts.filter(p=>p.total_ore!=null&&p.t>=a&&p.t<e);
+  const pr=X.length?X.reduce((s,x)=>s+ +x.total_ore,0)/X.length/100:P.length?P.reduce((s,p)=>s+p.total_ore,0)/P.length/100:priceNow(),fixed=gridFixed(new Date(y,mo,15));
+  return{kwh,kr:kwh*pr+fixed,fixed,meas,part:!meas}}
 const isStale=name=>{const s=(lastP().stale||'').toLowerCase();return !!name&&s.includes(name.toLowerCase())};
 
 // ---- grafer ----
@@ -1140,10 +1162,15 @@ function planSVG(){const p=lastP(),R=planRooms(),wc='#8d947f',fu='stroke="#5c635
   const o=bOutline('stugan'),xs=o.map(q=>q[0]),ys=o.map(q=>q[1]),pd=yttreTh('stugan')/2+6,D=doorSides('stugan'),vx=Math.min(...xs)-pd-D.l,vy=Math.min(...ys)-pd-D.t;   // hela ytterväggen syns (förut klipptes halva bort uppe och till höger)
   return`<svg viewBox="${vx} ${vy} ${Math.max(...xs)+pd+D.r-vx} ${Math.max(...ys)+pd+D.b-vy}" role="group" aria-label="Planlösning, stugan">${g}</svg>`}
 function renderRooms(pl='#plan',sd='#roomSide'){
-  const p=lastP(),R=planRooms();if(selRoom==null||!R[selRoom])selRoom=R.findIndex(r=>r.key==='vardagsrum');
+  const p=lastP(),R=planRooms();if(selRoom!=null&&!R[selRoom])selRoom=null;
   $(pl).innerHTML=planSVG();
-  const r=R[selRoom]||R[0],I=roomInfo(r,p);
-  $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum</span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(ELS_K[r.key]?'<div style="margin-top:12px">'+ctlHTML(r.key,true)+'</div>':'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'')+roomElHTML('stugan',r.name);
+  // inget rum valt: sammanfattning för hela stugan. Tryck på ett rum för detaljer, tryck igen för att gå tillbaka.
+  if(selRoom==null){const T=thr(),hw=heatW(p),en=energy(['kok','matrum','barn'],'today'),stS=isStale('Element kök')&&isStale('Element Matrum')&&isStale('Barnens rum'),on=['kok','matrum','barn'].filter(k=>heatOf(k).on).map(k=>ELS_K[k]);
+    $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Hela stugan</span><h2 style="font-size:24px;margin:4px 0 10px">Stugan</h2><div class="big num">${fmt(p.temp_in,1)}°</div><p class="foot">Inne, vardagsrummet</p>`+
+      [['Läge',T.home?'Hemma 18–20°':'Borta 10–11°'],['Ute vid stugan',fmt(p.temp_out,1)+' °C'],['Elementen nu',stS?'okänt':fmt(hw,0)+' W'],['Värmer nu',stS?'okänt':on.length?on.join(', '):'inget'],['Elementen idag',stS?'okänt':fmt(en.kwh,1)+' kWh'],['Senaste rörelse',lastMotion()]].map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${esc(x[1])}</span></div>`).join('')+
+      `<p class="foot" style="margin-top:12px">Tryck på ett rum för detaljer och styrning.</p>`;return}
+  const r=R[selRoom],I=roomInfo(r,p);
+  $(sd).innerHTML=`<span class="mono" style="font-size:11px;color:var(--mute)">Valt rum · <button type="button" class="lnk" data-room="${selRoom}" style="background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;padding:0">visa hela stugan</button></span><h2 style="font-size:24px;margin:4px 0 10px">${esc(r.name)}</h2><div class="big num">${esc(I.val)}</div><p class="foot">${esc(I.stale?'Homey får inga nya värden – visat värde kan vara gammalt.':I.sub)}</p>`+I.rows.map(x=>`<div class="kv"><span>${x[0]}</span><span class="num">${x[1]}</span></div>`).join('')+(r.note?`<p class="foot">${esc(r.note)}</p>`:'')+(ELS_K[r.key]?'<div style="margin-top:12px">'+ctlHTML(r.key,true)+'</div>':'')+(I.href?`<p style="margin-top:12px"><a class="back" href="${I.href}">Öppna ${esc(r.name)} →</a></p>`:'')+roomElHTML('stugan',r.name);
 }
 // el i ett rum (för Rum & planlösning): saker och säkringar, från ritningen
 function roomElHTML(b,name){const R=roomRects(b).find(q=>q.name===name);if(!R)return'';
@@ -1238,7 +1265,8 @@ async function forecastWx(){if(CONFIG.lat==null||Date.now()-fcAt<30*6e4)return;f
 function model(){ // elementens kWh/dygn mot utetemp + övrig förbrukning (från elmätaren)
   const V=st.days.filter(d=>d.temp_out!=null&&((+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0))>.5).map(d=>({t:+d.temp_out,k:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0)}));
   if(V.length<5)return null;const n=V.length,mx=V.reduce((a,d)=>a+d.t,0)/n,my=V.reduce((a,d)=>a+d.k,0)/n,sxy=V.reduce((a,d)=>a+(d.t-mx)*(d.k-my),0),sxx=V.reduce((a,d)=>a+(d.t-mx)**2,0),k=sxx?sxy/sxx:0,m0=my-k*mx;
-  let base=null;months().filter(m=>m.inv&&m.n>=15).forEach(m=>{const dim=new Date(m.y,m.m+1,0).getDate();base=Math.max(0,(m.kwh-m.el/m.n*dim)/dim)});
+  let base=null;(CONFIG.invoices||[]).forEach(f=>{const[y,mm]=f.m.split('-').map(Number),D=st.days.filter(d=>d.day.getFullYear()===y&&d.day.getMonth()===mm-1),dim=new Date(y,mm,0).getDate();
+    if(D.length>=15){const el=D.reduce((a,d)=>a+(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0),0);base=Math.max(0,(f.kwh-el/D.length*dim)/dim)}});
   return{el:t=>Math.max(0,m0+k*t),base:base??3,n}}
 // Kraftringens elnät per datum. Till och med 2026: fast avgift 620 kr/mån (16 A) och överföring 29,07 öre/kWh exkl moms (räknat ur fakturorna).
 // Från 1 jan 2027 (prislista och nyhetsbrev 14 dec 2026): 590 kr/mån, överföring 13,5 öre/kWh inkl moms + 11,8 % av spotpriset (+ moms; kontrolleras mot januarifakturan).
@@ -1247,13 +1275,25 @@ function gridAt(d){const k=(d||new Date()).toLocaleDateString('sv-SE',{timeZone:
 function gridFixed(d){const g=gridAt(d);return g?g.fixed:CONFIG.fixedPerMonth}
 function gridOverf(d,spot){const g=gridAt(d);return g?g.fast/1.25+g.pct*(spot||0):CONFIG.prices.overf}
 function priceNow(){const d0=pMonth('month'),P=st.pts.filter(p=>p.t>=d0&&p.total_ore!=null);return P.length?P.reduce((a,p)=>a+p.total_ore,0)/P.length/100:(lastP().total_ore||0)/100}
-function meterBetween(a,b){const M=st.meter||[];const x=M.filter(m=>m.t>=a&&m.t<b);return x.length>1?Math.max(0,x[x.length-1].kwh-x[0].kwh):null}
+function meterBetween(a,b){const ca=mAt(a),cb=mAt(b);return ca!=null&&cb!=null?Math.max(0,cb-ca):null}
+// Elmätarens räkneverk (kWh) vid en tidpunkt. Mätarställningen räknas av elmätaren själv, så glapp (wifi eller internet borta)
+// tappar ingen förbrukning: värdet interpoleras mellan avläsningen före och efter. Efter senaste avläsningen: okänt om den är äldre än 30 min.
+function mPts(){const A=[];(st.mday||[]).forEach(r=>{A.push({t:r.ft,k:r.f});A.push({t:r.lt,k:r.l})});(st.meter||[]).forEach(m=>{if(m.kwh!=null)A.push({t:m.t,k:m.kwh})});
+  A.sort((a,b)=>a.t-b.t);return A}
+function mAt(t){const A=st._mp&&st._mpFor===st.meter?st._mp:(st._mpFor=st.meter,st._mp=mPts());if(!A.length||t<A[0].t)return null;
+  let lo=0,hi=A.length-1;if(t>=A[hi].t)return t-A[hi].t<30*6e4?A[hi].k:null;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(A[mid].t<=t)lo=mid;else hi=mid}
+  const a=A[lo],b=A[hi];return a.k+(b.k-a.k)*((t-a.t)/Math.max(1,b.t-a.t))}
+const meterFirstT=()=>{const A=st._mp&&st._mpFor===st.meter?st._mp:(mAt(new Date(0)),st._mp);return A&&A.length?A[0].t:null};
+// ett dygns förbrukning för hela fastigheten: elmätaren om den täcker dygnet, annars elementen (eller modellen) + övrig förbrukning
+function dayUse(dd,M,tempOf){const now=new Date(),a=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate()),nx=new Date(a.getFullYear(),a.getMonth(),a.getDate()+1),b=nx<now?nx:now,fr=(b-a)/(nx-a);
+  const mt=meterBetween(a,b);if(mt!=null)return{kwh:mt,meas:true,fr};
+  const h=st.days.find(x=>x.day.toDateString()===a.toDateString()),k=h?(+h.kok_kwh||0)+(+h.matrum_kwh||0)+(+h.barn_kwh||0):0;
+  return{kwh:((k>.5||!M?k:M.el(tempOf(a))*fr)+(M?M.base:0)*fr),meas:false,fr}}
 function fcCalc(){const M=model(),pr=priceNow(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),fix=gridFixed()/dim;if(!M)return null;
   const tempOf=dd=>{const f=fc&&fc.daily.time.findIndex(t=>new Date(t+'T12:00:00').toDateString()===dd.toDateString());if(f!=null&&f>=0&&fc.daily.temperature_2m_mean[f]!=null)return fc.daily.temperature_2m_mean[f];
     const h=st.days.find(x=>x.day.toDateString()===dd.toDateString());if(h&&h.temp_out!=null)return+h.temp_out;const P=st.pts.filter(p=>p.temp_out!=null).slice(-288);return P.length?P.reduce((a,p)=>a+p.temp_out,0)/P.length:2};
-  const dayKwh=dd=>{const a=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate()),b=new Date(+a+864e5),mt=meterBetween(a,b);if(mt!=null&&b<=now)return{kwh:mt,meas:true};
-    const h=st.days.find(x=>x.day.toDateString()===a.toDateString()),k=h?(+h.kok_kwh||0)+(+h.matrum_kwh||0)+(+h.barn_kwh||0):0;
-    return{kwh:(k>.5?k:M.el(tempOf(a)))+M.base,meas:false}};
+  const dayKwh=dd=>dayUse(dd,M,tempOf);
   const m0=new Date(now.getFullYear(),now.getMonth(),1),frac=(now-new Date(now.toDateString()))/864e5;
   let mk=0,meas=true;for(let i=1;i<now.getDate();i++){const r=dayKwh(new Date(now.getFullYear(),now.getMonth(),i));mk+=r.kwh;meas=meas&&r.meas}
   const t0=new Date(now.toDateString()),mtToday=meterBetween(t0,now),todayFull=(M.el(tempOf(t0))+M.base),todayKwh=mtToday!=null?mtToday:todayFull*frac;
@@ -1287,10 +1327,10 @@ function whyText(M){const C=M.filter(m=>m.inv);if(C.length<2)return'';const a=C[
 function renderMonth(){
   const M=months().slice(-24);
   monthBars('#mChart');
-  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast '+tipI('Kraftringens fasta avgift för 16 A, inkl moms: 620 kr/mån 2026 och 590 kr/mån från januari 2027. Pågående månad visar bara dagarna hittills, t.ex. 620 kr × 9/31 dagar = 180 kr.')+'</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.inv?fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b></td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
+  $('#mTab').innerHTML='<thead><tr><th>Månad</th><th>Hela stugan</th><th>Elementen</th><th>Rörligt</th><th>Fast '+tipI('Kraftringens fasta avgift för 16 A, inkl moms: 620 kr/mån 2026 och 590 kr/mån från januari 2027. Pågående månad visar bara dagarna hittills, t.ex. 620 kr × 9/31 dagar = 180 kr.')+'</th><th>Totalt</th><th>Ute</th><th>Inne</th></tr></thead><tbody>'+(M.length?M.slice().reverse().map(m=>`<tr><td>${MONTHL[m.m]} ${m.y}</td><td class="num">${m.whole?(m.inv?'':'≈ ')+fmt(m.kwh,0)+' kWh':'–'}</td><td class="num">${m.n?fmt(m.el,0)+' kWh':'–'}</td><td class="num">${m.cur&&!m.el?'–':(m.est?'≈ ':'')+fmt(m.var,0)+' kr'}</td><td class="num">${fmt(m.fixed,0)} kr</td><td class="num"><b>${m.est?'≈ ':''}${fmt(m.total,0)} kr</b>${m.fc?`<br><small style="color:var(--mute)">hela månaden ≈ ${fmt(m.fc.kr,0)} kr</small>`:''}</td><td class="num">${fmt(m.tout,1)} °C</td><td class="num">${fmt(m.tin,1)} °C</td></tr>`).join(''):'<tr><td colspan="8">Ingen historik ännu.</td></tr>')+'</tbody>';
   const E=M.filter(m=>m.inv&&m.est).map(m=>MONTHL[m.m]+': elnät '+fmt(m.elnat,0)+' kr (Kraftringen) + elhandel ≈ '+fmt(m.elhandel,0)+' kr ('+fmt(m.kwh,0)+' kWh × snittspot '+fmt(((SPOT[m.y]||[])[m.m]||0)*1.25/100,2)+' kr inkl moms + Borås påslag). Byts mot rätt belopp när Borås novemberräkning kommer.');
   archive();$('#mWhy').innerHTML=whyText(M);renderForecast();
-  $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+(M.some(m=>m.cur)?' Pågående månad räknas på elementen tills månaden är slut.':'');
+  $('#mFoot').textContent=(E.length?'≈ uppskattat. '+E.join(' '):'')+' Månader utan räkning räknas på elmätaren (hela fastigheten) och månadens snittpris; dagar innan elmätaren kom på plats (16 dec 2026) är uppskattade från elementen. Pågående månad: hittills och beräknat för hela månaden.';
   // kyla: elementens kWh per dygn mot utetemperaturen
   const s=$('#kChart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
   const D=st.days.filter(d=>d.temp_out!=null).map(d=>({t:+d.temp_out,k:(+d.kok_kwh||0)+(+d.matrum_kwh||0)+(+d.barn_kwh||0),kr:+d.kr_el||0,day:d.day}));
@@ -1418,7 +1458,7 @@ async function load(){
 // ---- händelser ----
 window.addEventListener('hashchange',()=>{if(authFromLink()){route();load();return}route()});
 document.addEventListener('click',e=>{
-  const rb=e.target.closest('[data-room]');if(rb){selRoom=+rb.dataset.room;render();return}
+  const rb=e.target.closest('[data-room]');if(rb){const i=+rb.dataset.room;selRoom=selRoom===i?null:i;render();return}
   const ib=e.target.closest('.info');if(ib){const o=ib.classList.contains('open');bubHide();if(!o){ib.classList.add('open');bubShow(ib)}return}
   bubHide();
   const kb=e.target.closest('[data-cmd]');if(kb){const[d,a]=kb.dataset.cmd.split(':');sendCmd(d,a);return}
@@ -1426,7 +1466,7 @@ document.addEventListener('click',e=>{
   const cb=e.target.closest('[data-cmp]');if(cb){cmpKey=cb.dataset.cmp;set('cmp')(cmpKey);render();return}
   const pb=e.target.closest('[data-p]');if(pb){period=pb.dataset.p;set('period')(period);render();return}
 });
-document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selRoom=+rb.dataset.room;render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
+document.addEventListener('keydown',e=>{const rb=e.target.closest&&e.target.closest('[data-room]');if(rb&&(e.key==='Enter'||e.key===' ')){e.preventDefault();{const i=+rb.dataset.room;selRoom=selRoom===i?null:i}render();const n=document.querySelector(`[data-room="${selRoom}"]`);if(n)n.focus()}});
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Loggar in…';
   try{await signIn($('#lE').value.trim(),$('#lP').value,$('#lR').checked);$('#lP').value='';$('#lErr').textContent='';showLogin(false);selRoom=null;if(location.hash!=='#oversikt')location.hash='#oversikt';else route();load()}catch(err){$('#lErr').textContent=err.message}});
 $('#logout').addEventListener('click',async()=>{const a=authGet();authClear();privClear();try{if(a)await fetch(`${sbU()}/auth/v1/logout`,{method:'POST',headers:{apikey:sbK(),Authorization:'Bearer '+a.access_token}})}catch(e){}location.replace(location.pathname+'#oversikt');location.reload()});
