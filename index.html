@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-17 15:24';
+const BUILD='2026-12-17 15:27';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -835,8 +835,9 @@ async function live(u,k){
   let phase=null;try{const ph=await fetch(`${u}/rest/v1/meter?select=ts,u1,u2,u3,i1,i2,i3&u1=not.is.null&order=ts.desc&limit=1`,{headers:H});
     if(ph.ok){const l=(await ph.json())[0];if(l)phase={t:new Date(l.ts),u:[l.u1,l.u2,l.u3].map(v=>v==null?null:+v),i:[l.i1,l.i2,l.i3].map(v=>v==null?null:+v)}}}catch(e){}
   // Shelly-pluggarna rapporterar ibland 0 W fast räkneverket (kWh) går. Då räknas effekten fram ur ökningen sedan förra raden.
-  const pts=rows.map(r=>({...r,t:new Date(r.ts)}));pts.forEach((r,i)=>{const q=pts[i-1];if(!q)return;const h=(r.t-q.t)/36e5;if(h<=0||h>.26)return;
-    ['kok','matrum','barn'].forEach(k=>{const d=(r[k+'_kwh']??NaN)-(q[k+'_kwh']??NaN);if(!r[k+'_w']&&d>0&&d<5)r[k+'_w']=Math.round(d*1000/h)})});
+  // Men bara för pluggar som inte rapporterat någon effekt alls det senaste dygnet: annars är 0 W rätt (elementets egen termostat har slagit av).
+  const pts=rows.map(r=>({...r,t:new Date(r.ts)})),dead=['kok','matrum','barn'].filter(k=>!pts.some(r=>r.t>Date.now()-864e5&&r[k+'_w']>0));pts.forEach((r,i)=>{const q=pts[i-1];if(!q)return;const h=(r.t-q.t)/36e5;if(h<=0||h>.26)return;
+    dead.forEach(k=>{const d=(r[k+'_kwh']??NaN)-(q[k+'_kwh']??NaN);if(!r[k+'_w']&&d>0&&d<5)r[k+'_w']=Math.round(d*1000/h)})});
   return{pts,days,extra,cmds,meter,mday,esp,phase,src:'Homey (live)'};
 }
 const lastP=()=>st.pts[st.pts.length-1]||{t:new Date()};
