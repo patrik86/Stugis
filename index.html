@@ -539,6 +539,10 @@ h1{font-size:clamp(20px,2vw,28px)}
     <div class="fig" style="min-height:300px"><svg id="cmpChart"></svg><div class="tip"></div></div>
     <div style="overflow-x:auto"><table id="cmpTab"></table></div>
     <p class="foot" id="cmpFoot"></p></div>
+  <div class="panel"><div class="ph"><div><h2>Stugår för stugår</h2><p id="yrSub">Hela fastigheten, 1 oktober till 30 september. Ni tog över stugan 1 oktober 2026.</p></div></div>
+    <div class="stats" id="yrStats"></div>
+    <div class="fig" style="min-height:240px"><svg id="yrChart" role="img" aria-label="Förbrukning per stugår i kWh"></svg><div class="tip"></div></div>
+    <p class="foot" id="yrFoot"></p></div>
 </section>
 <style>
 #cmpTabs{flex-wrap:wrap}
@@ -707,7 +711,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-17 19:05';
+const BUILD='2026-12-17 19:40';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -1076,7 +1080,7 @@ function renderOverview(){
   const d0m=new Date();d0m.setHours(0,0,0,0);const mKwh=meterBetween(d0m,mt?new Date(Math.min(Date.now(),+mt.t)):new Date());
   const fastEm=sg?(sg.off?`<em style="color:#e0705a"><i class="esd off"></i>Elmätaren offline sedan ${sg.when}</em>`:`<em><i class="esd"></i>Online · ${mKwh!=null?'Idag '+fmt(mKwh,1)+' kWh · ':''}${sg.r==null?'–':sg.r+' dBm'} · ${sg.q}</em>`):`<em>Väntar på elmätaren</em>`;
   $('#tops').innerHTML=
-    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}${(R=>R?`<em class="mtr" title="Elmätarens räkneverk, samma siffra som på mätarens display (1.8.0). Uppdateras varje minut.${R.first!=null?' Sedan '+R.ft.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+': '+fmt(R.kwh-R.first,1)+' kWh.':''}">Mätare <span class="mv">${fmt(R.kwh,2)}</span> kWh${R.first!=null?' · +'+fmt(R.kwh-R.first,0)+' sedan '+R.ft.toLocaleDateString('sv-SE',{day:'numeric',month:'short'}):''}${R.age>5?' · '+R.t.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}):''}</em>`:'')(meterReading())}<span id="phLive">${phaseHTML()}</span></a>`+
+    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}<span id="phLive">${phaseHTML()}</span></a>`+
     `<a class="tb${stS?' stale':''}" href="#rum" title="Elementen i stugan, mätta med Shelly-pluggarna. Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh idag"><span class="mono">Stugan · elementen<i></i></span><div class="tw">`+
       `<div><em>Nu</em><strong class="num">${stS?'–':kw(hw)}<small>kW</small></strong></div>`+
       `<div><em>Idag</em><strong class="num">${stS?'–':fmt(tot,1)}<small>kWh</small></strong></div>`+
@@ -1447,7 +1451,29 @@ function monthly(key){const out={},c=CONFIG.prices,dd={};
     Object.keys(out).forEach(k=>out[k]=key==='spot'?out[k]*1.25:priceAt(out[k],new Date(+k.slice(0,4),+k.slice(5)-1,15))*100)}
   return out}
 const YCOL=['#5f6853','#8fb2b4','#d9b96a','#f26b2e'];
-function renderCompare(){archive();
+// stugår: 1 oktober–30 september, från övertagandet 1 okt 2026. Hela fastigheten: fakturorna, annars elmätaren (+ uppskattning dagar utan mätning).
+const STUG_START=new Date(2026,9,1),syName=y=>y+'/'+String((y+1)%100).padStart(2,'0');
+function stugYears(){const Y={};months().filter(m=>m.whole&&new Date(m.y,m.m,1)>=STUG_START).forEach(m=>{const sy=m.m>=9?m.y:m.y-1,o=Y[sy]||(Y[sy]={y:sy,kwh:0,n:0,est:false,cur:false,ms:{}});
+  o.kwh+=m.kwh;o.n++;o.est=o.est||!!m.est;o.cur=o.cur||!!m.cur;o.ms[m.m]=m.kwh});return Object.values(Y).sort((a,b)=>a.y-b.y)}
+function renderYears(){const Y=stugYears(),s=$('#yrChart');if(!s)return;
+  if(!Y.length){$('#yrStats').innerHTML='';s.innerHTML='<text x="12" y="26" fill="#a4a898" font-size="15">Ingen förbrukning sedan 1 oktober 2026 ännu</text>';return}
+  const tot=Y.reduce((a,y)=>a+y.kwh,0),c=Y[Y.length-1],pv=Y.length>1?Y[Y.length-2]:null,same=pv?Object.keys(c.ms).reduce((a,k)=>a+(pv.ms[k]||0),0):null;
+  $('#yrStats').innerHTML=stat('Sedan 1 okt 2026',fmt(tot,0),'kWh',Y.some(y=>y.est)?'≈ delvis uppskattat':'Uppmätt / fakturor')+stat('Stugår '+syName(c.y)+(c.cur?' hittills':''),fmt(c.kwh,0),'kWh',c.n+' av 12 månader')+
+    (pv?stat('Samma månader '+syName(pv.y),fmt(same,0),'kWh',same?(c.kwh>=same?'+':'')+fmt((c.kwh/same-1)*100,0)+' % i år':'–',c.kwh>same):stat('Föregående stugår','–','kWh','Jämförelsen kommer från oktober 2027'));
+  const W=s.clientWidth,H=s.clientHeight||240;if(!W)return;const L=56,R=10,T=24,B=30,max=Math.max(...Y.map(y=>y.kwh),1),ym=Math.ceil(max/500)*500,n=Math.max(Y.length,3),bw=(W-L-R)/n,yv=v=>T+(1-v/ym)*(H-T-B);
+  let g='';for(let i=0;i<=4;i++){const v=ym*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${yv(v)}" y2="${yv(v)}" stroke="#41463b"/><text x="${L-8}" y="${yv(v)+4}" fill="#a4a898" font-size="12" text-anchor="end" font-family="Share Tech Mono">${Math.round(v)}</text>`}
+  Y.forEach((y,i)=>{const x=L+i*bw+bw*.22,w=bw*.56;
+    g+=`<rect data-i="${i}" x="${x}" y="${yv(y.kwh)}" width="${w}" height="${Math.max(1,yv(0)-yv(y.kwh))}" fill="${y.cur?'#f26b2e':'#d9b96a'}" opacity="${y.est?.85:1}" style="cursor:pointer"/>`+
+      `<text x="${x+w/2}" y="${yv(y.kwh)-7}" fill="#ecebe2" font-size="13" text-anchor="middle" font-family="Share Tech Mono">${y.est?'≈':''}${fmt(y.kwh,0)}</text>`+
+      `<text x="${x+w/2}" y="${H-10}" fill="#a4a898" font-size="12" text-anchor="middle" font-family="Share Tech Mono">${syName(y.y)}${y.cur?' (pågår)':''}</text>`});
+  g+=`<text x="${L+6}" y="${T-8}" fill="#a4a898" font-size="12" font-family="Share Tech Mono">kWh</text>`;s.innerHTML=g;
+  const tip=s.parentNode.querySelector('.tip');s.onpointermove=s.onpointerdown=e=>{const r=e.target.closest&&e.target.closest('rect[data-i]');if(!r){tip.style.display='none';return}
+    const y=Y[+r.dataset.i],b=s.getBoundingClientRect();tip.style.display='block';tip.style.whiteSpace='normal';tip.style.maxWidth='280px';
+    tip.textContent='Stugår '+syName(y.y)+(y.cur?' (pågår)':'')+': '+(y.est?'≈ ':'')+fmt(y.kwh,0)+' kWh på '+y.n+' månader ('+Object.keys(y.ms).map(k=>MONTHS[k]+' '+fmt(y.ms[k],0)).join(', ')+').';
+    tip.style.left=Math.max(0,Math.min((e.clientX-b.left)+12,W-290))+'px';tip.style.top='6px'};
+  s.onpointerleave=e=>{if(e.pointerType!=='touch')tip.style.display='none'};
+  $('#yrFoot').textContent='Oktober och november från elräkningarna. Från 16 december 2026 elmätaren (ESP:n), som inte tappar förbrukning när wifi försvinner. 1–15 december är uppskattat från elementen. ≈ betyder att något i året är uppskattat.'}
+function renderCompare(){archive();try{renderYears()}catch(e){console.error(e)}
   const C=CMP[cmpKey],M=monthly(cmpKey),now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
   $('#cmpTabs').innerHTML=Object.keys(CMP).map(k=>`<button type="button" data-cmp="${k}" class="${k===cmpKey?'on':''}" aria-pressed="${k===cmpKey}">${CMP[k].t}</button>`).join('');
   const years=[...new Set(Object.keys(M).map(k=>+k.slice(0,4)))].sort().slice(-4);
