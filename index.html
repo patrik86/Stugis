@@ -601,6 +601,7 @@ th:first-child,td:first-child,#devTab th:nth-child(2){text-align:left}th{color:v
   <div class="hrow"><div><p class="eyebrow mono">Stugkoll / Homey Pro · Stugis</p><h1>Homey / Enheter.</h1><p class="lede">Alla enheter som skickar värden till Stugkoll.</p></div></div>
   <p class="warn" data-warn></p>
   <div class="panel"><div style="overflow-x:auto"><table id="devTab"></table></div><p class="foot" id="devFoot"></p></div>
+  <div class="panel" id="emPanel"><div class="ph"><div><h2>Elmätaren · säkringar, effekt och spänning</h2><p>Hela fastigheten, från ESP:n i elmätaren vid huvudsäkringarna.</p></div></div><div id="emBody"></div><p class="foot" id="emFoot"></p></div>
 </section>
 
 <!-- ============ INSTÄLLNINGAR ============ -->
@@ -692,7 +693,21 @@ create or replace view public.meter_daily with (security_invoker = true) as
 select (ts at time zone 'Europe/Stockholm')::date as day,
        min(ts) as ts_first, max(ts) as ts_last, min(kwh) as kwh_first, max(kwh) as kwh_last, count(*) as n
 from public.meter where kwh is not null group by 1;
-grant select on public.meter_daily to authenticated;</pre>
+grant select on public.meter_daily to authenticated;
+
+-- 6) Elmätaren per dygn: säkringar, effekttoppar och spänning (Homey-enheter)
+create or replace view public.meter_phase_daily with (security_invoker = true) as
+select (ts at time zone 'Europe/Stockholm')::date as day, max(kw) as kw_max,
+  max(i1) as i1_max, max(i2) as i2_max, max(i3) as i3_max,
+  min(u1) filter (where u1 >= 100) as u1_min, max(u1) as u1_max,
+  min(u2) filter (where u2 >= 100) as u2_min, max(u2) as u2_max,
+  min(u3) filter (where u3 >= 100) as u3_min, max(u3) as u3_max,
+  count(*) filter (where (u1 between 100 and 207) or (u2 between 100 and 207) or (u3 between 100 and 207)) as min_low,
+  count(*) filter (where u1 > 253 or u2 > 253 or u3 > 253) as min_high,
+  count(*) filter (where u1 < 100 or u2 < 100 or u3 < 100) as min_phase_loss,
+  count(*) filter (where u1 is not null) as n
+from public.meter group by 1;
+grant select on public.meter_phase_daily to authenticated;</pre>
     <p class="note">Därefter: sidan frågar efter inloggning. Bocka i <i>Håll mig inloggad</i> så slipper du logga in igen på den enheten, eller lämna den tom så loggas du ut när du stänger sidan. Homey-flödet "Stugkoll kommandon" tar emot knapptrycken varje minut.</p>
   </div></details>
   <details><summary>Bild på stugan</summary><div class="in fl">
@@ -711,7 +726,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-17 19:40';
+const BUILD='2026-12-17 23:20';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -835,6 +850,8 @@ async function live(u,k){
   }catch(e){}
   // elmätarens första och sista avläsning per dygn, hela historiken (vyn meter_daily); används för månader längre bak än förra månaden
   let mday=null;try{const md=await fetch(`${u}/rest/v1/meter_daily?select=*&order=day.asc`,{headers:H});if(md.ok)mday=(await md.json()).filter(r=>r.kwh_first!=null).map(r=>({f:+r.kwh_first,ft:new Date(r.ts_first),l:+r.kwh_last,lt:new Date(r.ts_last)}))}catch(e){}
+  // per dygn: högsta ström per fas, högsta effekt, spänning min/max och minuter utanför 207–253 V (vyn meter_phase_daily)
+  let phd=null;try{const pd=await fetch(`${u}/rest/v1/meter_phase_daily?select=*&order=day.desc&limit=62`,{headers:H});if(pd.ok)phd=(await pd.json()).map(r=>({...r,day:new Date(r.day+'T00:00')}))}catch(e){}
   let cmds=null;try{const c=await fetch(`${u}/rest/v1/commands?select=*&order=id.desc&limit=40`,{headers:H});if(c.ok)cmds=await c.json()}catch(e){}
   let phase=null;try{const ph=await fetch(`${u}/rest/v1/meter?select=ts,u1,u2,u3,i1,i2,i3&u1=not.is.null&order=ts.desc&limit=1`,{headers:H});
     if(ph.ok){const l=(await ph.json())[0];if(l)phase={t:new Date(l.ts),u:[l.u1,l.u2,l.u3].map(v=>v==null?null:+v),i:[l.i1,l.i2,l.i3].map(v=>v==null?null:+v)}}}catch(e){}
@@ -842,7 +859,7 @@ async function live(u,k){
   // Men bara för pluggar som inte rapporterat någon effekt alls det senaste dygnet: annars är 0 W rätt (elementets egen termostat har slagit av).
   const pts=rows.map(r=>({...r,t:new Date(r.ts)})),dead=['kok','matrum','barn'].filter(k=>!pts.some(r=>r.t>Date.now()-864e5&&r[k+'_w']>0));pts.forEach((r,i)=>{const q=pts[i-1];if(!q)return;const h=(r.t-q.t)/36e5;if(h<=0||h>.26)return;
     dead.forEach(k=>{const d=(r[k+'_kwh']??NaN)-(q[k+'_kwh']??NaN);if(!r[k+'_w']&&d>0&&d<5)r[k+'_w']=Math.round(d*1000/h)})});
-  return{pts,days,extra,cmds,meter,mday,esp,phase,src:'Homey (live)'};
+  return{pts,days,extra,cmds,meter,mday,phd,esp,phase,src:'Homey (live)'};
 }
 const lastP=()=>st.pts[st.pts.length-1]||{t:new Date()};
 // Elmätarens (ESP:ns) wifi-signal: staplar 0–4, och om den har slutat höra av sig
@@ -1243,7 +1260,33 @@ function renderDevices(){
   const sg=espSig();if(sg){const MR=meterReading();R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);if(MR)R.splice(6,0,['Elmätare, mätarställning','Räkneverket (1.8.0), samma som på mätaren',fmt(MR.kwh,2)+' kWh'+(MR.first!=null?' · +'+fmt(MR.kwh-MR.first,1)+' kWh sedan '+MR.ft.toLocaleDateString('sv-SE',{day:'numeric',month:'short'}):''),MR.age>10])}
   $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${typeof r[3]==='string'?esc(r[3]):r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
   $('#devFoot').textContent='Senaste mätpunkt '+p.t.toLocaleString('sv-SE')+'. Homey skickar var 5:e minut via flödet "Stugkoll insamling".';
+  try{renderMeterPanel()}catch(e){console.error(e)}
 }
+// ---- elmätaren: huvudsäkringar (16 A, glassäkringarna i Barnens stuga), effekttoppar, grundlast och spänning ----
+const MAIN_A=16,U_LO=207,U_HI=253;
+function hourPeak(a,b){let best=null;const end=Math.min(+b,Date.now());for(let h=new Date(a);+h+36e5<=end;h=new Date(+h+36e5)){const x=meterBetween(h,new Date(+h+36e5));if(x!=null&&(!best||x>best.kwh))best={kwh:x,t:h}}return best}
+function baseLoad(){const V=[];for(let d=1;d<=7;d++){const a=new Date();a.setDate(a.getDate()-d+1);a.setHours(2,0,0,0);if(a>new Date())continue;const b=new Date(+a+3*36e5);if(b>new Date())continue;
+    const me=meterBetween(a,b);if(me==null)continue;const P=st.pts.filter(p=>p.t>=a&&p.t<b);if(P.length<24)continue;const hk=P.reduce((s,p)=>s+heatW(p),0)/P.length*3/1000;V.push(Math.max(0,(me-hk)/3))}
+  if(!V.length)return null;V.sort((x,y)=>x-y);return{kw:V[V.length>>1],n:V.length}}
+function renderMeterPanel(){const el=$('#emBody');if(!el)return;const PH=phaseState(),mt=(st.meter||[]).filter(m=>m.kw!=null).slice(-1)[0],p=lastP(),now=new Date();
+  const fresh=mt&&now-mt.t<10*6e4,hk=heatW(p)/1000,D=(st.phd||[]),t0=new Date(now.toDateString()),m0=new Date(now.getFullYear(),now.getMonth(),1);
+  const today=D.find(d=>d.day.toDateString()===t0.toDateString()),mon=D.filter(d=>d.day>=m0);
+  const mx=(k,L)=>L.reduce((a,d)=>d[k]!=null&&(a==null||+d[k]>a.v)?{v:+d[k],d:d.day}:a,null);
+  // säkringar
+  const bars=[0,1,2].map(i=>{const a=PH?PH.f.i[i]:null,ti=today?today['i'+(i+1)+'_max']:null,mm=mx('i'+(i+1)+'_max',mon),pc=a==null?0:Math.min(100,a/MAIN_A*100),col=pc>=87?'#e0705a':pc>=70?'#d9b96a':'var(--sage)';
+    return`<div class="kv" style="display:block"><div style="display:flex;justify-content:space-between"><span>L${i+1}</span><span class="num">${a==null?'–':fmt(a,1)+' A'} av ${MAIN_A} A</span></div><div style="height:8px;background:#2b2f27;margin:5px 0"><div style="height:8px;width:${pc}%;background:${col}"></div></div><div style="font-size:12px;color:var(--mute)">Högst idag ${ti==null?'–':fmt(+ti,1)+' A'} · i månaden ${mm?fmt(mm.v,1)+' A ('+mm.d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+')':'–'}</div></div>`}).join('');
+  // effekt
+  const bl=baseLoad(),hpT=hourPeak(t0,now),hpM=hourPeak(m0,now),kmT=today&&today.kw_max!=null?+today.kw_max:null,kmM=mx('kw_max',mon),pr=priceNow();
+  const E=[['Hela fastigheten nu',fresh?fmt(mt.kw,2)+' kW':'–'],['Elementen nu',fmt(hk,2)+' kW'],['Övrigt nu (allt utom elementen)',fresh?fmt(Math.max(0,mt.kw-hk),2)+' kW':'–'],
+    ['Grundlast på natten (02–05)',bl?fmt(bl.kw,2)+' kW ≈ '+fmt(bl.kw*24,1)+' kWh/dygn ≈ '+fmt(bl.kw*24*30*pr,0)+' kr/mån':'–'],
+    ['Högsta timme idag',hpT?fmt(hpT.kwh,2)+' kWh (kl '+hpT.t.getHours()+'–'+(hpT.t.getHours()+1)+')':'–'],
+    ['Högsta timme i månaden',hpM?fmt(hpM.kwh,2)+' kWh ('+hpM.t.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+' kl '+hpM.t.getHours()+')':'–'],
+    ['Högsta effekt idag (minut)',kmT!=null?fmt(kmT,2)+' kW':'–'],['Högsta effekt i månaden (minut)',kmM?fmt(kmM.v,2)+' kW ('+kmM.d.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+')':'–']];
+  // spänning
+  const V=D.slice(0,7),f=(a,b)=>a==null?'–':fmt(+a,0)+'–'+fmt(+b,0);
+  const vt=V.length?`<div style="overflow-x:auto"><table><thead><tr><th>Dag</th><th>L1 V</th><th>L2 V</th><th>L3 V</th><th>Låg/hög spänning</th><th>Fas borta</th></tr></thead><tbody>${V.map(d=>`<tr><td>${d.day.toLocaleDateString('sv-SE',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${f(d.u1_min,d.u1_max)}</td><td class="num">${f(d.u2_min,d.u2_max)}</td><td class="num">${f(d.u3_min,d.u3_max)}</td><td class="num${(+d.min_low||0)+(+d.min_high||0)?' up':''}">${(+d.min_low||0)+(+d.min_high||0)} min</td><td class="num${+d.min_phase_loss?' up':''}">${+d.min_phase_loss||0} min</td></tr>`).join('')}</tbody></table></div>`:'<p class="foot">Spänningshistoriken visas när SQL:en för vyn meter_phase_daily är körd.</p>';
+  el.innerHTML=`<div class="planwrap" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><div><h3 style="margin:0 0 8px;font:600 16px Rajdhani">Huvudsäkringar ${MAIN_A} A</h3>${bars}</div><div><h3 style="margin:0 0 8px;font:600 16px Rajdhani">Effekt</h3>${E.map(x=>`<div class="kv" style="gap:10px"><span>${x[0]}</span><span class="num" style="white-space:normal;text-align:right">${esc(x[1])}</span></div>`).join('')}</div></div><h3 style="margin:16px 0 4px;font:600 16px Rajdhani">Spänning senaste 7 dygnen</h3>${vt}`;
+  $('#emFoot').textContent=`Huvudsäkringarna (glassäkringarna i Barnens stuga) är ${MAIN_A} A. Gult över 70 %, rött över 87 % (14 A). Pushnotis från Homey om en fas går över 14 A, om stugan drar över 1 kW utöver elementen i 30 min när läget är Borta, och om spänningen hamnar utanför ${U_LO}–${U_HI} V (230 V ±10 %). Högsta timme räknas från mätarställningen, högsta effekt är det högsta minutvärdet.`}
 let camTimer=null;
 function renderCams(sel='#camPanel'){
   const L=CONFIG.cameras;
