@@ -300,7 +300,7 @@ body.noscroll{overflow:hidden}
 .tb .mono{font-size:10px;color:#d8b27a;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
 .tb .mono i{flex:none;width:9px;height:2px;background:var(--acc);opacity:.75}
 .tb b{display:block;font:700 22px Orbitron;margin-top:5px;white-space:nowrap;letter-spacing:.01em}.tb b small{font:600 13px Rajdhani;color:var(--mute);margin-left:5px}
-.tb em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.ph3>span{position:relative;display:flex;flex-direction:column;border-top:1px solid #343a2f;padding-top:3px;font-size:12px;line-height:1.3}.ph3 u{text-decoration:none;font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:1px;color:var(--ink)}.ph3 i{font-style:normal;color:var(--mute);white-space:nowrap;font-size:11.5px}.ph3 s{position:absolute;top:-1px;left:0;height:2px;background:#f26b2e}.ph3 .dead u,.ph3 .dead i{color:#e0705a}
+.tb em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}.tb em.mtr .mv{color:var(--ink);font-family:"Share Tech Mono",monospace;white-space:nowrap}.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.ph3>span{position:relative;display:flex;flex-direction:column;border-top:1px solid #343a2f;padding-top:3px;font-size:12px;line-height:1.3}.ph3 u{text-decoration:none;font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:1px;color:var(--ink)}.ph3 i{font-style:normal;color:var(--mute);white-space:nowrap;font-size:11.5px}.ph3 s{position:absolute;top:-1px;left:0;height:2px;background:#f26b2e}.ph3 .dead u,.ph3 .dead i{color:#e0705a}
 .tb.stale b{color:var(--mute)}
 .tb .tw{display:flex;align-items:center;gap:10px;margin-top:6px}
 .tb .tw>div{flex:1;min-width:0}
@@ -707,7 +707,7 @@ grant select on public.meter_daily to authenticated;</pre>
 <script>
 // ---- version: appen på hemskärmen kan visa en gammal sparad sida. Kolla om det finns en nyare och ladda i så fall om. ----
 // Ändra BUILD vid varje ny version.
-const BUILD='2026-12-17 18:41';
+const BUILD='2026-12-17 19:05';
 (()=>{let busy=false;const chk=()=>{if(busy||location.protocol==='file:')return;busy=true;
   fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const k='stugkoll_reload_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}).catch(()=>{}).finally(()=>{busy=false})};
@@ -864,6 +864,10 @@ function espSig(){const e=st.esp;if(!e)return null;const age=(Date.now()-e.t)/6e
 function sigSVG(g){const col=g.off?'#e0705a':'var(--acc)';let o='';for(let i=0;i<4;i++){const h=3+i*2.3;o+=`<rect x="${i*3.4}" y="${11-h}" width="2.4" height="${h}" fill="${!g.off&&i<g.bars?col:'#4a5042'}"/>`}
   return`<svg viewBox="0 0 13 11" width="13" height="11" aria-hidden="true" style="flex:none">${o}${g.off?'<path d="M1 1l11 9M12 1L1 10" stroke="#e0705a" stroke-width="1.4"/>':''}</svg>`}
 const heatW=p=>(p.kok_w||0)+(p.matrum_w||0)+(p.barn_w||0);
+// elmätarens räkneverk (samma siffra som på mätaren, register 1.8.0): senaste avläsningen, och första sedan ESP:n kom på plats
+function meterReading(){const M=(st.meter||[]).filter(m=>m.kwh!=null),l=M.length?M[M.length-1]:null;if(!l)return null;
+  const A=st._mp&&st._mpFor===st.meter?st._mp:(mAt(new Date(0)),st._mp),f=A&&A.length?A[0]:null;
+  return{kwh:l.kwh,t:l.t,first:f?f.k:null,ft:f?f.t:null,age:(Date.now()-l.t)/6e4}}
 function since(p){const n=Date.now(),d=new Date();if(p==='today'){d.setHours(0,0,0,0);return+d}if(p==='month')return+new Date(d.getFullYear(),d.getMonth(),1);if(p==='prev')return+new Date(d.getFullYear(),d.getMonth()-1,1);return n-({'24h':1,'7d':7}[p]||1)*864e5}
 function until(p){const d=new Date();if(p==='prev')return+new Date(d.getFullYear(),d.getMonth(),1);return Infinity}
 const isMonthP=p=>p==='month'||p==='prev';
@@ -1072,7 +1076,7 @@ function renderOverview(){
   const d0m=new Date();d0m.setHours(0,0,0,0);const mKwh=meterBetween(d0m,mt?new Date(Math.min(Date.now(),+mt.t)):new Date());
   const fastEm=sg?(sg.off?`<em style="color:#e0705a"><i class="esd off"></i>Elmätaren offline sedan ${sg.when}</em>`:`<em><i class="esd"></i>Online · ${mKwh!=null?'Idag '+fmt(mKwh,1)+' kWh · ':''}${sg.r==null?'–':sg.r+' dBm'} · ${sg.q}</em>`):`<em>Väntar på elmätaren</em>`;
   $('#tops').innerHTML=
-    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}<span id="phLive">${phaseHTML()}</span></a>`+
+    `<a class="tb${mFresh&&mt.kw!=null?'':' stale'}" href="#enheter" title="Elmätaren sitter vid huvudsäkringarna i Barnens stuga och mäter hela fastigheten: stugan, Barnens stuga och vedboden tillsammans.${sg?' Wifi: '+esc(sg.txt):''}"><span class="mono">Hela fastigheten${sg?sigSVG(sg):'<i></i>'}</span><b class="num">${mFresh&&mt.kw!=null?kw(mt.kw*1000):'–'}<small>kW</small></b>${fastEm}${(R=>R?`<em class="mtr" title="Elmätarens räkneverk, samma siffra som på mätarens display (1.8.0). Uppdateras varje minut.${R.first!=null?' Sedan '+R.ft.toLocaleDateString('sv-SE',{day:'numeric',month:'short'})+': '+fmt(R.kwh-R.first,1)+' kWh.':''}">Mätare <span class="mv">${fmt(R.kwh,2)}</span> kWh${R.first!=null?' · +'+fmt(R.kwh-R.first,0)+' sedan '+R.ft.toLocaleDateString('sv-SE',{day:'numeric',month:'short'}):''}${R.age>5?' · '+R.t.toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}):''}</em>`:'')(meterReading())}<span id="phLive">${phaseHTML()}</span></a>`+
     `<a class="tb${stS?' stale':''}" href="#rum" title="Elementen i stugan, mätta med Shelly-pluggarna. Kök ${fmt(eK.kwh,1)} · Matplats ${fmt(eM.kwh,1)} · Barnens rum ${fmt(eB.kwh,1)} kWh idag"><span class="mono">Stugan · elementen<i></i></span><div class="tw">`+
       `<div><em>Nu</em><strong class="num">${stS?'–':kw(hw)}<small>kW</small></strong></div>`+
       `<div><em>Idag</em><strong class="num">${stS?'–':fmt(tot,1)}<small>kWh</small></strong></div>`+
@@ -1232,7 +1236,7 @@ function renderDevices(){
     ['Elpris totalt','Homey-variabel',fmt((p.total_ore||0)/100,2)+' kr/kWh',false],
     ['Ute vid stugan',outSrc(p),fmt(p.temp_out,1)+' °C',false]].concat(p.hum_out!=null?[['Luftfuktighet ute','Givaren under taket',fmt(p.hum_out,0)+' %',false]]:[]).concat(p.press_out!=null?[['Lufttryck ute','Givaren under taket',fmt(p.press_out,0)+' hPa',false]]:[]);
   {const PH=phaseState();if(PH)R.splice(5,0,['Elmätare, faser','Spänning och ström per fas',PH.f.u.map((v,i)=>'L'+(i+1)+' '+(v==null?'–':fmt(v,0)+' V')+' '+(PH.f.i[i]==null?'':fmt(PH.f.i[i],1)+' A')).join(' · '),PH.warn?'Fas saknas':false])}
-  const sg=espSig();if(sg)R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);
+  const sg=espSig();if(sg){const MR=meterReading();R.splice(5,0,['Elmätare (ESP32-S3)','HAN-port, wifi-signal',sg.off?'Senast '+sg.when:(sg.r==null?'–':sg.r+' dBm')+' · '+sg.q,sg.off]);if(MR)R.splice(6,0,['Elmätare, mätarställning','Räkneverket (1.8.0), samma som på mätaren',fmt(MR.kwh,2)+' kWh'+(MR.first!=null?' · +'+fmt(MR.kwh-MR.first,1)+' kWh sedan '+MR.ft.toLocaleDateString('sv-SE',{day:'numeric',month:'short'}):''),MR.age>10])}
   $('#devTab').innerHTML='<thead><tr><th>Enhet</th><th>Typ</th><th>Senaste värde</th><th>Status</th></tr></thead><tbody>'+R.map(r=>`<tr><td>${esc(r[0])}</td><td style="text-align:left;color:var(--mute)">${esc(r[1])}</td><td class="num">${esc(r[2])}</td><td style="color:${r[3]||!fresh?'#f0cf9b':'var(--sage)'}">${typeof r[3]==='string'?esc(r[3]):r[3]?'Inga nya värden':fresh?'OK':'Gammalt'}</td></tr>`).join('')+'</tbody>';
   $('#devFoot').textContent='Senaste mätpunkt '+p.t.toLocaleString('sv-SE')+'. Homey skickar var 5:e minut via flödet "Stugkoll insamling".';
 }
